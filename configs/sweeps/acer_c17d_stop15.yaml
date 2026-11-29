@@ -1,0 +1,12 @@
+# Acer (XPU), with acer_c17c (P77): does a backdoor keep growing once no backdoor update enters? Defended FedHEP (no
+# screen, nobody excluded), 15 clients, alpha 0.5, 3 backdoor attackers that train honestly after round 15
+# (attack.stop_round: 15). 3 runs, about 1 hour; resumable.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x17_a05__stop15: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                      attack.stop_round: 15}
+  - defended: {config: configs/cifar100_fedhep_defended.yaml}

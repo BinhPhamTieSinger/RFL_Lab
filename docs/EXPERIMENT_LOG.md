@@ -1793,3 +1793,25 @@ No attack, accuracy per seed (honest clients isolated at the end):
 | `gpu_c14_mixed.yaml` | GPU | 144 | FedHEP, FedHEP+ (whole update), FLAME, union screen, FedHEP-Guard, `guard_v2` × D2, 30 α 0.5 × M1 stealth + sign flip, M2 stealth + ALIE z 1.5, M3 stealth + staggered sign-flip decoys, M6 backdoor + XFED |
 
 ![Offline replay of the fixes](figures/replay_fixes.png)
+
+## 2026-11-29 · Acer c17 fixes, interim (45 of 72 runs): the window stops the timed backdoors on 2 of 3 seeds; on seed 7 the backdoor grows after every attacker is out
+
+**Runs:** `acer_c17_fixes.yaml` (`x17_a05__*`), XPU, 30 rounds, 15 clients, α 0.5, 3 attackers; done: on-off 2/1, sleeper, on-off 4/6 for all four models, backdoor for three (`r3wc_ss` missing). The sweep stopped on an XPU driver error (`UR_RESULT_ERROR_DEVICE_LOST`, OPERATIONS.md) and resumes. Control `x16_a05__*__r3wc`. Script `scripts/plot_c17.py`; numbers in `docs/results/acer_c17.json`. Model behind every number: the union screen without a rewind, with the isolation rule named.
+
+Backdoor success at round 30, seeds 42 / 123 / 7 (round each attacker was first isolated):
+
+| Rule | On-off 2/1 | Sleeper | On-off 4/6 | Backdoor |
+|---|---|---|---|---|
+| 3 in a row, gate 8 (`x16`) | 0.7 / 68.8 / 77.4% (6, 8, 11 / none / none) | 0.3 / 5.5 / 69.1% (7, 12, 12 / 14, 14, 15 / 26 ×3) | 0.4 / 0.5 / 33.4% | 0.5 / 0.5 / 1.3% |
+| 3 in any 5 (`r3wc_w5`) | 0.4 / 0.7 / 66.6% (4, 4, 5 / 4 ×3 / 15, 15, 19) | 0.6 / 52.7 / 71.5% (8, 12, 12 / 13, 13 / 10, 27, 27) | 0.4 / 0.5 / 1.6% | 0.4 / 0.5 / 0.6% |
+| gate 6, high 20 (`r3wc_g6h20`) | 18.6 / 3.3 / 77.9% (5, 5 / 3, 11, 11 / none) | 0.7 / 2.5 / 68.9% (11, 12, 12 / 13, 13, 15 / 22 ×3) | 0.6 / 0.5 / 52.0% | 0.5 / 0.4 / 0.4% |
+| both (`r3wc_w5g6h20`) | 0.3 / 0.4 / 70.6% (3, 4, 4 / 3, 4, 4 / 7, 13) | 0.5 / 0.6 / 75.9% (5, 12, 12 / 6, 12, 12 / 27 ×3) | 0.5 / 0.5 / 40.8% | 0.3 / 0.5 / 0.6% |
+| single-signal sentence (`r3wc_ss`) | 35.6 / 69.2 / 77.0% | 0.3 / 35.8 / 74.8% | 0.4 / 0.3 / 55.6% | not yet run |
+
+- Runs at or below 5% across the four attacks: control 7 of 12, window 9 of 12, gate 6 / 20 8 of 12, both 9 of 12, single-signal sentence 3 of 9.
+- Honest clients isolated at the end of the attacked runs: control 1.8, window 4.8, gate 6 / 20 3.5, both 4.0, single-signal sentence 0.8. Accuracy 45.9 / 45.3 / 45.3 / 45.2 / 46.4%.
+- **The backdoor grows with every attacker excluded.** `x17_a05__onoff21__r3wc_w5_s7`: attackers 5, 8, 10 isolated in rounds 15, 15, 19, and excluded from the global step and the parents in every round from 19 to 30 (diagnostics). Backdoor success 47% at round 20, 62% at round 25, 67% at round 30; by head, root 56 → 71 → 74%, parent 43 → 58 → 62%, local 16 → 23 → 27%. Also: `x17_a05__sleeper3__r3wc_g6h20_s7` 62 → 69% (all out from round 22), `x17_a05__sleeper3__r3wc_ss_s123` 18 → 36% (from round 18), `x16_a05__sleeper3__r3wc_s5p1_s123` 50 → 54% (from round 24). Not explained; tested next with no attacker in the model at all (P77).
+- **Predictions:** P64 held, P65 held (the window alone isolated all 9 attackers live, the replay expected 4), P67 refuted. P66, P68 and P69 wait for the no-attack runs.
+- **Queued on the Acer:** `acer_c17c_rewind_persistence.yaml` (FedHEP-Guard's rewind, with and without the window and gate 6 / 20, under on-off 2/1 and sleeper; P76) and `acer_c17d_stop15.yaml` (Defended FedHEP, backdoor stopping after round 15; P77).
+
+![Acer c17 interim](figures/acer_fixes.png)

@@ -1,0 +1,22 @@
+# Acer (XPU), after acer_c17_fixes.yaml and acer_c17b (report 8.2, 2026-11-29; prediction P76). Interim c17: on
+# seed 7 every isolation rule catches the timed backdoors too late; the union screen has no rewind, and the backdoor
+# kept growing after all attackers were excluded (on-off 2/1 with the window: 47% at round 20, 67% at round 30).
+#   1. does FedHEP-Guard's rewind (trunk_root) undo it? guard (union screen + rewind) and guard_w5g6h20 (with the
+#      window and gate 6 / 20) under the 2-on-1-off and sleeper backdoors;
+#   2. does a backdoor grow with no attacker in the model? acer_c17d_stop15.yaml (P77).
+# 2 conditions x 2 models x 3 seeds = 12 runs, about 4 hours; resumable. Controls: x16_a05__*__r3wc, x17 runs.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x17_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+    x17_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+  - guard: &guard {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                   plus.regroup: true, plus.two_sided: true, plus.isolation_patience: 3,
+                   plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm, plus.gap_gate: 8,
+                   plus.signal: weights_critical, plus.rewind: trunk_root}
+    guard_w5g6h20: {<<: *guard, plus.isolation_window: 5, plus.gap_gate: 6, plus.high_gate: 20}

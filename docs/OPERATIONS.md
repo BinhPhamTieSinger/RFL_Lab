@@ -213,6 +213,12 @@ bash scripts/runner_sync.sh acer --update
 python scripts/sweep.py configs/sweeps/acer_c17_fixes.yaml && python scripts/sweep.py configs/sweeps/acer_c17b_fixes_n50.yaml
 ```
 
+2026-11-29: the sweep stopped after 45 runs with `RuntimeError: level_zero backend failed with error: 20 (UR_RESULT_ERROR_DEVICE_LOST)` inside the global step (`arc_nnm_trimmed_mean_rule`, an `argsort` on the XPU). This is the Intel GPU driver losing the device, not a code error; the run in progress (`x17_a05__backdoor3__r3wc_ss_s42`) has no `metrics.json` and is rerun. Restart the same command; finished runs are skipped. If the error comes back at once, reboot the Acer first. Then the follow-ups (P76–P77, about 5 hours):
+```bash
+python scripts/sweep.py configs/sweeps/acer_c17_fixes.yaml && python scripts/sweep.py configs/sweeps/acer_c17b_fixes_n50.yaml && \
+python scripts/sweep.py configs/sweeps/acer_c17c_rewind_persistence.yaml && python scripts/sweep.py configs/sweeps/acer_c17d_stop15.yaml
+```
+
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.
 
 GPU server: see "Lab GPU server" above; the next file after the large grid is `configs/sweeps/gpu_c7_stealth.yaml`.
