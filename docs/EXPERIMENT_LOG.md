@@ -1815,3 +1815,23 @@ Backdoor success at round 30, seeds 42 / 123 / 7 (round each attacker was first 
 - **Queued on the Acer:** `acer_c17c_rewind_persistence.yaml` (FedHEP-Guard's rewind, with and without the window and gate 6 / 20, under on-off 2/1 and sleeper; P76) and `acer_c17d_stop15.yaml` (Defended FedHEP, backdoor stopping after round 15; P77).
 
 ![Acer c17 interim](figures/acer_fixes.png)
+
+## 2026-12-02 · Acer c17 complete (72 runs): the window costs nothing with no attack, but Acer runs turn out not to be reproducible
+
+**Runs:** the rest of `acer_c17_fixes.yaml` (no attack, stealth backdoor, and the single-signal sentence under the plain backdoor), the first 4 of `acer_c17c_rewind_persistence.yaml`, and 1 run of `acer_c17b_fixes_n50.yaml` (dropped: the Acer's GPU driver ran out of shared memory twice, OPERATIONS.md). Script `scripts/plot_c17.py`; numbers in `docs/results/acer_c17.json`. Model behind every number: the union screen without a rewind with the isolation rule named, except FedHEP-Guard (`guard*`), which has the rewind.
+
+| Rule | No attack: honest isolated (per run), accuracy | Stealth backdoor, seeds 42 / 123 / 7 | Plain backdoor |
+|---|---|---|---|
+| 3 in a row, gate 8 (`x16`, `x14`) | 4.3 (8, 0, 5), 45.9% | 0.5 / 0.7 / 1.0% | 0.5 / 0.5 / 1.3% |
+| 3 in any 5 (`r3wc_w5`) | 4.3 (7, 0, 6), 46.3% | 2.9 / 0.4 / 74.0% | 0.4 / 0.5 / 0.6% |
+| gate 6, high 20 (`r3wc_g6h20`) | 3.7 (5, 0, 6), 45.9% | 0.3 / 0.6 / 1.4% | 0.5 / 0.4 / 0.4% |
+| both (`r3wc_w5g6h20`) | 5.0 (7, 2, 6), 46.4% | 0.2 / 0.6 / 64.7% | 0.3 / 0.5 / 0.6% |
+| single-signal sentence (`r3wc_ss`) | 5.3 (5, 6, 5), 47.4% | 0.2 / 0.2 / 80.8% | 0.5 / 0.4 / 64.2% |
+
+- Attacked runs at or below 5%, over the five backdoors: control 10 of 15, window 11, gate 11, both 11, single-signal sentence 7.
+- **FedHEP-Guard under the 2-on-1-off backdoor** (`x17_a05__onoff21__guard`): 0.4 / 69.5 / 78.0%. Seeds 123 and 7 isolated no attacker, so the rewind never fired; seed 42 isolated all three (rounds 5, 11, 14) with 8 rewinds. With the window and gate 6 / 20 (`guard_w5g6h20`), seed 42: 0.4% (attackers isolated in rounds 5, 6, 6; rewinds in rounds 3–17); seeds 123 and 7 not yet run (P76).
+- **50 clients, α 0.1, no attack, window** (`x17_n50a01__clean__r3wc_w5`, seed 42 only): 23 honest isolated, 47.8% (union screen, seed 42: 21, 48.5%).
+- **Acer runs are not reproducible.** Seed 123, first critical-layer score in round 1 (where every screen variant acts the same): 0.46 (`x16 r3wc`), 0.58 (`x16 r3wc_s5`), 0.59 (`x17 r3wc_w5`), 0.42 (`x17 r3wc_g6h20`), 0.35 (`x17 r3wc_w5g6h20`); seed 7 likewise. The configurations differ only in screen keys, and `config.yaml` diffs confirm it. The Acer sweeps run with `run.deterministic: false`. Every Acer comparison so far (c13–c17) therefore compares independent runs with a shared data split, not paired runs; with all-or-nothing outcomes at 15 clients, single-seed differences such as the stealth backdoor's 1.0% against 74.0% on seed 7 can be chance. Queued: `acer_c18a_determinism.yaml` (P78) and `acer_c18_repeats.yaml` (seed 7, 4 repeats per arm; P79).
+- **Predictions:** P66 held; P68 refuted (honest isolations 5.3, not at most 1.0; its backdoor clause held); P69 not tested on the Acer.
+
+![Acer c17 complete](figures/acer_fixes.png)

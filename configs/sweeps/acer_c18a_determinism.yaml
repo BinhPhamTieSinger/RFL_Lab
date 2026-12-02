@@ -1,0 +1,24 @@
+# Acer (XPU), 2026-12-02 (P78): are Acer runs reproducible? Round-1 scores of runs with the same seed and the same
+# round-1 behaviour differ (x16 and x17 runs, report 8.2), so the XPU's default kernels are not deterministic. Two
+# identical 2-round runs without and with run.deterministic (torch.use_deterministic_algorithms, warn only); compare
+# their logged scores with:
+#   python -c "import json;f=lambda n:json.load(open(f'outputs/{n}_s42/metrics.json'))['diagnostics'][1]['score_stats']['critical_scores'];[print(k, f(f'x18_det__{k}__rep1')==f(f'x18_det__{k}__rep2')) for k in ('default','deterministic')]"
+# 4 runs of 2 rounds, a few minutes. Run before acer_c18_repeats.yaml.
+seeds: [42]
+common:
+  run.rounds: 2
+  run.eval_every: 2
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  data.num_clients: 15
+  data.alpha: 0.5
+  plus.global_f: 3
+axes:
+  - x18_det: {}
+  - default: {run.deterministic: false}
+    deterministic: {run.deterministic: true}
+  - rep1: {}
+    rep2: {}
+  - r3wc: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+           plus.regroup: true, plus.two_sided: true, plus.isolation_patience: 3, plus.exclusion_patience: 3,
+           plus.global_rule: arc_nnm_tm, plus.gap_gate: 8, plus.signal: weights_critical}

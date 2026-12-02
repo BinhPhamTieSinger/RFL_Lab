@@ -4,7 +4,9 @@
 
 Runs: acer_c17_fixes.yaml (x17_a05__*), 15 clients, alpha 0.5, 3 attackers: 3 bad rounds in any 5 (r3wc_w5), gate 6
 with the high side at 20 (r3wc_g6h20), both (r3wc_w5g6h20), a sentence only for single-signal isolations (r3wc_ss).
-Control: x16_a05__*__r3wc (permanent isolation, 3 in a row, gate 8). Incomplete runs are left out and counted.
+Control: x16_a05__*__r3wc (permanent isolation, 3 in a row, gate 8), x14_a05__stealth3__r3wc. Incomplete runs are
+left out. The Acer's XPU runs are not bitwise reproducible (round-1 scores differ between runs of the same seed),
+so a seed is not a paired comparison across models.
 Writes docs/figures/acer_fixes.png and docs/results/acer_c17.json."""
 from __future__ import annotations
 
@@ -81,17 +83,24 @@ def main() -> None:
     ax.set_title("backdoor success (%) at round 30, dots = seeds 42 / 123 / 7", fontsize=9.5)
     ax = axes[1]
     for j, (_pre, mdl, _name) in enumerate(MODELS):
-        rows = [r for cond, _ in attacked for r in res[f"{cond}/{mdl}"]]
-        if not rows:
-            continue
-        v = statistics.fmean(r["honest_end"] for r in rows)
-        ax.bar(j, v, 0.7, color=colors[j])
-        safe = sum(r["asr"] <= 5 for r in rows)
-        ax.text(j, v + 0.1, f"{v:.1f}\n{safe}/{len(rows)} runs\n≤ 5%", ha="center", va="bottom", fontsize=7)
+        attacked_rows = [r for cond, _ in attacked for r in res[f"{cond}/{mdl}"]]
+        clean_rows = res[f"clean/{mdl}"]
+        for k, (rows, alpha) in enumerate(((clean_rows, 1.0), (attacked_rows, 0.45))):
+            if not rows:
+                continue
+            v = statistics.fmean(r["honest_end"] for r in rows)
+            x = j + (k - 0.5) * 0.4
+            ax.bar(x, v, 0.38, color=colors[j], alpha=alpha)
+            label = f"{v:.1f}" if k == 0 else f"{v:.1f}\n{sum(r['asr'] <= 5 for r in rows)}/{len(rows)}\n≤ 5%"
+            ax.text(x, v + 0.1, label, ha="center", va="bottom", fontsize=6.5)
+        if clean_rows:
+            acc = statistics.fmean(r["acc"] for r in clean_rows)
+            ax.text(j, -0.75, f"{acc:.1f}%", ha="center", fontsize=7, color=pr.INK2)
+    ax.text(-0.5, 7.6, "left (solid): no attack; right (pale): attacked runs, with how many kept the\n"
+            "backdoor at or below 5%. Below the axis: accuracy with no attack", fontsize=6.5, va="top")
     ax.set_xticks([])
-    ax.set_ylim(0, 8)
-    ax.set_title("honest clients isolated at the end, mean over the\nattacked runs above (and runs with "
-                 "backdoor ≤ 5%)", fontsize=9.5)
+    ax.set_ylim(-1, 8)
+    ax.set_title("honest clients isolated at the end", fontsize=9.5)
     ax = axes[2]
     m = json.loads((out / TRACE / "metrics.json").read_text())
     bad = set(m["attackers"])
@@ -106,9 +115,9 @@ def main() -> None:
     ax.legend(fontsize=7.5, loc="upper left")
     ax.set_title("seed 7, on-off 2/1, 3 bad rounds in any 5: backdoor\nsuccess by head keeps rising after the "
                  "attackers are out", fontsize=9.5)
-    fig.suptitle("Acer c17 (interim): the window and the lower gate stop the timed backdoors on seeds 42 and 123 "
-                 "but isolate more honest clients; on seed 7 the backdoor is in before detection and keeps "
-                 "growing",
+    fig.suptitle("Acer c17: the window and the lower gate stop the timed backdoors on seeds 42 and 123, at little "
+                 "honest cost with no attack; on seed 7 the backdoor gets in before detection and keeps growing. "
+                 "Acer runs are not reproducible: same seed, different run",
                  fontsize=10.5, x=0.01, ha="left")
     fig.tight_layout()
     pr.save(fig, "acer_fixes.png")

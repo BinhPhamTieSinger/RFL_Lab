@@ -1,0 +1,25 @@
+# Acer (XPU), 2026-12-02 (P79): how much of an Acer comparison is run-to-run noise? Acer runs are not reproducible
+# (report 8.2), and the outcomes at 15 clients are all-or-nothing: the backdoor is stopped early (under 2%) or gets in
+# (65-80%). Seed 7, where every isolation rule failed at least once, run 4 times per arm with nothing changed:
+# union screen (r3wc) and 3 in any 5 with gate 6 / 20 (r3wc_w5g6h20), under the 2-on-1-off and the stealth backdoor.
+# If repeats of one arm flip between stopped and through, the 3-run comparisons of c14-c17 rank rules by luck as much
+# as by design. Uses run.deterministic as acer_c17 did (false). 2 x 4 x 2 = 16 runs, about 5.5 hours; resumable.
+seeds: [7]
+common:
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x18_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+    x18_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+  - rep1: {}
+    rep2: {}
+    rep3: {}
+    rep4: {}
+  - r3wc: &r3wc {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                 plus.regroup: true, plus.two_sided: true, plus.isolation_patience: 3,
+                 plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm, plus.gap_gate: 8,
+                 plus.signal: weights_critical}
+    r3wc_w5g6h20: {<<: *r3wc, plus.isolation_window: 5, plus.gap_gate: 6, plus.high_gate: 20}

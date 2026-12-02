@@ -219,6 +219,20 @@ python scripts/sweep.py configs/sweeps/acer_c17_fixes.yaml && python scripts/swe
 python scripts/sweep.py configs/sweeps/acer_c17c_rewind_persistence.yaml && python scripts/sweep.py configs/sweeps/acer_c17d_stop15.yaml
 ```
 
+2026-11-30: a second stop with the same error, in a 50-client run. The kernel log (`sudo dmesg`) showed `xe ... VM worker error: -12` (out of memory in the GPU driver) before each, at 16 and 37 hours of uptime: the Intel GPU shares the 14 GB of system memory and its driver ran out. Since then: reboot about once a day between sweeps, close other programs while sweeps run, keep Acer sweeps at 15 clients and under about 12 hours, and run them in a retry loop (a crash then costs one run). `acer_c17b_fixes_n50.yaml` was dropped after 1 run.
+
+Next (from 2026-12-02), after a reboot; P76–P79, about 9 hours:
+```bash
+cd ~/Documents/RFL_Lab && bash scripts/runner_sync.sh acer --update
+for f in acer_c17c_rewind_persistence acer_c17d_stop15 acer_c18a_determinism acer_c18_repeats; do
+  for i in 1 2 3 4 5; do
+    python scripts/sweep.py configs/sweeps/$f.yaml && break
+    echo "$f stopped (try $i), retrying in 60 s"; sleep 60
+  done
+done
+```
+After `acer_c18a_determinism`, its header has the one-line check that compares the two pairs of runs.
+
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.
 
 GPU server: see "Lab GPU server" above; the next file after the large grid is `configs/sweeps/gpu_c7_stealth.yaml`.
