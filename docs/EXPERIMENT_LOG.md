@@ -1835,3 +1835,43 @@ Backdoor success at round 30, seeds 42 / 123 / 7 (round each attacker was first 
 - **Predictions:** P66 held; P68 refuted (honest isolations 5.3, not at most 1.0; its backdoor clause held); P69 not tested on the Acer.
 
 ![Acer c17 complete](figures/acer_fixes.png)
+
+## 2026-12-03 · Acer c17c, c17d, c18a, c18 (35 runs): repair plus earlier detection stops the sleeper; seed outcomes flip between runs; a backdoor grows after the attack stops
+
+**Runs:** `acer_c17c_rewind_persistence.yaml` (12), `acer_c17d_stop15.yaml` (3), `acer_c18a_determinism.yaml` (4 runs of 2 rounds), `acer_c18_repeats.yaml` (16), XPU, 15 clients, α 0.5, 3 attackers, default (non-deterministic) kernels except where named. Script `scripts/plot_c18.py`; numbers in `docs/results/acer_c18.json`.
+
+**1. Determinism (P78 held).**
+
+| Pair (seed 42, 2 rounds) | Round-1 critical-layer scores | Round 2 | Final accuracy | Seconds per run |
+|---|---|---|---|---|
+| default kernels | differ, up to 0.17 | differ, up to 0.04 | 19.50 / 19.57% | 97 / 89 |
+| `run.deterministic: true` | identical | identical | 19.73 / 19.73% | 99 / 97 |
+
+**2. Seed 7 repeated (P79 held).** Backdoor success at round 30; four repeats, then the earlier run of the same arm:
+
+| Arm | Repeats | Earlier run | Runs at or below 5% |
+|---|---|---|---|
+| union screen, on-off 2/1 | 77.2 / 70.7 / 78.0 / 77.5% | 77.4% (`x16`) | 0 of 5 |
+| window + gate 6 / 20, on-off 2/1 | 1.4 / 77.2 / 68.2 / 78.4% | 70.6% (`x17`) | 1 of 5 |
+| union screen, stealth | 4.9 / 0.7 / 81.7 / 46.0% | 1.0% (`x14`) | 3 of 5 |
+| window + gate 6 / 20, stealth | 0.5 / 0.6 / 66.3 / 0.4% | 64.7% (`x17`) | 3 of 5 |
+
+The c17 reading "the window lets the stealth backdoor through on seed 7" is withdrawn (chance).
+
+**3. Detection and repair (P76 refuted on the on-off half).**
+
+| Model | Sleeper, seeds 42 / 123 / 7 (attackers first isolated) | On-off 2/1 | Accuracy, sleeper / on-off |
+|---|---|---|---|
+| `guard` (rewind) | 0.5 / 65.1 / 65.4% (7, 14, 14 / 27 ×3 / 28 ×3) | 0.4 / 69.5 / 78.0% (5, 11, 14 / none / none) | 44.0 / 45.5% |
+| `r3wc_w5g6h20` (window + gate, `acer_c17`) | 0.5 / 0.6 / 75.9% | 0.3 / 0.4 / 70.6% | 45.0 / 46.2% |
+| `guard_w5g6h20` (all three) | 0.5 / 0.4 / 0.3% (6, 14, 14 / 9, 11, 15 / 8, 10, 15) | 0.4 / 17.7 / 71.4% (5, 6, 6 / 4, 5 / 6) | 42.4 / 45.2% |
+
+`guard` on the sleeper: the rewind went back to rounds 25 (seed 123) and 18 (seed 7), already past 30% backdoor success. `guard_w5g6h20`, seed 7: rewinds back to rounds 4, 8, 7 and 11.
+
+**4. Backdoor growth with no attacker (P77 held).** Defended FedHEP, no screen, attack stops after round 15: success 22 / 36 / 24% at round 15 → 58 / 60 / 73% at round 30; root head 68 / 70 / 79%, parent 47 / 63 / 57%, local 17 / 33 / 28% at round 30.
+
+**New code:** FedAvg and Multi-Krum follow the attack schedule keys (`stop_round` and the others), for `acer_c20`; test in `tests/test_readmission.py`.
+
+**Queued:** Acer, deterministic: `acer_c19a_guard_fixes.yaml` (27 runs; P80), `acer_c19b_guard_timed.yaml` (18; P81), `acer_c20_amplification.yaml` (18; P82–P84). GPU: `guard_w5g6h20` added to `gpu_c13_fixes.yaml` (now 240 runs) and `gpu_c13b_schedules.yaml` (168), at four settings.
+
+![Acer c17c, c17d, c18](figures/acer_repeats_rewind.png)

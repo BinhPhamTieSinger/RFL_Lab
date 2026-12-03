@@ -1,0 +1,24 @@
+# Acer (XPU), 2026-12-03 (report 8.2; predictions P80-P81). FedHEP-Guard's rewind with the window (3 bad rounds in
+# any 5) and gate 6 / 20 (guard_w5g6h20) stopped the sleeper backdoor on all three seeds in acer_c17c, where the
+# rewind alone (guard) and the window and gate alone (r3wc_w5g6h20) each failed on two. Before calling it an
+# improvement: what does it cost with no attack, and does it hold the plain and stealth backdoor? Paired runs from
+# now on: run.deterministic makes Acer runs reproducible (acer_c18a, P78), so a seed is the same run in every arm.
+# 3 conditions x 3 models x 3 seeds = 27 runs, about 9 hours; resumable. Timed backdoors: acer_c19b_guard_timed.yaml.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
+    x19_a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                         attack.count: 3}
+    x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+  - guard: &guard {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                   plus.regroup: true, plus.two_sided: true, plus.isolation_patience: 3,
+                   plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm, plus.gap_gate: 8,
+                   plus.signal: weights_critical, plus.rewind: trunk_root}
+    guard_w5g6h20: {<<: *guard, plus.isolation_window: 5, plus.gap_gate: 6, plus.high_gate: 20}
+    r3wc_w5g6h20: {<<: *guard, plus.rewind: none, plus.isolation_window: 5, plus.gap_gate: 6, plus.high_gate: 20}

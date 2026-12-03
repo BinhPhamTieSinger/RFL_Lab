@@ -1,0 +1,17 @@
+# Acer (XPU), 2026-12-03 (P82-P84). With Defended FedHEP and the backdoor stopping after round 15 (acer_c17d), the
+# backdoor kept growing with no backdoor update entering: 22 / 36 / 24% at round 15, 58 / 60 / 73% at round 30. Is
+# that FedHEP's hierarchy (shared root and parent heads), or any federated model? Same attack, stopping after round
+# 15 or 10: FedAvg (one shared model, no heads), plain FedHEP (no defence) and Defended FedHEP. Deterministic.
+# 2 conditions x 3 models x 3 seeds = 18 runs, about 5 hours (FedAvg runs are shorter); resumable.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+axes:
+  - x20_a05__stop15: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                      attack.stop_round: 15}
+    x20_a05__stop10: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                      attack.stop_round: 10}
+  - fedavg: {config: configs/cifar100_fedavg.yaml, fedhep.exit_guard: false, fedhep.head_agreement: false}
+    fedhep: {config: configs/cifar100_fedhep.yaml, fedhep.exit_guard: true, fedhep.head_agreement: true}
+    defended: {config: configs/cifar100_fedhep_defended.yaml, fedhep.exit_guard: true, fedhep.head_agreement: true}

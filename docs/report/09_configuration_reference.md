@@ -62,7 +62,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `seed` | 42 | seed for data split, attackers, initial weights and training; sweeps set 42, 123, 7 |
 | `device` | `auto` | `auto` picks `cuda`, then `xpu`, then `mps`, then `cpu` |
 | `output_dir` | `outputs` | where run folders are written |
-| `deterministic` | false | deterministic GPU kernels: a rerun on the same device type gives identical numbers (used on the GPU server) |
+| `deterministic` | false | deterministic GPU kernels: a rerun on the same device type gives identical numbers (used on the GPU server; on the Acer from `acer_c19` on, where it costs about 8% more time and without it runs of the same seed differ, 8.2) |
 
 ## 9.6 `attack`
 
@@ -78,7 +78,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `start_round` | — | 0 | attackers train honestly before this round (sleeper) |
 | `on_rounds`, `off_rounds` | — | 0, 0 | from `start_round`, attack `on_rounds` rounds, then train honestly `off_rounds` rounds, and repeat; counted from round 0, so 2 on and 1 off is honest in rounds 2, 5, 8, … (0 = always on) |
 | `mix` | — | `[]` | with `kind: mixed`: the attacker subgroups, each a mapping with its own `kind`, `count`, optional `start_round` and any other attack key (for example `alie_z`). Attackers, sorted by id, are dealt to the subgroups in order; leave `count` unset, the total is the sum. Backdoor success uses the first subgroup with a trigger |
-| `stop_round` | — | 0 | attackers train honestly after this round (0 = never); durability tests |
+| `stop_round` | — | 0 | attackers train honestly after this round (0 = never); durability tests. The schedule keys (`start_round`, `on_rounds`, `off_rounds`, `stop_round`) work with the FedHEP family and, from 2026-12-03, FedAvg and Multi-Krum |
 | `placement` | — | `random` | groups at the start: `random`, `concentrated` (all attackers in parent 0) or `spread` (one per parent) |
 | `backdoor_target` | — | 0 | the class the trigger maps to |
 | `backdoor_fraction` | — | 0.5 | share of an attacker's images that are stamped and relabelled |
@@ -237,8 +237,10 @@ axes:
 | `x14_` | union screen with the high-side gate (`plus.high_gate: 20`) and its controls | Acer | 8.2 |
 | `x15_` | union screen with the low-side gate of 6 and the high side at 20 | Acer | 8.2 |
 | `x16_` | readmission: Phase 3b, a 5-round sentence, with and without probation; sleeper and on-off backdoors | Acer | 8.2 |
-| `x17_` | fixes: 3 bad rounds in any 5, gate 6 / 20, both, the single-signal sentence; the rewind against late detection; a backdoor stopping after round 15 | Acer | 8.2 (running) |
-| `x18_` | reproducibility of XPU runs (`x18_det__`) and repeats of the same run on seed 7 (`x18_a05__…__rep1`–`rep4`) | Acer | 8.2 (queued) |
+| `x17_` | fixes: 3 bad rounds in any 5, gate 6 / 20, both, the single-signal sentence; the rewind against late detection; a backdoor stopping after round 15 | Acer | 8.2 |
+| `x18_` | reproducibility of XPU runs (`x18_det__`) and repeats of the same run on seed 7 (`x18_a05__…__rep1`–`rep4`) | Acer | 8.2 |
+| `x19_` | FedHEP-Guard's rewind with the window and gate 6 / 20, deterministic | Acer | 8.2 (queued) |
+| `x20_` | does a backdoor grow after the attack stops: FedAvg, FedHEP, Defended FedHEP, deterministic | Acer | 8.2 (queued) |
 | `gg15_`, `gg30_`, `gg50_` | large grid (10, 20 and 30% attackers, 8 models) | GPU | 6.13 |
 | `gg<n>_a<α>__<condition>__<model>` | the benchmark (`bench_*.yaml`); shares the grid's names, so the grid's 20%-attacker runs are its cells | GPU | 6.1 |
 | `gs_` | stealth backdoor beyond D1 | GPU | pending |

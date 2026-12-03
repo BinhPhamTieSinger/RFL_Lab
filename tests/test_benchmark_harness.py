@@ -169,8 +169,8 @@ def test_spread_caps_attackers_per_parent(seed, k, chosen):
 
 
 def test_stop_round_switches_attackers_to_honest_training(tmp_path, monkeypatch):
-    """Label-flip attackers train on flipped labels up to stop_round and on their true labels after it; methods
-    outside the FedHEP family refuse the option."""
+    """Label-flip attackers train on flipped labels up to stop_round and on their true labels after it (FedAvg
+    follows it too since 2026-12-03: tests/test_readmission.py)."""
     from rfl.client.fedhep import FedHEPTrainer
 
     poisoned: list[int] = []
@@ -185,8 +185,6 @@ def test_stop_round_switches_attackers_to_honest_training(tmp_path, monkeypatch)
     cfg = _cfg(tmp_path, "fedhep", kind="label_flip", count=2, stop_round=1)
     run_experiment(dataclasses.replace(cfg, run=dataclasses.replace(cfg.run, rounds=3, eval_every=3)))
     assert poisoned == [1, 1]  # two attackers, round 1 only
-    with pytest.raises(ValueError):
-        run_experiment(_cfg(tmp_path / "avg", "fedavg", kind="sign_flip", count=2, stop_round=1))
 
 
 def test_exit_guard_leaves_training_and_main_metrics_unchanged(tmp_path):

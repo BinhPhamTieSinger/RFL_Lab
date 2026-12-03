@@ -81,3 +81,23 @@ def test_sentence_with_rewind_is_refused(tmp_path):
                                  "run.output_dir": str(tmp_path), "plus.sentence": 3, "plus.rewind": "trunk_root"})
     with pytest.raises(ValueError):
         run_experiment(cfg)
+
+
+def test_fedavg_attack_stops_after_stop_round(tmp_path):
+    """FedAvg follows attack.stop_round like the FedHEP servers (acer_c20: does a backdoor fade in one model?)."""
+    from rfl.experiment.config import load_config
+    from rfl.experiment.runner import run_experiment
+    cfg = load_config("configs/cifar100_fedavg.yaml", overrides={
+        "name": "stop", "data.dataset": "synthetic", "data.num_clients": 4, "data.train_subset": 400,
+        "data.test_subset": 200, "data.alpha": 0.5, "train.local_epochs": 1, "run.rounds": 3, "run.eval_every": 3,
+        "run.device": "cpu", "run.output_dir": str(tmp_path), "attack.kind": "backdoor", "attack.count": 1,
+        "attack.stop_round": 1})
+    calls = []
+    import rfl.attacks.backdoor as bd
+    original = bd.BackdoorAttack.poison_data
+    bd.BackdoorAttack.poison_data = lambda self, cid, data: calls.append(cid) or original(self, cid, data)
+    try:
+        run_experiment(cfg)
+    finally:
+        bd.BackdoorAttack.poison_data = original
+    assert len(calls) == 1          # round 1 only
