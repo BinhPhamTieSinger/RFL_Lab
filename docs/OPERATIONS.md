@@ -242,6 +242,16 @@ run acer_c19a_guard_fixes
 run acer_c19b_guard_timed && run acer_c20_amplification
 ```
 
+**2026-12-04: why `runner_sync.sh --update` kept stopping with "there is already a rebase-merge directory".** The update replays the Acer's result commits on top of `main`. The Mac also commits the Acer's run folders into `main`, from copies synced while some runs were still going, so `main` and the Acer branch held the same file (a `metrics.json`) with different contents. Git stopped on that conflict and left the update half done; every later update then refused to start. Since 2026-12-04 the script resolves such conflicts in favour of the runner's newest copy (`git rebase -X theirs`, committed just before), undoes any update that still fails instead of leaving it half done, and refuses to run while an old half-done update is present. Clean up an old one once by hand, with no sweep running, after `main` is pushed from the Mac:
+```bash
+cd ~/Documents/RFL_Lab
+tar czf ../outputs_backup_$(date +%m%d).tgz outputs      # safety copy of every result first
+git rebase --abort
+git fetch origin && git rebase --autostash -X theirs origin/main
+grep -rl '^<<<<<<<' outputs | head                        # must print nothing
+bash scripts/runner_sync.sh acer
+```
+
 `acer_c19a` done 2026-12-04. After `acer_c19b` and `acer_c20`, the next block (about 10 hours, after a reboot; P85–P87):
 ```bash
 run acer_c21_shared_guard
