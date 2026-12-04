@@ -1875,3 +1875,22 @@ The c17 reading "the window lets the stealth backdoor through on seed 7" is with
 **Queued:** Acer, deterministic: `acer_c19a_guard_fixes.yaml` (27 runs; P80), `acer_c19b_guard_timed.yaml` (18; P81), `acer_c20_amplification.yaml` (18; P82–P84). GPU: `guard_w5g6h20` added to `gpu_c13_fixes.yaml` (now 240 runs) and `gpu_c13b_schedules.yaml` (168), at four settings.
 
 ![Acer c17c, c17d, c18](figures/acer_repeats_rewind.png)
+
+## 2026-12-04 · Acer c19a (27 runs, deterministic): the rewind with the window and gate holds both backdoors at no cost; honest isolations are the smaller parents
+
+**Runs:** `acer_c19a_guard_fixes.yaml` (`x19_a05__{clean,backdoor3,stealth3}__{guard,r3wc_w5g6h20,guard_w5g6h20}`), XPU, `run.deterministic: true`, 15 clients, α 0.5, 3 attackers, seeds 42 / 123 / 7. Scripts `scripts/plot_c19.py` (`docs/results/acer_c19.json`) and `scripts/diag_parent_cascade.py` (`docs/results/parent_cascade.json`). Model behind every number: named in each row.
+
+| Model | No attack: accuracy (per seed), honest isolated, rewinds | Plain backdoor (attackers first isolated) | Stealth backdoor |
+|---|---|---|---|
+| `guard` | 46.1% (47.6 / 46.1 / 44.6), 1 / 7 / 8, 1 / 3 / 5 | 0.4 / 0.2 / 47.4% (4 / 3 / 12–13) | 0.3 / 0.2 / 79.8% (4 / 3–4 / never) |
+| `r3wc_w5g6h20` | 46.4% (47.3 / 46.7 / 45.4), 3 / 7 / 8, none | 0.5 / 0.5 / 1.2% (4 / 3 / 5–6) | 0.6 / 0.4 / 0.5% (4 / 3–4 / 4–8) |
+| `guard_w5g6h20` | 46.9% (47.8 / 46.0 / 46.8), 2 / 7 / 3, 2 / 3 / 2 | 0.4 / 0.2 / 0.9% (4 / 3 / 5–6) | 0.3 / 0.2 / 0.8% (4 / 3–4 / 4–17) |
+
+- **P80 held.** Under the plain backdoor all nine runs isolate the same 5 honest clients per seed in rounds 10–12; accuracy 44.2 / 43.2 / 43.8%.
+- **Parent cascade.** The 5 are the remaining members of the two smaller parents (seed 42: {5, 12, 13} and {7, 8}; seed 123: {2, 5, 8, 14} and {6}). Over 333 runs (Acer x16–x19 and the GPU union screen), honest clients outside the largest parent are isolated by round 30 in 52% (Acer 15), 71% (GPU 15, α 0.5), 17% (GPU 20, α 0.2), 87% (GPU 30, α 0.5) and 38% (GPU 50, α 0.1) of cases; inside it 9%, 9%, 10%, 15% and 38%. Parent membership explains a median R² of 0.64 (Acer) and 0.06–0.38 (GPU) of the honest whole-update z, 0.01–0.08 of the critical-layer z.
+- **Offline, centering z on the parent median** halves honest isolations at 15 and 30 clients (α 0.5) but loses most attacker catches (GPU 30 clients, backdoor: 23 of 54 instead of 54 of 54). Not pursued.
+- **Queued:** `acer_c21_shared_guard.yaml` (30 runs, P85–P87): FedHEP-Guard with Phase 8's shared signal (no personal heads), with gate 8 as in Phase 8 and with the window and gate 6 / 20. GPU: `guard_sw5g6h20` added to `gpu_c13_fixes.yaml` (now 300 runs) and `gpu_c13b_schedules.yaml` (192).
+
+![Acer c19a](figures/acer_guard_fixes.png)
+
+![Honest isolations follow parents](figures/parent_cascade.png)

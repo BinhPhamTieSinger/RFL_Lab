@@ -239,7 +239,7 @@ axes:
 | `x16_` | readmission: Phase 3b, a 5-round sentence, with and without probation; sleeper and on-off backdoors | Acer | 8.2 |
 | `x17_` | fixes: 3 bad rounds in any 5, gate 6 / 20, both, the single-signal sentence; the rewind against late detection; a backdoor stopping after round 15 | Acer | 8.2 |
 | `x18_` | reproducibility of XPU runs (`x18_det__`) and repeats of the same run on seed 7 (`x18_a05__…__rep1`–`rep4`) | Acer | 8.2 |
-| `x19_` | FedHEP-Guard's rewind with the window and gate 6 / 20, deterministic | Acer | 8.2 (queued) |
+| `x19_` | FedHEP-Guard's rewind with the window and gate 6 / 20 against its parts; the same with the shared signal (`guard_s*`); deterministic | Acer | 8.2 |
 | `x20_` | does a backdoor grow after the attack stops: FedAvg, FedHEP, Defended FedHEP, deterministic | Acer | 8.2 (queued) |
 | `gg15_`, `gg30_`, `gg50_` | large grid (10, 20 and 30% attackers, 8 models) | GPU | 6.13 |
 | `gg<n>_a<α>__<condition>__<model>` | the benchmark (`bench_*.yaml`); shares the grid's names, so the grid's 20%-attacker runs are its cells | GPU | 6.1 |
