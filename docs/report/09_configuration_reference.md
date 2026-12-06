@@ -144,6 +144,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `global_f` | $f_0$ | 3 | attackers L0 assumes before screening; reduced by the clients excluded |
 | `global_f_fixed` | — | false | keep $f = f_0$ after exclusions (tested on ALIE, rejected; retested at 50 clients, 8.2) |
 | `global_f_floor` | $\phi$ | 0.0 | $f = \max(f_0 - \lvert\text{excluded}\rvert, \lceil \phi f_0 \rceil)$: the assumed count never falls below this share of $f_0$ (under test: 0.5) |
+| `isolation_budget` | $\beta$ | 0.0 | above 0: at most $\lceil \beta f_0 \rceil$ clients isolated at once; when more are due in a round, the lowest evidence goes first and the rest stay in (8.2; under test: 1.5) |
 
 **Rewind:**
 

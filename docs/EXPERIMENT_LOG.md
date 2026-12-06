@@ -1894,3 +1894,34 @@ The c17 reading "the window lets the stealth backdoor through on seed 7" is with
 ![Acer c19a](figures/acer_guard_fixes.png)
 
 ![Honest isolations follow parents](figures/parent_cascade.png)
+
+## 2026-12-07 · Acer c21 interim (16 of 30 runs, deterministic): the shared signal stops the parent cascade but misses attackers; an isolation budget, replayed offline
+
+**Runs:** `acer_c21_shared_guard.yaml` so far: `x19_a05__{backdoor3,stealth3}__{guard_s,guard_sw5g6h20}` (12), `x19_a05__clean__guard_s` (3), `x19_a05__clean__guard_sw5g6h20_s42` (1); paired with `acer_c19a`. Scripts `scripts/plot_c19.py` (now with the shared-signal and budget models; `docs/results/acer_c19.json`) and `scripts/replay_budget.py` (`docs/results/replay_budget.json`). Model behind every number: named in each row.
+
+| Model | Plain backdoor (attackers first isolated) | Honest isolated, accuracy | Stealth backdoor (attackers first isolated) |
+|---|---|---|---|
+| `guard_w5g6h20` (`acer_c19a`) | 0.4 / 0.2 / 0.9% (4 / 3 / 5–6) | 5 / 5 / 5, 43.8% | 0.3 / 0.2 / 0.8% (4 / 3–4 / 4–17) |
+| `guard_s` | 0.3 / 0.2 / 77.2% (4 / 3 / 16, 25, 26) | 0 / 0 / 4, 46.3% | 0.3 / 72.5 / 72.6% (4 / never / 19–22) |
+| `guard_sw5g6h20` | 0.3 / 0.2 / 76.5% (4 / 3 / 6, 25, 25) | 0 / 0 / 2, 46.4% | 0.3 / 0.2 / 2.1% (4 / 3–4 / 4, 4, 20) |
+
+- No attack: `guard_s` 46.7 / 47.8 / 46.2% (honest isolated 3 / 0 / 3); `guard_sw5g6h20` seed 42 47.8% (2).
+- Seed 7, plain backdoor, rounds 6–12: shared signal, attackers 5 and 10 at z −0.4 to −1.8, gap ratio 3.4–8.0, isolated in round 25; weights signal, attacker 5 at −5.8 (gap 15.5) in round 6, all three isolated by round 6.
+- **Predictions:** P85 refuted; P86 first clause held (0.7 honest per run), second open; P87 refuted on its second clause.
+- **Isolation budget, offline** (B = ceil(β f), lowest evidence first), honest isolated per run and attackers caught, backdoor and stealth runs:
+
+| Logs | No budget | β = 2 | β = 1.5 | β = 1 |
+|---|---|---|---|---|
+| Acer, window + gate 6 (x19) | 4.5, 36 / 36 | 2.6, 35 / 36 | 1.8, 35 / 36 | 0.2, 34 / 36 |
+| GPU 15, α 0.5 | 4.4, 33 / 36 | 2.7, 33 / 36 | 1.8, 33 / 36 | 0.5, 27 / 36 |
+| GPU 30, α 0.5 | 11.0, 72 / 72 | 6.0, 72 / 72 | 3.0, 72 / 72 | 0.9, 61 / 72 |
+| GPU 30, α 0.1 | 5.2, 32 / 54 | 4.6, 31 / 54 | 3.9, 28 / 54 | 2.7, 24 / 54 |
+| GPU 50, α 0.1 | 17.0, 34 / 60 | 14.3, 31 / 60 | 10.3, 28 / 60 | 6.3, 22 / 60 |
+
+  No attack, honest per run: Acer 5.0 → 3.8 (β 1.5); GPU 30 α 0.5 14.7 → 9.0; GPU 50 α 0.1 22.0 → 15.0.
+- **New code:** `plus.isolation_budget` (at most ceil(β × global_f) clients isolated at once; the lowest evidence first), `replay_screen.replay(budget=…)`; tests in `tests/test_screen_fixes.py`.
+- **Queued:** `acer_c22_budget.yaml` (15 runs; P88–P90); `guard_w5g6h20_b15` in `gpu_c13_fixes.yaml` (now 360 runs) and `gpu_c13b_schedules.yaml` (216; P91).
+
+![Acer c19 and c21](figures/acer_guard_fixes.png)
+
+![Isolation budget, offline](figures/replay_budget.png)

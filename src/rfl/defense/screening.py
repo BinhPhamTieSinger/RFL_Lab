@@ -350,6 +350,7 @@ class EvidenceTracker:
                  max_strikes: int = 2, probation_patience: int = 0, window: int = 0) -> None:
         self.decay, self.cut, self.readmit = decay, cut, readmit
         self.patience, self.window = patience, window
+        self.limit = 0                    # > 0: at most this many clients isolated at once (set by the server)
         self.recent: dict[int, list[bool]] = {}   # with window: bad (z < -cut) or not, last `window` rounds
         self.sentence, self.max_strikes, self.probation_patience = sentence, max_strikes, probation_patience
         self.streak: dict[int, int] = {}
@@ -374,6 +375,7 @@ class EvidenceTracker:
         return back
 
     def update(self, z: Mapping[int, float], permanent: Set[int] = frozenset()) -> None:
+        due = []
         for c, v in z.items():
             self.evidence[c] = self.decay * self.evidence.get(c, 0.0) + (1.0 - self.decay) * v
             self.streak[c] = self.streak.get(c, 0) + 1 if v < -self.cut else 0
@@ -382,12 +384,16 @@ class EvidenceTracker:
             bad = sum(self.recent[c]) if self.window else self.streak[c]
             patience = self.probation_patience if self.probation_patience and c in self.returned else self.patience
             if self.evidence[c] < -self.cut and (patience == 1 or bad >= patience):
-                if self.sentence and c not in self.isolated:
-                    self.since[c] = self.round
-                    self.strikes[c] = self.max_strikes if c in permanent else self.strikes.get(c, 0) + 1
-                self.isolated.add(c)
+                due.append(c)
             elif self.readmit and c in self.isolated and self.evidence[c] > -self.cut / 2:
                 self.isolated.discard(c)
+        for c in sorted(due, key=lambda c: self.evidence[c]):   # lowest evidence first, for the limit
+            if self.limit and c not in self.isolated and len(self.isolated) >= self.limit:
+                continue                    # the isolation budget is spent: the client stays in
+            if self.sentence and c not in self.isolated:
+                self.since[c] = self.round
+                self.strikes[c] = self.max_strikes if c in permanent else self.strikes.get(c, 0) + 1
+            self.isolated.add(c)
 
 
 def apply_cap(excluded: set[int], evidence: Mapping[int, float], z: Mapping[int, float], limit: int) -> set[int]:

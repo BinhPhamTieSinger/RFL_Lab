@@ -86,3 +86,18 @@ def test_rewind_agree_skips_single_signal_isolations():
     s.both_recent = {0: [False, False, True], 1: [False] * 5, 2: [True, False, False, False, False]}
     assert s.two_signal() == {0, 2}
 
+
+
+def test_isolation_budget_keeps_the_lowest_evidence_and_stops():
+    t = EvidenceTracker(0.7, 1.5, patience=1)
+    t.limit = 2
+    _round(t, {0: -9.0, 1: -6.0, 2: -12.0, 3: 0.0})
+    assert t.isolated == {0, 2}                     # the two lowest, client 1 stays in
+    _round(t, {1: -9.0, 3: -9.0})
+    assert t.isolated == {0, 2}                     # budget spent
+
+
+def test_isolation_budget_runs_end_to_end(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    result = run_experiment(_cfg(tmp_path, **{"plus.isolation_budget": 0.5, "plus.isolation_patience": 1}))
+    assert all(len(d["isolated"]) <= 1 for d in result["diagnostics"])   # ceil(0.5 * global_f 2) = 1

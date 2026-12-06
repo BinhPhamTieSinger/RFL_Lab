@@ -80,7 +80,10 @@ FIXES = {"guard_agree": {**mb.MODELS["guard"][2], "plus.rewind_agree": True},
          # added 2026-12-04: the same with the shared signal (no personal heads), against parent-driven honest
          # isolations (report 8.2); with gate 6 it may keep the attackers Phase 8's gate of 8 missed
          "guard_sw5g6h20": {**mb.MODELS["guard_g6h20"][2], "plus.isolation_window": 5,
-                            "plus.signal": "shared_critical"}}
+                            "plus.signal": "shared_critical"},
+         # added 2026-12-07: guard_w5g6h20 with at most ceil(1.5 global_f) clients isolated at once (report 8.2)
+         "guard_w5g6h20_b15": {**mb.MODELS["guard_g6h20"][2], "plus.isolation_window": 5,
+                               "plus.isolation_budget": 1.5}}
 SCHEDULE_MODELS = {k: mb.MODELS[k][2] for k in ("r3wc", "guard", "r3wc_g6h20")} | FIXES
 MIXED_MODELS = {k: mb.MODELS[k][2] for k in ("fedhep", "plus_w", "flame", "r3wc", "guard")} | {
     "guard_v2": FIXES["guard_v2"]}
@@ -157,7 +160,8 @@ def main() -> None:
             "alpha 0.5, 50 clients alpha 0.1; no attack, sign flip, backdoor, stealth backdoor, Min-Max.\n# guard_agree "
             "(rewind only for two-signal isolations), r3wc_w5g6h20 (3 bad rounds in any 5, gate 6, high side 20), "
             "guard_v2 (both, and f never below half the starting count), guard_w5g6h20 (the rewind with the window "
-            "and gate, added 2026-12-03), guard_sw5g6h20 (the same with the shared signal, added 2026-12-04). "
+            "and gate, added 2026-12-03), guard_sw5g6h20 (the same with the shared signal, added 2026-12-04), "
+            "guard_w5g6h20_b15 (with an isolation budget of 1.5 f, added 2026-12-07). "
             "Controls: "
             "the benchmark's r3wc, guard, "
             f"r3wc_g6h20, guard_g6h20 (same run names). Written by scripts/make_followups.py. {runs} runs.\n")
@@ -168,7 +172,8 @@ def main() -> None:
     runs = 3 * len(spec["axes"][0]) * len(SCHEDULE_MODELS)
     head = ("# GPU server: the timed attacks that beat every isolation rule on the Acer (report 8.2), at four "
             "settings: backdoor 2 rounds on, 1 off; backdoor from round 10.\n# Controls r3wc, guard, r3wc_g6h20 in "
-            "the same sweep; fixes guard_agree, r3wc_w5g6h20, guard_v2, guard_w5g6h20, guard_sw5g6h20 (P72). "
+            "the same sweep; fixes guard_agree, r3wc_w5g6h20, guard_v2, guard_w5g6h20, guard_sw5g6h20, "
+            "guard_w5g6h20_b15 (P72). "
             "Written by "
             "scripts/make_followups.py. "
             f"{runs} runs.\n")

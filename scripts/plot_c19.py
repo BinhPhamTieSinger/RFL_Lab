@@ -2,7 +2,9 @@
 
   python scripts/plot_c19.py outputs
 
-Runs: acer_c19a_guard_fixes.yaml and acer_c19b_guard_timed.yaml (x19_a05__*), 15 clients, alpha 0.5, 3 attackers,
+Runs: acer_c19a_guard_fixes.yaml, acer_c19b_guard_timed.yaml, acer_c21_shared_guard.yaml (guard_s,
+guard_sw5g6h20: the shared signal) and acer_c22_budget.yaml (guard_w5g6h20_b15: isolation budget 1.5 f), all named
+x19_a05__*, 15 clients, alpha 0.5, 3 attackers,
 run.deterministic (paired: a seed is the same run in every arm up to where the arms act differently). Models: guard
 (union screen + rewind), guard_w5g6h20 (with 3 bad rounds in any 5 and gate 6 / 20), r3wc_w5g6h20 (the same screen
 without the rewind). Missing runs are shown as not run. Writes docs/figures/acer_guard_fixes.png and
@@ -30,7 +32,9 @@ c16 = _module("plot_c16")
 plt = pr.plt
 SEEDS = (42, 123, 7)
 MODELS = [("guard", "FedHEP-Guard (rewind)"), ("r3wc_w5g6h20", "window + gate 6, no rewind"),
-          ("guard_w5g6h20", "rewind + window + gate 6")]
+          ("guard_w5g6h20", "rewind + window + gate 6"), ("guard_s", "rewind, shared signal"),
+          ("guard_sw5g6h20", "rewind + window + gate 6, shared signal"),
+          ("guard_w5g6h20_b15", "rewind + window + gate 6, budget 1.5 f")]
 ATTACKED = [("backdoor3", "backdoor"), ("stealth3", "stealth backdoor"), ("sleeper3", "sleeper backdoor"),
             ("onoff21", "on-off backdoor\n(2 on, 1 off)")]
 
@@ -52,19 +56,21 @@ def main() -> None:
                         rows.append(r)
             res[f"{cond}/{mdl}"] = rows
     (ROOT / "docs" / "results" / "acer_c19.json").write_text(json.dumps(res, indent=1))
-    colors = [pr.SLOT[3], pr.SLOT[1], pr.SLOT[0]]
+    # four validated hues; the shared-signal variants reuse their family's hue with a hatch
+    colors = [pr.SLOT[3], pr.SLOT[1], pr.SLOT[0], pr.SLOT[3], pr.SLOT[0], pr.SLOT[2]]
+    hatches = [None, None, None, "///", "///", None]
     fig, axes = plt.subplots(1, 3, figsize=(20, 5), gridspec_kw={"width_ratios": [2.2, 1, 1]})
     ax = axes[0]
-    w = 0.26
+    w = 0.8 / len(MODELS)
     for j, (mdl, name) in enumerate(MODELS):
         for i, (cond, _) in enumerate(ATTACKED):
             rows = res[f"{cond}/{mdl}"]
-            x = i + (j - 1) * w
+            x = i + (j - (len(MODELS) - 1) / 2) * w
             if not rows:
-                ax.text(x, 2, "not\nrun", ha="center", fontsize=6.5, color=pr.INK2)
+                ax.text(x, 2, "not\nrun", ha="center", fontsize=5.5, color=pr.INK2)
                 continue
             ax.bar(x, statistics.fmean(r["asr"] for r in rows), w * 0.95, color=colors[j], alpha=0.85,
-                   label=name if i == 0 else None)
+                   hatch=hatches[j], edgecolor="white", label=name if i == 0 else None)
             for r in rows:
                 ax.scatter(x, r["asr"], color=pr.INK, s=12, zorder=3)
     ax.set_xticks(range(len(ATTACKED)), [t for _, t in ATTACKED], fontsize=8)
@@ -77,22 +83,25 @@ def main() -> None:
                                    "and plain backdoor (pale)", (0, 8))):
         for j, (mdl, _name) in enumerate(MODELS):
             for k, (cond, alpha) in enumerate((("clean", 1.0), ("backdoor3", 0.45))):
+                if len(res[f"{cond}/{mdl}"]) < len(SEEDS):
+                    continue                # partial cells would not be comparable
                 rows = res[f"{cond}/{mdl}"]
                 if not rows:
                     continue
                 v = statistics.fmean(r[field] for r in rows)
                 x = j + (k - 0.5) * 0.4
-                ax.bar(x, v, 0.38, color=colors[j], alpha=alpha)
+                ax.bar(x, v, 0.38, color=colors[j], alpha=alpha, hatch=hatches[j], edgecolor="white")
                 ax.text(x, v + (0.1 if field == "acc" else 0.1), f"{v:.1f}", ha="center", fontsize=7)
                 for r in rows:
                     ax.scatter(x, r[field], color=pr.INK, s=8, zorder=3)
-        ax.set_xticks(range(len(MODELS)), ["rewind", "window +\ngate 6", "rewind +\nwindow + gate 6"],
-                      fontsize=7.5)
+        ax.set_xticks(range(len(MODELS)), ["rewind", "window +\ngate 6", "rewind +\nwindow +\ngate 6",
+                                           "rewind,\nshared", "rewind +\nwindow +\ngate 6,\nshared",
+                                           "rewind +\nwindow +\ngate 6,\nbudget"], fontsize=7)
         ax.set_ylim(*lim)
         ax.set_title(title, fontsize=9.5)
-    fig.suptitle("Acer c19 (deterministic): the rewind with the window and gate 6 / 20 holds the plain and "
-                 "stealth backdoor on every seed and costs nothing with no attack; under attack 5 honest clients "
-                 "are isolated after the attackers in every model", fontsize=10.5, x=0.01, ha="left")
+    fig.suptitle("Acer c19 and c21 (deterministic, paired seeds): the weights signal with the rewind, window and "
+                 "gate 6 holds every backdoor run so far but isolates the small parents after the attackers; the "
+                 "shared signal stops that but misses attackers on seed 7", fontsize=10.5, x=0.01, ha="left")
     fig.tight_layout()
     pr.save(fig, "acer_guard_fixes.png")
     for k, rows in res.items():

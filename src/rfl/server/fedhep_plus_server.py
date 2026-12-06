@@ -50,7 +50,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  attack: Attack | None = None, attackers: frozenset[int] = frozenset(),
                  global_rule: str = "sccf", global_f: int = 3, probe: torch.Tensor | None = None,
                  global_f_fixed: bool = False, rewind: str = "none", rewind_window: int = 10,
-                 rewind_agree: bool = False, global_f_floor: float = 0.0) -> None:
+                 rewind_agree: bool = False, global_f_floor: float = 0.0,
+                 isolation_budget: float = 0.0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -83,6 +84,11 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         self.evidence = EvidenceTracker(screen.evidence_decay, screen.evidence_cut, screen.readmit,
                                         screen.isolation_patience, screen.sentence, screen.max_strikes,
                                         screen.probation_patience, screen.isolation_window)
+        # at most ceil(isolation_budget * global_f) clients isolated at once: the honest clients isolated after the
+        # attackers are mostly the members of the smaller parents (report 8.2)
+        if isolation_budget < 0:
+            raise ValueError("isolation_budget is a multiple of global_f, at least 0")
+        self.evidence.limit = math.ceil(isolation_budget * global_f) if isolation_budget else 0
         # union signals: per client, whether both signals' z (after the gate) fell below -evidence_cut, for its
         # last AGREE_ROUNDS scored rounds; one such round makes it "two-signal" (rewind_agree, sentence_single)
         self.both_recent: dict[int, list[bool]] = {}

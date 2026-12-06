@@ -1,5 +1,5 @@
 # GPU server: the timed attacks that beat every isolation rule on the Acer (report 8.2), at four settings: backdoor 2 rounds on, 1 off; backdoor from round 10.
-# Controls r3wc, guard, r3wc_g6h20 in the same sweep; fixes guard_agree, r3wc_w5g6h20, guard_v2, guard_w5g6h20, guard_sw5g6h20 (P72). Written by scripts/make_followups.py. 192 runs.
+# Controls r3wc, guard, r3wc_g6h20 in the same sweep; fixes guard_agree, r3wc_w5g6h20, guard_v2, guard_w5g6h20, guard_sw5g6h20, guard_w5g6h20_b15 (P72). Written by scripts/make_followups.py. 216 runs.
 seeds:
 - 42
 - 123
@@ -183,3 +183,18 @@ axes:
     plus.high_gate: 20
     plus.rewind: trunk_root
     plus.isolation_window: 5
+  guard_w5g6h20_b15:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.regroup: true
+    plus.two_sided: true
+    plus.isolation_patience: 3
+    plus.exclusion_patience: 3
+    plus.global_rule: arc_nnm_tm
+    plus.gap_gate: 6
+    plus.signal: weights_critical
+    plus.high_gate: 20
+    plus.rewind: trunk_root
+    plus.isolation_window: 5
+    plus.isolation_budget: 1.5

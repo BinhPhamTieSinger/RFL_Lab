@@ -114,7 +114,7 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 3-00:00:00 scripts/gpu_sweep.py \
     configs/sweeps/bench_6_gg50_a01.yaml configs/sweeps/bench_7_gg50_a05.yaml configs/sweeps/bench_8_gg20_a05.yaml \
     configs/sweeps/bench_9_gg15_a005.yaml --procs 1 --set data.root=data
 ```
-Resubmit the same command each time the 3-day limit ends; finished runs are skipped. **From 2026-11-28** (replaces the 2026-11-26 order below) put, first and in this order: `configs/sweeps/gpu_c8_gates.yaml configs/sweeps/gpu_c12_fixed_f.yaml configs/sweeps/gpu_c13_fixes.yaml configs/sweeps/gpu_c13b_schedules.yaml configs/sweeps/gpu_c14_mixed.yaml configs/sweeps/gpu_c10_assumed_f.yaml configs/sweeps/gpu_c9_attack_strength.yaml configs/sweeps/gpu_c11_attack_suite.yaml`, then the benchmark files. `gpu_c12` now has 72 runs (the f floor added); `gpu_c13` (180 runs) and `gpu_c13b` (144) test the fixes of report 8.2 (P70–P72); `gpu_c14` (144) the mixed attacks (P73–P74). On 2026-12-03 `guard_w5g6h20` and on 2026-12-04 `guard_sw5g6h20` were added to `gpu_c13` (now 300 runs) and `gpu_c13b` (192): a job started before that runs them only after its next resubmission with updated code. These need the code of 2026-11-28 (`--update` first). The four new or changed files add 504 runs (36 + 180 + 144 + 144), about 12–17 hours on three GPUs.
+Resubmit the same command each time the 3-day limit ends; finished runs are skipped. **From 2026-11-28** (replaces the 2026-11-26 order below) put, first and in this order: `configs/sweeps/gpu_c8_gates.yaml configs/sweeps/gpu_c12_fixed_f.yaml configs/sweeps/gpu_c13_fixes.yaml configs/sweeps/gpu_c13b_schedules.yaml configs/sweeps/gpu_c14_mixed.yaml configs/sweeps/gpu_c10_assumed_f.yaml configs/sweeps/gpu_c9_attack_strength.yaml configs/sweeps/gpu_c11_attack_suite.yaml`, then the benchmark files. `gpu_c12` now has 72 runs (the f floor added); `gpu_c13` (180 runs) and `gpu_c13b` (144) test the fixes of report 8.2 (P70–P72); `gpu_c14` (144) the mixed attacks (P73–P74). On 2026-12-03 `guard_w5g6h20`, on 2026-12-04 `guard_sw5g6h20` and on 2026-12-07 `guard_w5g6h20_b15` were added to `gpu_c13` (now 360 runs) and `gpu_c13b` (216): a job started before that runs them only after its next resubmission with updated code. These need the code of 2026-11-28 (`--update` first). The four new or changed files add 504 runs (36 + 180 + 144 + 144), about 12–17 hours on three GPUs.
 
 The order of 2026-11-26, kept for the record: put `configs/sweeps/gpu_c8_gates.yaml configs/sweeps/gpu_c10_assumed_f.yaml configs/sweeps/gpu_c9_attack_strength.yaml configs/sweeps/gpu_c11_attack_suite.yaml configs/sweeps/gpu_c12_fixed_f.yaml` first in that command, in this order (after `runner_sync.sh pc --update`, between jobs). `gpu_c8` runs the two newest models (gate 6, high side 20; report 8.2) in D1 and D2, 96 runs, under the benchmark's own run names, so the bench files skip them afterwards. `gpu_c10` (81 runs) and `gpu_c9` (384 runs) are the literature review's experiments 2 and 3 (P44–P50); `gpu_c11` (384 runs) is the rest of the attack suite and the attack schedules (P57–P61). `gpu_c12` (36 runs at 50 clients) holds the global step's assumed attacker count fixed (P62–P63). `gpu_c9` and `gpu_c11` need the attacks added on 2026-11-26 (IPM, Min-Max directions, Min-Sum, Fang, PoisonedFL, XFED, schedules).
 
@@ -252,9 +252,12 @@ grep -rl '^<<<<<<<' outputs | head                        # must print nothing
 bash scripts/runner_sync.sh acer
 ```
 
-`acer_c19a` done 2026-12-04. After `acer_c19b` and `acer_c20`, the next block (about 10 hours, after a reboot; P85–P87):
+`acer_c19a` done 2026-12-04; `acer_c21` started first (16 of 30 by 2026-12-07). Order from 2026-12-07, one block of under 12 hours per reboot, each after `bash scripts/runner_sync.sh acer --update` (new code: `plus.isolation_budget`):
 ```bash
-run acer_c21_shared_guard
+run() { for i in 1 2 3 4 5; do python scripts/sweep.py configs/sweeps/$1.yaml && return; echo "$1 stopped (try $i), retrying in 60 s"; sleep 60; done; }
+run acer_c21_shared_guard && run acer_c19b_guard_timed      # about 11 hours: the rest of c21, then c19b
+# reboot, update, then:
+run acer_c22_budget && run acer_c20_amplification           # about 10 hours
 ```
 
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.

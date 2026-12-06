@@ -65,11 +65,12 @@ def rounds(m: dict) -> list[dict]:
 
 def replay(m: dict, *, two_sided: bool = True, high_gate: float = GATE, cut: float = E_CUT,
            signals: tuple[str, ...] = ("w", "c"), low_gate: float = GATE, rows: list | None = None,
-           window: int = 0) -> dict[int, int]:
+           window: int = 0, budget: int = 0) -> dict[int, int]:
     """{client: isolation round} under a variant of the screen. The real rule: two_sided, high_gate = low_gate =
     GATE. two_sided False with high_gate G: the high side acts only when the gap ratio reaches G. low_gate L: the
     low side acts when the gap ratio reaches L (0: always, as in FedHEP+). rows: precomputed (or altered) rounds().
-    window W > 0: PATIENCE bad rounds within the client's last W scored rounds instead of in a row."""
+    window W > 0: PATIENCE bad rounds within the client's last W scored rounds instead of in a row.
+    budget B > 0: at most B clients isolated, the lowest evidence first within a round (plus.isolation_budget)."""
     hi = GATE if two_sided and high_gate <= GATE else high_gate
     ev: dict[int, float] = {}
     streak: dict[int, int] = {}
@@ -77,6 +78,7 @@ def replay(m: dict, *, two_sided: bool = True, high_gate: float = GATE, cut: flo
     iso: dict[int, int] = {}
     for r in rows if rows is not None else rounds(m):
         sig = {"w": (r["zw"], r["gw"]), "c": (r["zc"], r["gc"])}
+        due = []
         for c in r["zw"]:
             if c in iso:
                 continue
@@ -92,6 +94,9 @@ def replay(m: dict, *, two_sided: bool = True, high_gate: float = GATE, cut: flo
             streak[c] = streak.get(c, 0) + 1 if v < -cut else 0
             recent[c] = (recent[c] + [v < -cut])[-window:] if window else []
             if ev[c] < -cut and (sum(recent[c]) if window else streak[c]) >= PATIENCE:
+                due.append(c)
+        for c in sorted(due, key=lambda c: ev[c]):
+            if not budget or len(iso) < budget:
                 iso[c] = r["round"]
     return iso
 

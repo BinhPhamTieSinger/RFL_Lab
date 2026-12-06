@@ -123,6 +123,8 @@ class PlusConfig:
     global_f: int = 3                  # f for arc_nnm_tm before screening; reduced by the clients excluded
     global_f_fixed: bool = False       # keep f at global_f after exclusions (ALIE puzzle, candidate c)
     global_f_floor: float = 0.0        # f never falls below ceil(global_f_floor * global_f) after exclusions
+    isolation_budget: float = 0.0      # > 0: at most ceil(isolation_budget * global_f) clients isolated at once;
+                                       # when more are due, the lowest evidence goes first (report 8.2)
     rewind: str = "none"               # H8: when a client is isolated, rewind the shared model to before its first
                                        # suspicious round: "none" | "trunk" | "trunk_root" (trunk and root head) |
                                        # "all" (every shared coordinate, personal heads included)
