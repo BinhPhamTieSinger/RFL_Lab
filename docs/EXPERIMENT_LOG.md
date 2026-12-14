@@ -1925,3 +1925,28 @@ The c17 reading "the window lets the stealth backdoor through on seed 7" is with
 ![Acer c19 and c21](figures/acer_guard_fixes.png)
 
 ![Isolation budget, offline](figures/replay_budget.png)
+
+## 2026-12-14 · Acer c21, c19b, c22 (46 runs, deterministic): the window and gate are the improvement; the rewind, the shared signal and the budget each trade something away; seed 7 beats every model on timed backdoors
+
+**Runs:** the rest of `acer_c21_shared_guard.yaml` (14), `acer_c19b_guard_timed.yaml` (18), `acer_c22_budget.yaml` (14 of 15; `onoff21__guard_w5g6h20_b15_s7` still running). XPU, `run.deterministic: true`, 15 clients, α 0.5, 3 attackers, seeds 42 / 123 / 7. Script `scripts/plot_c19.py` (`docs/results/acer_c19.json`; new chart `acer_guard_tradeoff.png`). Model behind every number: named in each row.
+
+Backdoor success at round 30, seeds 42 / 123 / 7:
+
+| Model | Plain | Stealth | Sleeper | On-off 2/1 | Held | No attack: accuracy, honest isolated |
+|---|---|---|---|---|---|---|
+| `guard` | 0.4 / 0.2 / 47.4% | 0.3 / 0.2 / 79.8% | 0.3 / 67.8 / 69.2% | 51.1 / 69.6 / 75.6% | 5 / 12 | 46.1%, 5.3 |
+| `r3wc_w5g6h20` | 0.5 / 0.5 / 1.2% | 0.6 / 0.4 / 0.5% | 0.4 / 0.6 / 68.0% | 0.6 / 0.5 / 77.6% | 10 / 12 | 46.4%, 6.0 |
+| `guard_w5g6h20` | 0.4 / 0.2 / 0.9% | 0.3 / 0.2 / 0.8% | 0.3 / 0.4 / 60.1% | 0.5 / 0.5 / 75.6% | 10 / 12 | 46.9%, 4.0 |
+| `guard_s` | 0.3 / 0.2 / 77.2% | 0.3 / 72.5 / 72.6% | 0.3 / 68.4 / 59.6% | 0.9 / 69.6 / 71.9% | 5 / 12 | 46.9%, 2.0 |
+| `guard_sw5g6h20` | 0.3 / 0.2 / 76.5% | 0.3 / 0.2 / 2.1% | 0.3 / 0.3 / 55.0% | 0.3 / 61.2 / 74.9% | 8 / 12 | 47.5%, 1.7 |
+| `guard_w5g6h20_b15` | 0.5 / 0.2 / 0.5% | 0.2 / 0.2 / 25.4% | 0.3 / 0.3 / 60.1% | 0.5 / 0.5 / running | 9 / 11 | 47.1%, 3.3 |
+
+- **Seed 7, why every model fails the timed backdoors:** `guard_w5g6h20`, sleeper: attacker 10 isolated in round 7 (before the attack starts, as an honest outlier), attacker 8 in round 19, attacker 5 never; rewinds to rounds 5, 5 and 19. 2-on-1-off: no attacker ever isolated, one rewind (honest client 13).
+- **Budget, stealth seed 7:** attackers 5 and 8 isolated in round 4, honest clients 1, 13, 7 in rounds 8, 9, 15; budget of 5 full; attacker 10, isolated in round 17 without the budget, stayed in (backdoor 1% at round 20, 7% at 25, 25% at 30).
+- **Offline, "leave out the f lowest each round"** (by an EMA of the ungated z, filling up to f with the isolated and excluded): on seed 7 it would have covered 52 of 90 on-off attacker rounds and 8 of 78 sleeper attacker rounds, with 0.5–2.3 honest clients left out per round. Not built.
+- **Predictions:** P81 refuted; P85 refuted; P86 held; P88 refuted on accuracy (honest clause held); P89 refuted; P90 refuted narrowly.
+- **Queued:** `acer_c23_more_seeds.yaml` (seeds 1–5, `guard` and `guard_w5g6h20`, stealth, sleeper, 2-on-1-off; 30 runs; P92–P93), after `acer_c20_amplification.yaml`.
+
+![Acer c19, c21, c22](figures/acer_guard_fixes.png)
+
+![Robustness against accuracy](figures/acer_guard_tradeoff.png)

@@ -1,0 +1,24 @@
+# Acer (XPU), 2026-12-14 (report 8.2; predictions P92-P93). Three seeds decide too much: on seed 7 every model lets
+# the sleeper and the 2-on-1-off backdoor through, and on seeds 42 and 123 the window and gate 6 / 20 hold where
+# FedHEP-Guard fails. Five new seeds (new data splits, attackers and initial models) for FedHEP-Guard (guard) and
+# the candidate (guard_w5g6h20) under the three backdoors that separated them: stealth, sleeper, 2 on 1 off.
+# Deterministic, so a seed is the same run in both arms until they act differently.
+# 3 conditions x 2 models x 5 seeds = 30 runs, about 10 hours; resumable.
+seeds: [1, 2, 3, 4, 5]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+  - guard: &guard {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                   plus.regroup: true, plus.two_sided: true, plus.isolation_patience: 3,
+                   plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm, plus.gap_gate: 8,
+                   plus.signal: weights_critical, plus.rewind: trunk_root}
+    guard_w5g6h20: {<<: *guard, plus.isolation_window: 5, plus.gap_gate: 6, plus.high_gate: 20}

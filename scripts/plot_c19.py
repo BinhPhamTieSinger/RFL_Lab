@@ -8,7 +8,8 @@ x19_a05__*, 15 clients, alpha 0.5, 3 attackers,
 run.deterministic (paired: a seed is the same run in every arm up to where the arms act differently). Models: guard
 (union screen + rewind), guard_w5g6h20 (with 3 bad rounds in any 5 and gate 6 / 20), r3wc_w5g6h20 (the same screen
 without the rewind). Missing runs are shown as not run. Writes docs/figures/acer_guard_fixes.png and
-docs/results/acer_c19.json."""
+docs/results/acer_c19.json, and docs/figures/acer_guard_tradeoff.png (no-attack accuracy against the share of
+attacked runs held at or below 5%)."""
 from __future__ import annotations
 
 import importlib.util
@@ -35,6 +36,7 @@ MODELS = [("guard", "FedHEP-Guard (rewind)"), ("r3wc_w5g6h20", "window + gate 6,
           ("guard_w5g6h20", "rewind + window + gate 6"), ("guard_s", "rewind, shared signal"),
           ("guard_sw5g6h20", "rewind + window + gate 6, shared signal"),
           ("guard_w5g6h20_b15", "rewind + window + gate 6, budget 1.5 f")]
+LABEL_AT = {"r3wc_w5g6h20": (-8, 30), "guard_w5g6h20": (-30, 34), "guard_w5g6h20_b15": (8, -8)}  # label offsets
 ATTACKED = [("backdoor3", "backdoor"), ("stealth3", "stealth backdoor"), ("sleeper3", "sleeper backdoor"),
             ("onoff21", "on-off backdoor\n(2 on, 1 off)")]
 
@@ -104,6 +106,29 @@ def main() -> None:
                  "shared signal stops that but misses attackers on seed 7", fontsize=10.5, x=0.01, ha="left")
     fig.tight_layout()
     pr.save(fig, "acer_guard_fixes.png")
+
+    # trade-off: accuracy with no attack against the share of attacked runs that kept the backdoor at or below 5%
+    fig, ax = plt.subplots(figsize=(8.5, 5.2))
+    for j, (mdl, name) in enumerate(MODELS):
+        att = [r for cond, _ in ATTACKED for r in res[f"{cond}/{mdl}"]]
+        clean = res[f"clean/{mdl}"]
+        if not att or len(clean) < len(SEEDS):
+            continue
+        held = 100 * sum(r["asr"] <= 5 for r in att) / len(att)
+        acc = statistics.fmean(r["acc"] for r in clean)
+        ax.scatter(acc, held, s=120, color=colors[j], hatch=hatches[j], edgecolor=pr.INK, linewidth=0.6, zorder=3)
+        ax.annotate(f"{name}\n{sum(r['asr'] <= 5 for r in att)} of {len(att)} held, "
+                    f"{statistics.fmean(r['honest_end'] for r in clean):.1f} honest isolated",
+                    (acc, held), xytext=LABEL_AT.get(mdl, (8, -4)), textcoords="offset points", fontsize=7.5,
+                    va="top", ha="right" if mdl == "r3wc_w5g6h20" else "left")
+    ax.set_xlabel("accuracy with no attack (%), mean of seeds 42 / 123 / 7", fontsize=8.5)
+    ax.set_ylabel("attacked runs with backdoor success ≤ 5% (%)", fontsize=8.5)
+    ax.set_xlim(45.8, 48.6)
+    ax.set_ylim(30, 100)
+    ax.set_title("Acer c19, c21, c22 (deterministic): robustness against accuracy, four backdoors x 3 seeds",
+                 fontsize=10, loc="left")
+    fig.tight_layout()
+    pr.save(fig, "acer_guard_tradeoff.png")
     for k, rows in res.items():
         if rows:
             print(k, [(r["seed"], round(r["asr"], 1), round(r["acc"], 1), r["honest_end"], r["rewinds"])

@@ -260,6 +260,13 @@ run acer_c21_shared_guard && run acer_c19b_guard_timed      # about 11 hours: th
 run acer_c22_budget && run acer_c20_amplification           # about 10 hours
 ```
 
+By 2026-12-14 `acer_c21`, `acer_c19b` and 14 of 15 `acer_c22` runs were done. Next, after a reboot and `--update` (about 16 hours, two blocks):
+```bash
+run acer_c22_budget && run acer_c20_amplification           # the last c22 run, then c20: about 6.5 hours
+# reboot, update, then:
+run acer_c23_more_seeds                                     # about 10 hours (P92-P93)
+```
+
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.
 
 GPU server: see "Lab GPU server" above; the next file after the large grid is `configs/sweeps/gpu_c7_stealth.yaml`.
