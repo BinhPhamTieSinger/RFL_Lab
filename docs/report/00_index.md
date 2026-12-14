@@ -86,7 +86,12 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | The gates live on the Acer | `figures/acer_gates.png` | 8.2 |
 | Can isolated clients come back (readmission, timed backdoors)? | `figures/acer_readmission.png` | 8.2 |
 | The fixes for these failures, replayed offline | `figures/replay_fixes.png` | 8.2 |
-| What is being tested now? | the fixes (Acer `x17_`, GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`), the scale test of the shared signal | 8.2–8.4 |
+| Do the fixes work live? (window, gate 6, single-signal sentence) | `figures/acer_fixes.png` | 8.2 |
+| Are Acer runs reproducible, and does a backdoor fade after the attack stops? | `figures/acer_repeats_rewind.png` | 8.2 |
+| Which honest clients are isolated? (the smaller parents) | `figures/parent_cascade.png` | 8.2 |
+| Every candidate on paired, deterministic runs: robustness against accuracy | `figures/acer_guard_fixes.png`, `figures/acer_guard_tradeoff.png` | 8.2 |
+| An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |
+| What is being tested now? | five new seeds for FedHEP-Guard and the candidate (Acer `acer_c23`), whether a backdoor grows after the attack stops (`acer_c20`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
 
 ## Conventions
 
