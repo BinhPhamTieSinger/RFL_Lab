@@ -196,7 +196,7 @@ FedHEP-Guard is **R3 with gate 8** (the L0 Global step, two-sided screen, gap ga
 |---|---|---|---|
 | FedHEP-Guard without rewind (`r3wc`) | everything but the rewind | [6] | GPU grid (all attacks), Mac stealth study, Acer |
 | R3 whole update with rewind (`r3w_tr`) | rewind; whole-update half of the union | critical-layer half of [1] | Mac (30 rounds), Acer (100 rounds) |
-| FedHEP-Guard (`r3wc_tr`, `guard`) | all parts | — | Acer, 100 rounds, both backdoors (`x9__*__r3wc_tr`, 6.10); queued: the benchmark's `guard` model (every condition, every setting) |
+| FedHEP-Guard (`r3wc_tr`, `guard`) | all parts | — | Acer, 100 rounds, both backdoors (`x9__*__r3wc_tr`, 6.10); Acer, 30 rounds, paired deterministic runs: no attack and the plain, stealth, sleeper and 2-on-1-off backdoors (`x19__*__guard`, `x17_*__guard`, 8.2); GPU D2 benchmark (6.1); queued: the benchmark's `guard` model (every condition, every setting) |
 
 
 ```yaml
@@ -216,3 +216,50 @@ fedhep.exit_guard: true         # [7] optional, prediction only
 ```
 
 It is the `guard` model of the benchmark (`scripts/make_benchmark.py`).
+
+## 5.9 Candidate changes under test (not adopted)
+
+Two changes to the screen came out of the failures found after FedHEP-Guard was fixed (chapter 8.2). Both are switches that are off by default, so FedHEP-Guard as defined in 5.8 is unchanged. Together they form the candidate `guard_w5g6h20`.
+
+| Change | What it does | Why | Config |
+|---|---|---|---|
+| Isolation window | a client is isolated after 3 bad rounds among its last 5 scored rounds, instead of 3 in a row | patience [4] counts bad rounds in a row, so an attacker that poisons 2 rounds and sends 1 clean round never reaches 3 and is never isolated (8.2, readmission runs) | `plus.isolation_window: 5` |
+| Lower gate on the low side | the gap gate [3] opens at a gap ratio of 6 for clients below the others and at 20 for clients above them | the gate of 8 stayed shut while timed backdoor attackers sat at the bottom of the scores with gap ratios of 3–8; attackers on the high side (ALIE, Min-Max) split off at ratios of 60–130, so a gate of 20 there still catches them and blames fewer honest clients | `plus.gap_gate: 6`, `plus.high_gate: 20` |
+
+**The window, as a rule.** With $b_i(t) = 1$ when client $i$'s gated z is below the isolation cut in round $t$ and 0 otherwise, and $T_i$ the client's last $W$ scored rounds:
+
+$$i \text{ isolated in round } t \iff \sum_{t' \in T_i} b_i(t') \ \ge\ P \quad\text{and}\quad E_i < -1.5,$$
+
+with $P = 3$ (`plus.isolation_patience`) and $W = 5$ (`plus.isolation_window`). With $W = 0$ the rule is patience [4]: $P$ bad rounds in a row.
+
+**Legend:**
+
+| Symbol | Meaning | Config key, value |
+|---|---|---|
+| $W$ | window length in scored rounds | `plus.isolation_window: 5` |
+| $P$ | bad rounds needed inside the window | `plus.isolation_patience: 3` |
+| $\gamma$ | gap-gate threshold for the low side | `plus.gap_gate: 6` |
+| $\gamma_{\mathrm{high}}$ | gap-gate threshold for the high side | `plus.high_gate: 20` |
+
+**Evidence so far** (Acer, 15 clients, α = 0.5, paired deterministic runs, seeds 42 / 123 / 7; full tables in 8.2):
+
+![Every candidate on paired Acer runs: backdoor success per seed](../figures/acer_guard_fixes.png)
+
+| Model | Attacked runs at or below 5% backdoor success (of 12) | No attack: accuracy, honest isolated per run |
+|---|---|---|
+| FedHEP-Guard (`guard`) | 5 | 46.1%, 5.3 |
+| candidate (`guard_w5g6h20`) | **10** | **46.9%, 4.0** |
+| candidate without the rewind (`r3wc_w5g6h20`) | **10** | 46.4%, 6.0 |
+
+- The two changes are the improvement; with paired runs the rewind adds no held run on top of them, though with it fewer honest clients are isolated with no attack.
+- On seed 7 the sleeper and 2-on-1-off backdoors still get through (55–78%) with every model.
+- **Not adopted yet.** Five new seeds (`acer_c23_more_seeds.yaml`, P92–P93) and four GPU settings (`gpu_c13_fixes.yaml`, `gpu_c13b_schedules.yaml`, P70–P72) decide. The replay was optimistic once about the low gate (8.2), and 15 clients is the smallest setting.
+
+```yaml
+# FedHEP-Guard (5.8) plus:
+plus.isolation_window: 5
+plus.gap_gate: 6
+plus.high_gate: 20
+```
+
+Other fixes tried at the same time and not kept, so far: a sentence for single-signal isolations (chapter 7.7), the shared signal inside the combination (7.6), and an isolation budget, which halves the honest isolations but let one stealth backdoor through (8.2; its GPU test is queued).

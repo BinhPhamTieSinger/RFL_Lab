@@ -1,4 +1,4 @@
-# 7. Ideas that did not work (Phases 3–8)
+# 7. Ideas that did not work (Phases 3–9)
 
 Each idea here was a hypothesis with a pass criterion set before the runs. None met its criterion. They are reported in full, each with its formula, diagram, hypothesis, experiment and the reason it failed, because each one explains part of FedHEP+'s and FedHEP-Guard's design ([chapter 4](04_fedhep_plus.md), [chapter 5](05_fedhep_guard.md)).
 
@@ -17,6 +17,9 @@ Each idea here was a hypothesis with a pass criterion set before the runs. None 
 | 6 | Rewinding every shared weight | the personal heads might also hold part of the backdoor | rewind personal heads too | costs 0.6 points against rewinding the trunk and root head, for no gain |
 | 7 | Peer reference | an honest client with unusual classes looks like an attacker against one global median; BoBa compares clients only with similar ones | each client scored against the median of the third of clients with the most similar class sets | separated attackers worse at α 0.1, and doubled honest isolations at α 0.5; one α 0.5 seed let 44% of the backdoor in |
 | 8 | Shared signal | whole-group honest isolations come from the shared parent head | FedHEP-Guard's whole-update signal without the personal heads | it cut honest isolations by three quarters, but the heads also carry part of the backdoor: one seed in three let it through (78–80%) |
+| 8, retest | Shared signal inside the candidate | the Phase 8 failure came from non-deterministic runs that can flip, and from a gap ratio of 7.6 under the gate of 8, which the gate of 6 opens | shared signal with the window and gate 6 / 20, paired deterministic runs | the same seed 7 still let the plain backdoor through (76.5%): the personal heads carry part of the attackers' signature |
+| 9 | Readmission after a sentence | honest clients isolated by mistake should come back; Phase 3's readmission let attackers back, a fixed sentence might not | isolated clients return after 5 rounds, with or without a 1-round probation | every wrongly isolated honest client came back, but so did attackers: plain backdoor 72% on one seed, and every rule failed against timed backdoors |
+| 9 | Sentence for single-signal isolations only | attackers flagged by both signals at once could stay out for good while honest clients, mostly flagged by one, come back | two-signal isolations permanent, single-signal ones serve a sentence | half the backdoor attackers are single-signal at 15 clients and came back: plain backdoor 64%, and no fewer honest isolations |
 
 ## 7.1 Phase 3: variants of FedHEP+
 
@@ -518,3 +521,53 @@ So on this seed a large part of what made the attackers stand out was in the per
 
 Tests: `tests/test_shared_signal.py`. It checks that only the personal heads are left out, and that a drifting parent group is split off by the whole-update signal but not by the shared one. It also runs the shared union end to end.
 
+**Retested with paired runs (Acer, `acer_c21_shared_guard.yaml`, 30 runs, deterministic, 2026-12-07 to 2026-12-14).** Phase 8's evidence came from Acer runs without deterministic kernels, which can flip from one run to the next on seed 7 (chapter 8.2), and its seed-7 failure came from a gap ratio of 7.6, which the candidate's gate of 6 would open. So the shared signal was run again inside FedHEP-Guard with the rewind (`guard_s`) and inside the candidate of chapter 5.9 (`guard_sw5g6h20`), paired seed by seed with the same models on the whole-update signal (P85–P87).
+
+| Model (15 clients, α 0.5) | Plain backdoor, seeds 42 / 123 / 7 | Stealth backdoor | Attacked runs at or below 5% (of 12) | No attack: accuracy, honest isolated |
+|---|---|---|---|---|
+| candidate, whole-update signal (`guard_w5g6h20`) | 0.4 / 0.2 / 0.9% | 0.3 / 0.2 / 0.8% | **10** | 46.9%, 4.0 |
+| FedHEP-Guard, shared signal (`guard_s`) | 0.3 / 0.2 / **77.2%** | 0.3 / **72.5 / 72.6%** | 5 | 46.9%, 2.0 |
+| candidate, shared signal (`guard_sw5g6h20`) | 0.3 / 0.2 / **76.5%** | 0.3 / 0.2 / 2.1% | 8 | **47.5%, 1.7** |
+
+- The shared signal again removed the parent cascade: under the plain backdoor 0–2 honest clients isolated instead of 5, and 2.6 points more accuracy.
+- With paired runs, the seed-7 failure is not chance. Two of the three attackers sat at z between −0.4 and −1.8 from round 7 on, with gap ratios of 3–8, and were isolated only in round 25; with the whole-update signal all three were out by round 6. The window and gate 6 rescued the stealth backdoor (2.1% against 72%), not the plain one.
+- **Verdict unchanged:** the shared signal trades detection for fewer honest isolations. It is the most accurate model with no attack and the least robust of the fixes. P85 refuted; P86 held; P87 refuted on its second clause. 
+
+![Robustness against accuracy for every candidate, paired Acer runs](../figures/acer_guard_tradeoff.png)
+
+## 7.7 Phase 9: letting isolated clients back in (Acer)
+
+**The problem it targeted.** Isolation is permanent, so every honest client isolated by mistake is lost for the rest of training (chapter 8.2). Phase 3's readmission (7.1a) failed because attackers recover late in training. Two other rules from the literature give a client back after a fixed time instead of when its score recovers.
+
+**What it changes.** Three switches on the union screen, all off by default:
+
+| Rule | What it does | Config |
+|---|---|---|
+| Sentence | an isolated client returns after $S$ rounds with its evidence reset; a second isolation is permanent | `plus.sentence: 5`, `plus.max_strikes: 2` |
+| Sentence with probation | as above, but a returned client is isolated again after a single bad round instead of 3 | `plus.sentence: 5`, `plus.probation_patience: 1` |
+| Sentence for single-signal isolations | with a sentence, only clients isolated on one signal serve it; a **two-signal** client (both signals' gated $z < -1.5$ in one of its last 5 scored rounds) is isolated for good | `plus.sentence: 5`, `plus.sentence_single: true` |
+
+**Hypothesis.** Honest clients isolated by mistake are back for most of training, while attackers either stay out (probation, two-signal) or are caught again quickly.
+
+**The experiment** (Acer, 15 clients, α = 0.5, 3 attackers, seeds 42 / 123 / 7; `acer_c16_readmission.yaml`, 66 runs, and `acer_c17_fixes.yaml`, P51–P56 and P68). Backdoor success at round 30:
+
+| Rule | No attack: honest isolated at the end, accuracy | Plain backdoor | Sleeper (from round 10) | On-off, 2 on, 1 off |
+|---|---|---|---|---|
+| Permanent isolation (union screen) | 4.3, 45.9% | 0.5 / 0.5 / 1.3% | 0.3 / 5.5 / **69.1%** | 0.7 / **68.8 / 77.4%** |
+| Sentence of 5 | **0.0**, 47.0% | 0.5 / 2.0 / **72.1%** | **47.2 / 67.8 / 75.7%** | **61.4 / 69.1 / 77.5%** |
+| Sentence of 5, probation 1 | 3.3, 47.0% | 0.5 / 1.4 / 0.6% | 0.6 / **54.1 / 73.3%** | **31.6 / 67.0 / 77.6%** |
+| Sentence of 5 for single-signal isolations | 5.3, 47.4% | 0.5 / 0.4 / **64.2%** | 0.3 / **35.8 / 74.8%** | **35.6 / 69.2 / 77.0%** |
+
+**What happened.**
+- A sentence gives the honest clients back: with no attack all of them were back at the end, and accuracy rose by about 1 point (at 50 clients, α 0.1: +1.1 to +1.4).
+- But returned attackers bring the backdoor back: 72% on seed 7 without probation. Probation stops the plain backdoor, but isolates the returned honest clients again (3.3 per run), so it gives back little.
+- The single-signal sentence failed as predicted (P68): at 15 clients half the isolated backdoor attackers are single-signal, so they come back (64.2%), and it ended with 5.3 honest clients isolated with no attack, no fewer than permanent isolation.
+- Against the sleeper and the on-off backdoor every rule fails on at least one seed, permanent isolation included.
+
+**Why it failed.** A fixed sentence cannot tell why a client was isolated; it returns honest outliers and attackers alike, and attackers need only a few rounds back in. Splitting by the number of signals does not separate them either, because about half the backdoor attackers trip only one signal.
+
+**What we keep from it.** The timed backdoors exposed the real weakness: patience [4] counts bad rounds in a row, and a clean round resets it. That led to the isolation window of the candidate (chapter 5.9). The readmission switches stay in the code, off by default. 
+
+![Readmission rules against timed backdoors (Acer)](../figures/acer_readmission.png)
+
+![The fixes live on the Acer, single-signal sentence included](../figures/acer_fixes.png)

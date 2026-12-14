@@ -62,7 +62,7 @@ All experiments use the authors' CIFAR-100 setup unless a chapter says otherwise
 | **D1** | 15 | 0.5 | 3 (20%) | development: every method was tuned here |
 | **D2** | 20 | 0.2 | 4 (20%) | held out until Phase 6: checks that a method carries over to stronger skew |
 
-**One machine per table.** The Mac (Apple `mps`), the Acer (Intel `xpu`) and the lab GPU server (NVIDIA `cuda`) produce slightly different numbers for the same seed. On 105 identical runs, Mac and GPU differ by 0.72 points on average, about as much as one seed from another (0.79). Every table and chart in this report therefore compares methods run on the same machine, and its caption names it.
+**One machine per table.** The Mac (Apple `mps`), the Acer (Intel `xpu`) and the lab GPU server (NVIDIA `cuda`) produce slightly different numbers for the same seed. On 105 identical runs, Mac and GPU differ by 0.72 points on average, about as much as one seed from another (0.79). Every table and chart in this report therefore compares methods run on the same machine, and its caption names it. The Acer gives the same result twice for the same seed only with deterministic kernels (`run.deterministic: true`, about 8% slower): without them, two runs of one seed differ from round 1 and can end on opposite sides of a backdoor's outcome. Acer runs from 2026-12-04 on (`acer_c19` and later) use them, so a seed is the same run in every model up to where the models act differently (chapter 8.2).
 
 ## 1.4 The attacks
 
@@ -79,6 +79,9 @@ Attackers are exactly $m$ randomly chosen clients, the same clients for every me
 | ALIE | $w + \mu - z\,\sigma$, where $\mu, \sigma$ are the per-coordinate mean and standard deviation of the attackers' own honest updates | adaptive |
 | Min-Max | $w + \mu - \gamma\,\sigma$ with the honest updates' statistics, and the largest $\gamma$ such that $\max_j \lVert \Delta_{mal} - \Delta_j\rVert \le \max_{j,k} \lVert \Delta_j - \Delta_k\rVert$ | adaptive |
 | Stealth backdoor (ours) | trains the backdoor, then uploads $\bar h + \lambda^\star(u_a - \bar h)$, pulled toward the honest mean $\bar h$ just enough to satisfy Min-Max's bound | adaptive backdoor |
+| Sleeper backdoor | trains honestly until round 10, then the backdoor (`attack.start_round: 10`) | timed backdoor |
+| On-off backdoor | the backdoor for 2 rounds, then 1 clean round, and repeat (`attack.on_rounds: 2`, `attack.off_rounds: 1`); also 4 on, 6 off | timed backdoor |
+| Mixed | attacker subgroups with different attacks in one run, for example a stealth backdoor plus sign-flip decoys (`attack.kind: mixed`, `attack.mix`) | combined |
 
 **ALIE's strength** (Baruch et al., 2019). The attackers need $s = \lfloor n/2 + 1 \rfloor - m$ honest supporters, and they set $z = \Phi^{-1}\!\bigl((n - s)/n\bigr)$, with $\Phi$ the standard normal distribution function. That gives $z = 0.43$ for D1 and $0.39$ for D2. The update is small enough to sit inside the honest spread.
 

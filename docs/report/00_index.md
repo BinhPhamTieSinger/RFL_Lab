@@ -9,7 +9,8 @@
 3. **FedHEP+**, our first model, removes crude attackers: +8.3 points under sign flip, backdoor success 79% → 21%. It leaves three failures: honest clients with unusual data are isolated, adaptive attackers are not seen, and a backdoor that got in stays (chapter 4, 6.5–6.7).
 4. **FedHEP-Guard fixes failures 2 and 3, not failure 1, as far as tested.** Its screen catches adaptive attackers (9 of 9 at D1, 12 of 12 at D2) and holds up best when the model is poisoned; the full model keeps the plain backdoor at 0.3% for 100 rounds. The full model has so far been run only against backdoors, on the Acer; most numbers come from its screen without the rewind (chapter 5, 6.8–6.13).
 5. **Many ideas failed** along the way: FedHEP+'s variants, checking groups first, the classic robust rules, seven Phase 6 components, the peer reference and the shared signal. Each failure shaped the next design (chapter 7).
-6. **Still open:** FedHEP-Guard isolates more honest clients than FedHEP+, and more with more clients: 22 of 50 per run at 50 clients. Two causes are known. A fix for one, the shared signal, cut honest isolations by three quarters but let the backdoor through on one seed in three, so it was not adopted (7.6, chapter 8). The benchmark of every model in every setting is running on the GPU server; D2 is complete: FedHEP-Guard stops the backdoor there on two seeds of three, and its rewind costs 0.8–1.8 points because honest isolations trigger it (6.1).
+6. **Still open:** FedHEP-Guard isolates more honest clients than FedHEP+, and more with more clients: 22 of 50 per run at 50 clients. Two causes are known: the gap gate opens by chance on honest outliers, and the members of the smaller parent groups are isolated together because the whole-update signal carries the parent head (8.2). The shared signal, which leaves the personal heads out, removes the second cause but misses backdoor attackers, now confirmed with paired runs (7.6). The benchmark of every model in every setting is running on the GPU server; D2 is complete: FedHEP-Guard stops the backdoor there on two seeds of three, and its rewind costs 0.8–1.8 points because honest isolations trigger it (6.1).
+7. **The current candidate (not yet adopted, 2026-12-14):** FedHEP-Guard with two screen changes, isolation after 3 bad rounds in any 5 instead of 3 in a row, and a lower gap gate of 6 on the low side with 20 on the high side. On paired, deterministic Acer runs (15 clients, α = 0.5) it keeps the backdoor at or below 5% in 10 of 12 attacked runs (plain, stealth, sleeper and 2-on-1-off backdoors) against FedHEP-Guard's 5, with no-attack accuracy 46.9% against 46.1% and fewer honest isolations (4.0 against 5.3 per run). On one seed of three the timed backdoors still beat every model. Five more seeds (Acer) and four GPU settings decide whether it is adopted (5.9, 8.2).
 
 ![The research path](figures/diagrams/10_research_path.png)
 
@@ -21,9 +22,9 @@
 | 2 | [FedHEP](02_fedhep.md) | the model: parts, one round, formulas, why each part, what it changes against FedAvg |
 | 3 | [Defended FedHEP](03_defended_fedhep.md) | what the published defense adds and changes, formulas, why each part |
 | 4 | [FedHEP+](04_fedhep_plus.md) | our first model: what it adds, changes and removes, formulas, why each part, its variants |
-| 5 | [FedHEP-Guard](05_fedhep_guard.md) | our current model: seven mechanisms with formulas and reasons, its rungs, the exact configuration |
+| 5 | [FedHEP-Guard](05_fedhep_guard.md) | our current model: seven mechanisms with formulas and reasons, its rungs, the exact configuration, and the candidate changes under test |
 | 6 | [Results](06_results.md) | **6.1 the benchmark** (every model, every condition, every setting, one machine), then the diagnostic results model by model |
-| 7 | [Ideas that did not work](07_ideas_that_did_not_work.md) | every rejected idea of Phases 3–8: formula, diagram, hypothesis, experiment, why it failed |
+| 7 | [Ideas that did not work](07_ideas_that_did_not_work.md) | every rejected idea of Phases 3–9: formula, diagram, hypothesis, experiment, why it failed |
 | 8 | [Open problems](08_open_problems.md) | what is not solved, why, and what is running now |
 | 9 | [Configuration reference](09_configuration_reference.md) | every config key, symbol, preset, sweep file and run prefix |
 
@@ -37,15 +38,15 @@
 | FedHEP | FedAvg | three heads (root, parent, local), hierarchy | 47.8% at D1, 65.5% at α = 0.05 | no defense: sign flip −14 points |
 | Defended FedHEP | FedHEP | SCCF trust weights, trust ledger | most accurate under attack in Phase 2 | never removes anyone; backdoor 79% |
 | FedHEP+ | Defended FedHEP | robust z screen, permanent isolation, regrouping | sign flip +8.3, backdoor 79% → 21% | isolates unusual honest clients; blind to ALIE and Min-Max; backdoor stays |
-| **FedHEP-Guard** | FedHEP+ | L0 bound, two-sided union screen, gap gate, patience, rewind, optional exit guard | adaptive attackers 9 of 9 caught; plain backdoor 0.3% over 100 rounds on every seed; best worst case under model poisoning in every GPU setting | isolates honest clients, more with more clients (22 of 50 per run at 50 clients), half of them whole parent groups; one late-caught stealth seed at 34%; at D2 the backdoor gets through on one seed of three; the rewind costs 0.8–1.8 points at D2 because honest isolations trigger it |
+| **FedHEP-Guard** | FedHEP+ | L0 bound, two-sided union screen, gap gate, patience, rewind, optional exit guard | adaptive attackers 9 of 9 caught; plain backdoor 0.3% over 100 rounds on every seed; best worst case under model poisoning in every GPU setting | isolates honest clients, more with more clients (22 of 50 per run at 50 clients), half of them whole parent groups; one late-caught stealth seed at 34%; timed backdoors (a sleeper from round 10, or 2 rounds on and 1 off) get through on one seed of three (Acer); at D2 the backdoor gets through on one seed of three; the rewind costs 0.8–1.8 points at D2 because honest isolations trigger it |
 
 ## Did FedHEP-Guard fix FedHEP+'s failures?
 
 | FedHEP+ failure | Verdict | Evidence |
 |---|---|---|
-| 1. Honest but unusual clients isolated | **Not fixed** (screen) | fewer than FedHEP+ only at 15 clients, α = 0.1 (1.7 per run against 7.7). Elsewhere more, growing with the number of clients: 14.7 against 4.3 at 30 clients (α = 0.5), 22.0 against 1.0 at 50 clients (α = 0.1) |
+| 1. Honest but unusual clients isolated | **Not fixed** (screen) | fewer than FedHEP+ only at 15 clients, α = 0.1 (1.7 per run against 7.7). Elsewhere more, growing with the number of clients: 14.7 against 4.3 at 30 clients (α = 0.5), 22.0 against 1.0 at 50 clients (α = 0.1). Most of them are members of the smaller parent groups (8.2). The candidate of 5.9 isolates fewer at 15 clients (4.0 against 5.3 per run, Acer); its larger settings are queued |
 | 2. Adaptive attackers not seen | **Fixed** (screen) | ALIE and Min-Max 9 of 9 caught against 0 of 9; stealth backdoor 0.2–0.5% against 56–75% |
-| 3. Backdoors that persist | **Fixed when caught early** (full model) | 0.3% over 100 rounds against 5–42% at 30 rounds (Acer); 2.5% against 13.9% over 100 rounds with its whole-update half (GPU); at D2 on two seeds of three (benchmark); not at α = 0.1 or after a late catch |
+| 3. Backdoors that persist | **Fixed when caught early** (full model) | 0.3% over 100 rounds against 5–42% at 30 rounds (Acer); 2.5% against 13.9% over 100 rounds with its whole-update half (GPU); at D2 on two seeds of three (benchmark); not at α = 0.1 or after a late catch, and not against timed backdoors on one seed of three (Acer, paired runs). A backdoor caught late keeps growing even after its attackers are out (8.2) |
 
 "Screen" means FedHEP-Guard without the rewind (`r3wc`), which most runs so far used; "full model" means with it. The full model under every condition comes with the benchmark. The scorecard, with the model behind every number, is [chapter 6.8](06_results.md).
 
@@ -84,12 +85,12 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | **Open problems** | | |
 | Why are honest clients isolated? | `figures/phase6_gap_gate_tradeoff.png`, `figures/phase6_group_isolations.png`, `figures/honest_null.png`, `figures/replay_rules.png` | 8.2 |
 | The gates live on the Acer | `figures/acer_gates.png` | 8.2 |
-| Can isolated clients come back (readmission, timed backdoors)? | `figures/acer_readmission.png` | 8.2 |
+| Can isolated clients come back (readmission, timed backdoors)? | `figures/acer_readmission.png` | 7.7, 8.2 |
 | The fixes for these failures, replayed offline | `figures/replay_fixes.png` | 8.2 |
 | Do the fixes work live? (window, gate 6, single-signal sentence) | `figures/acer_fixes.png` | 8.2 |
 | Are Acer runs reproducible, and does a backdoor fade after the attack stops? | `figures/acer_repeats_rewind.png` | 8.2 |
 | Which honest clients are isolated? (the smaller parents) | `figures/parent_cascade.png` | 8.2 |
-| Every candidate on paired, deterministic runs: robustness against accuracy | `figures/acer_guard_fixes.png`, `figures/acer_guard_tradeoff.png` | 8.2 |
+| Every candidate on paired, deterministic runs: robustness against accuracy | `figures/acer_guard_fixes.png`, `figures/acer_guard_tradeoff.png` | 5.9, 7.6, 8.2 |
 | An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |
 | What is being tested now? | five new seeds for FedHEP-Guard and the candidate (Acer `acer_c23`), whether a backdoor grows after the attack stops (`acer_c20`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
 
