@@ -1,0 +1,19 @@
+# Acer (XPU), 2026-12-15 (P94-P95). In acer_c20 a backdoor that stopped after round 15 or 10 faded or held in FedAvg
+# but kept growing in FedHEP and Defended FedHEP (stop 15: 22-33% at the stop, 54-75% at round 30). The two arms
+# differ in the model (one head against three) and in the local epochs (FedAvg 3, FedHEP 5). This 2 x 2 separates
+# them: FedAvg with 5 local epochs and plain FedHEP with 3, same attack, stop and seeds as acer_c20, so each run has
+# the same data split, attackers and initial weights as its acer_c20 twin. Deterministic.
+# 2 conditions x 2 models x 3 seeds = 12 runs, about 4 hours; resumable.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+axes:
+  - x20_a05__stop15: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                      attack.stop_round: 15}
+    x20_a05__stop10: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                      attack.stop_round: 10}
+  - fedavg_e5: {config: configs/cifar100_fedavg.yaml, train.local_epochs: 5, fedhep.exit_guard: false,
+                fedhep.head_agreement: false}
+    fedhep_e3: {config: configs/cifar100_fedhep.yaml, train.local_epochs: 3, fedhep.exit_guard: true,
+                fedhep.head_agreement: true}

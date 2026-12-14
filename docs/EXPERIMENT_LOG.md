@@ -1950,3 +1950,31 @@ Backdoor success at round 30, seeds 42 / 123 / 7:
 ![Acer c19, c21, c22](figures/acer_guard_fixes.png)
 
 ![Robustness against accuracy](figures/acer_guard_tradeoff.png)
+
+## 2026-12-15 · Acer c20 (18 runs) and the last c22 run, deterministic: after the attack stops, a backdoor holds or fades in FedAvg but keeps growing in FedHEP
+
+**Runs:** `acer_c20_amplification.yaml` (18 runs) and the last run of `acer_c22_budget.yaml` (`x19_a05__onoff21__guard_w5g6h20_b15_s7`). XPU, `run.deterministic: true`, 15 clients, α 0.5, 3 backdoor attackers (the plain BadNets backdoor), seeds 42 / 123 / 7, 30 rounds. In `acer_c20` the attackers train honestly after round 15 (`attack.stop_round: 15`) or round 10; nobody is screened or isolated. Models: FedAvg (one ResNet-9, 3 local epochs), plain FedHEP and Defended FedHEP (three heads, 5 local epochs). Script `scripts/plot_c20.py` (`docs/results/acer_c20.json`).
+
+**The question (P82–P84).** With Defended FedHEP and the backdoor stopping after round 15 (`acer_c17d`), backdoor success kept rising for 15 rounds with no backdoor update entering. Is that FedHEP's hierarchy, or would any federated model do it?
+
+Backdoor success (%), honest clients, seeds 42 / 123 / 7:
+
+| Model | Stop after round 15: at the stop | at round 30 | Stop after round 10: at the stop | at round 30 | Accuracy at round 30 (stop 15) |
+|---|---|---|---|---|---|
+| FedAvg | 7.8 / 68.6 / 76.0 | 11.5 / 58.7 / 68.6 | 3.3 / 64.6 / 32.8 | 0.8 / 22.6 / 17.1 | 37.6% |
+| FedHEP | 21.9 / 31.7 / 31.1 | **61.2 / 54.4 / 74.6** | 3.9 / 8.4 / 8.4 | **19.2 / 20.8 / 59.1** | 47.6% |
+| Defended FedHEP | 22.1 / 33.3 / 22.8 | **62.7 / 57.7 / 70.7** | 3.8 / 9.1 / 4.9 | **23.2 / 28.2 / 49.3** | 47.4% |
+
+Which part of FedHEP carries it at round 30 (stop 15, mean over seeds): root head 71% (FedHEP) and 73% (Defended), parent head 65% and 56%, local head 35% and 24%. The depth-exit guard halves it (34–39% against 54–75%).
+
+![Acer c20: backdoor success after the attack stops](figures/acer_amplification.png)
+
+- **In FedAvg the backdoor holds or fades once the attack stops.** Stop 15: lower at round 30 than at the stop on seeds 123 and 7 (68.6 → 58.7%, 76.0 → 68.6%), slightly higher on seed 42, where it never took hold (7.8 → 11.5%). Stop 10: lower on every seed (64.6 → 22.6% on seed 123). It does not vanish: 59–69% remain 15 rounds after a stop at round 15.
+- **In FedHEP it keeps growing, defended or not.** Every one of the 12 FedHEP and Defended FedHEP runs is higher at round 30 than at the stop, by 2.5 to 10 times at stop 10 (FedHEP seed 7: 8.4 → 59.1%). Plain FedHEP and Defended FedHEP follow almost the same curves: Defended FedHEP's trust weights play no part in this.
+- **The growth is real in each head, not the ensemble shifting weight.** The root head alone rises from 4–11% at round 10 to 24–80% at round 30; the parent head with it; the local heads (trained only on each client's own clean data) least.
+- **The two models also absorb the backdoor differently while it runs.** FedAvg reaches 33–65% by round 10 on two seeds; FedHEP only 4–9%, and then grows at about the same pace whether the attack is still on or not (seed 7, stop 10: 8.4 → 12.6% by round 15; stop 15: 8.4 → 31.1%). So FedHEP learns the backdoor slowly and keeps learning it without the attackers.
+- **What this means for detection.** A backdoor caught early in FedHEP is small when it is caught (4–9% at round 10) but not gone: isolation alone leaves it to grow. That is the case for FedHEP-Guard's rewind, and it explains the `acer_c17` runs where success kept rising after every attacker was out. A backdoor's size at the moment of detection says little about the harm left behind.
+- **Not yet known: why.** The two arms differ in two ways, the model (one head against a shared trunk with root, parent and local heads) and the local epochs (3 against 5). `acer_c24_amplification_epochs.yaml` separates them (FedAvg with 5 epochs, FedHEP with 3; P94–P95). Untested candidates if the model is the cause: the class mask at prediction, and the parent and local heads trained only on clients' own classes, may leave the trunk's trigger feature unchallenged.
+- **Last c22 run:** `guard_w5g6h20_b15`, 2-on-1-off, seed 7: 75.6%, identical to `guard` and `guard_w5g6h20` on that seed (one honest client isolated in round 9, no attacker ever isolated; the screens' evidence differs, their decisions do not). The budget model holds 9 of 12 attacked runs (candidate: 10), attacked-run accuracy 45.4% with 1.6 honest clients isolated per run (candidate: 44.5%, 3.6).
+- **Predictions:** P82 held (stop 15: lower on 2 of 3 seeds; stop 10: 3 of 3); P83 held (3 of 3); P84 held (23.2 / 28.2 / 49.3%, all three at 20% or more).
+- **Queued:** `acer_c23_more_seeds.yaml` (30 runs, about 10 hours, P92–P93), then `acer_c24_amplification_epochs.yaml` (12 runs, about 4 hours, P94–P95).

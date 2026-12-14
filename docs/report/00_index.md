@@ -46,7 +46,7 @@
 |---|---|---|
 | 1. Honest but unusual clients isolated | **Not fixed** (screen) | fewer than FedHEP+ only at 15 clients, α = 0.1 (1.7 per run against 7.7). Elsewhere more, growing with the number of clients: 14.7 against 4.3 at 30 clients (α = 0.5), 22.0 against 1.0 at 50 clients (α = 0.1). Most of them are members of the smaller parent groups (8.2). The candidate of 5.9 isolates fewer at 15 clients (4.0 against 5.3 per run, Acer); its larger settings are queued |
 | 2. Adaptive attackers not seen | **Fixed** (screen) | ALIE and Min-Max 9 of 9 caught against 0 of 9; stealth backdoor 0.2–0.5% against 56–75% |
-| 3. Backdoors that persist | **Fixed when caught early** (full model) | 0.3% over 100 rounds against 5–42% at 30 rounds (Acer); 2.5% against 13.9% over 100 rounds with its whole-update half (GPU); at D2 on two seeds of three (benchmark); not at α = 0.1 or after a late catch, and not against timed backdoors on one seed of three (Acer, paired runs). A backdoor caught late keeps growing even after its attackers are out (8.2) |
+| 3. Backdoors that persist | **Fixed when caught early** (full model) | 0.3% over 100 rounds against 5–42% at 30 rounds (Acer); 2.5% against 13.9% over 100 rounds with its whole-update half (GPU); at D2 on two seeds of three (benchmark); not at α = 0.1 or after a late catch, and not against timed backdoors on one seed of three (Acer, paired runs). In FedHEP a backdoor keeps growing after its attackers stop or are out, which FedAvg does not do (8.2) |
 
 "Screen" means FedHEP-Guard without the rewind (`r3wc`), which most runs so far used; "full model" means with it. The full model under every condition comes with the benchmark. The scorecard, with the model behind every number, is [chapter 6.8](06_results.md).
 
@@ -92,7 +92,8 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | Which honest clients are isolated? (the smaller parents) | `figures/parent_cascade.png` | 8.2 |
 | Every candidate on paired, deterministic runs: robustness against accuracy | `figures/acer_guard_fixes.png`, `figures/acer_guard_tradeoff.png` | 5.9, 7.6, 8.2 |
 | An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |
-| What is being tested now? | five new seeds for FedHEP-Guard and the candidate (Acer `acer_c23`), whether a backdoor grows after the attack stops (`acer_c20`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
+| Does a backdoor keep growing after the attack stops, and in which model? | `figures/acer_amplification.png` | 8.2 |
+| What is being tested now? | five new seeds for FedHEP-Guard and the candidate (Acer `acer_c23`), whether the backdoor's growth after the attack stops comes from FedHEP's model or its local epochs (`acer_c24`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
 
 ## Conventions
 
