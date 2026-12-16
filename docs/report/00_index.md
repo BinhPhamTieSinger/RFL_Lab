@@ -56,6 +56,7 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 
 | Question | Chart | Section |
 |---|---|---|
+| **The whole path, animated: every change, its numbers, kept or rejected** | `docs/journey/index.html` (open in a browser; the visualizer's "Research path" tab) | all |
 | **The models** | | |
 | How does each model work? | `report/figures/diagrams/03_fedhep_round.png`, `04_defended_round.png`, `05_fedhep_plus_round.png`, `08_fedhep_guard_round.png` | 2.2, 3.1, 4.1, 5 |
 | Why is each part in the model? | "Why each part" tables | 2.2, 3.1, 4.1, 5.1 |

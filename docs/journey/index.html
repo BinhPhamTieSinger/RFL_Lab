@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFL Lab research path</title>
+<meta name="claude:search" content="An animated, step-by-step walk through a robust federated learning research project, from FedAvg to FedHEP-Guard. Each step shows the model pipeline changing, its accuracy and backdoor numbers moving from the previous model, and whether the change was kept or rejected. Rejected changes branch off a metro-style path map and return to the last kept model.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--sf:light-dark(#f7f7f7,#171717);--sf2:light-dark(#eeeeee,#202020);--ink:light-dark(#171717,#eeeeee);--ink2:light-dark(#626262,#aaaaaa);--line:light-dark(#d4d4d4,#353535);--g:light-dark(#1a7f37,#4ac26b);--gbg:light-dark(#e3f3e7,#13301c);--r:light-dark(#c62828,#ff6b6b);--rbg:light-dark(#fdeaea,#3a1717);--t:.9s}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 10px}
+.muted{color:var(--ink2)}
+button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sf);border-bottom:1px solid var(--line)}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 40px;align-items:end}
+@media(max-width:1100px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.top h1{grid-column:1/-1;margin:0}
+.lead{max-width:760px;font-size:16px;margin:0}
+.figs{display:flex;flex-wrap:wrap;gap:10px 26px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font-size:30px;line-height:1.1}
+.figs span{font-size:14px;color:var(--ink2)}
+.figs .k b{color:var(--g)}.figs .x b{color:var(--r)}
+</style>
+<header class="band top">
+<div class="wrap">
+<h1>From FedAvg to FedHEP-Guard, one change at a time</h1>
+<p class="lead">Every model and change this project tested, in the order it was tested. Each step shows what changed in the pipeline, moves the numbers from the model it builds on to the new one, and says whether the change was kept. A rejected change takes a detour below the main line, and the path returns to the last kept model.</p>
+<div class="figs" id="figs"></div>
+</div>
+</header>
+
+<style>
+.ctrl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:8px}
+.ctrl .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:96px;font-weight:600}
+#count{margin-inline-start:auto;color:var(--ink2);font-size:15px}
+.ctrl label{font-size:14px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+.map{overflow-x:auto;border-bottom:1px solid var(--line);background:var(--sf)}
+.map svg{display:block}
+.map text{font:13px "IBM Plex Sans",system-ui,sans-serif;fill:var(--ink2)}
+.map .ml{fill:var(--ink);font-weight:600}
+.stn{cursor:pointer}
+.stn circle,.stn rect{transition:r .3s,stroke-width .3s}
+.stn.on circle,.stn.on rect{stroke-width:4}
+.stn.on text{fill:var(--ink);font-weight:700}
+</style>
+<nav class="ctrl band" aria-label="Playback">
+<div class="wrap">
+<button id="prev" type="button">Previous</button>
+<button id="play" type="button">Play</button>
+<button id="next" type="button">Next</button>
+<label for="speed">Speed <select id="speed"><option value="1.6">Slow</option><option value="1" selected>Normal</option><option value=".55">Fast</option></select></label>
+<span id="count"></span>
+</div>
+</nav>
+<div class="map" id="mapbox" aria-label="Path map: kept models on the main line; changes tried from a model sit on the detour below it"><svg id="map" role="img"></svg></div>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+@media(max-width:880px){.stage{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);margin-inline-end:6px}
+.tag.kept{color:var(--g);border-color:var(--g);background:var(--gbg)}
+.tag.rejected{color:var(--r);border-color:var(--r);background:var(--rbg)}
+.tag.candidate{color:var(--g);border:1px dashed var(--g)}
+.tag.mixed{border-style:dashed}
+#title{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:8px 0 6px}
+#where{font-size:14px;color:var(--ink2);margin-bottom:14px}
+.pipe{display:flex;flex-direction:column;gap:0}
+.blk{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.blk:first-child{border-top:0}
+.blk h3{font-size:14px;margin:4px 0 0;color:var(--ink2);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
+.chips .none{color:var(--ink2);font-size:14px}
+.chip{font-size:14px;line-height:1.3;padding:6px 10px;border-radius:7px;background:var(--sf2);border:1px solid transparent;transition:opacity .5s,transform .5s,background .5s,border-color .5s}
+.chip.new{background:var(--gbg);border-color:var(--g);animation:pop var(--t) ease-out both}
+.chip.chg{border-color:var(--ink);border-style:dashed;animation:pulse calc(var(--t)*1.4) ease-in-out both}
+.chip.gone{background:var(--rbg);color:var(--r);text-decoration:line-through;animation:fade calc(var(--t)*1.6) ease-in forwards}
+.chip.trial{background:var(--gbg);border-color:var(--g);animation:pop var(--t) ease-out both}
+.chip.drop{background:var(--rbg);border-color:var(--r);color:var(--r);text-decoration:line-through;animation:drop calc(var(--t)*1.4) ease-in forwards}
+.chip i{font-style:normal;font-size:12px;font-weight:600;margin-inline-start:6px}
+.chip.new i,.chip.trial i{color:var(--g)}.chip.gone i,.chip.drop i{color:var(--r)}
+@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{transform:none}40%{transform:scale(1.05)}}
+@keyframes fade{0%{opacity:1}60%{opacity:.8}100%{opacity:.35}}
+@keyframes drop{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(18px) rotate(-4deg)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--sf2)}
+.legend .ln::before{background:var(--gbg);border:1px solid var(--g)}
+.legend .lc::before{border:1px dashed var(--ink)}
+.legend .lg::before{background:var(--rbg);border:1px solid var(--r)}
+</style>
+<main class="band">
+<div class="wrap stage">
+<section aria-live="polite">
+<div id="tags"></div>
+<h2 id="title"></h2>
+<div id="where"></div>
+<div class="pipe" id="pipe"></div>
+<div class="legend"><span class="ln">added</span><span class="lc">changed</span><span class="lg">removed or dropped</span><span>unchanged</span></div>
+</section>
+
+<style>
+.mets{display:flex;flex-direction:column;gap:12px}
+.vs{font-size:14px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:2px}
+.vs b{color:var(--ink)}
+.met .lb{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:4px}
+.met .lb span:last-child{font-weight:700;white-space:nowrap}
+.met .d.up{color:var(--g)}.met .d.dn{color:var(--r)}.met .d.eq{color:var(--ink2)}
+.bar{position:relative;height:16px;background:var(--sf2);border-radius:4px;overflow:hidden}
+.bar .b0{position:absolute;inset-block:0;left:0;background:var(--ink2);opacity:.28}
+.bar .b1{position:absolute;inset-block:3px;left:0;background:var(--ink);border-radius:3px;transition:width var(--t) cubic-bezier(.3,.7,.2,1)}
+.met.good .b1{background:var(--g)}.met.bad .b1{background:var(--r)}
+.met .nt{font-size:13px;color:var(--ink2);margin-top:3px}
+.verdict{margin-top:18px;padding:14px 16px;border-radius:10px;border:2px solid var(--line);opacity:0;transform:scale(.97);transition:opacity .5s,transform .5s}
+.verdict.show{opacity:1;transform:none}
+.verdict.kept,.verdict.candidate{border-color:var(--g)}.verdict.candidate{border-style:dashed}
+.verdict.rejected{border-color:var(--r)}.verdict.mixed{border-style:dashed}
+.verdict b{display:block;font-size:18px;margin-bottom:4px}
+.verdict.kept b,.verdict.candidate b{color:var(--g)}.verdict.rejected b{color:var(--r)}
+.back{margin-top:10px;font-size:15px;font-weight:600;color:var(--r);opacity:0;transition:opacity .5s}
+.back.show{opacity:1}
+</style>
+<section>
+<div class="mets" id="mets"></div>
+<div class="verdict" id="verdict"></div>
+<div class="back" id="back"></div>
+</section>
+</div>
+
+<style>
+.story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:880px){.story{grid-template-columns:minmax(0,1fr)}}
+.story h3{font-size:15px;margin:0 0 6px}
+.story ul{margin:0;padding-inline-start:18px}
+.story li{margin-bottom:6px}
+</style>
+<div class="wrap story">
+<div><h3>What changed and why</h3><p id="what"></p><p id="why" class="muted"></p></div>
+<div><h3>What happened</h3><ul id="res"></ul></div>
+<div><h3>What it taught us</h3><p id="lesson"></p><p id="src" class="muted"></p></div>
+</div>
+</main>
+
+<style>
+.all{background:var(--sf);border-top:1px solid var(--line)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sf2)}
+tbody tr.on{background:var(--sf2);box-shadow:inset 4px 0 0 var(--ink)}
+td.n{color:var(--ink2);white-space:nowrap}
+.foot{font-size:14px;color:var(--ink2);margin-top:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--ink2)}}
+</style>
+<section class="band all">
+<div class="wrap">
+<h2>The whole path at a glance</h2>
+<p class="muted">Select a row to jump to that step. Numbers name their machine: results from different machines are never compared with each other.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Step</th><th>Change</th><th>Verdict</th><th>Main result</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="foot">Source: the RFL Lab experiment log, research report (chapters 2 to 8) and predictions file, as of 2026-12-15. D1 = 15 clients, α 0.5, 3 attackers. D2 = 20 clients, α 0.2, 4 attackers. Backdoor success is the share of triggered test images classified as the attacker's target; per-seed values are seeds 42 / 123 / 7 unless marked.</p>
+</div>
+</section>
+
+<script>
+{
+/* theme from the visualizer, when embedded there (?theme=dark or light) */
+{ const th = new URLSearchParams(location.search).get('theme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; }
+/* ---------- model states: chips per pipeline block ---------- */
+const B = [['train','Local training'],['screen','Screen'],['parent','Parent tier'],['global','Global step'],['repair','Repair'],['predict','Prediction']];
+const clone = s => Object.fromEntries(B.map(([k]) => [k, (s[k] || []).slice()]));
+// d: {add:{blk:[..]}, chg:{blk:[[old,new],..]}, del:{blk:[..]}} -> {view, next}
+function apply(base, d = {}) {
+  const view = {}, next = clone(base);
+  for (const [k] of B) {
+    const chg = new Map((d.chg && d.chg[k] || []));
+    const del = new Set(d.del && d.del[k] || []);
+    view[k] = [];
+    next[k] = [];
+    for (const c of base[k] || []) {
+      if (del.has(c)) view[k].push([c, 'gone']);
+      else if (chg.has(c)) { view[k].push([chg.get(c), 'chg']); next[k].push(chg.get(c)); }
+      else { view[k].push([c, '']); next[k].push(c); }
+    }
+    for (const c of d.add && d.add[k] || []) { view[k].push([c, 'new']); next[k].push(c); }
+  }
+  return { view, next };
+}
+const ST = {};
+const def = (id, from, d) => { const r = apply(from ? ST[from] : clone({}), d); ST[id] = r.next; return r.view; };
+
+/* ---------- the steps, in the order they were tested ---------- */
+const P = '%';
+const S = [
+{id:'fedavg', main:1, kind:'base', name:'FedAvg', short:'FedAvg',
+ view:def('fedavg', null, {add:{train:['One ResNet-9 for every client','3 local epochs'], global:['Weighted mean of all updates'], predict:['One shared model']}}),
+ where:'Mac, D1, 3 seeds, 30 rounds (Phase 2)', vs:null,
+ m:[['Accuracy, no attack',P,null,38.1,1],['Accuracy, sign flip',P,null,8.5,1],['Accuracy, random noise',P,null,1.2,1],['Backdoor success',P,null,88.0,-1]],
+ what:'The standard baseline: every client trains one shared model and the server averages the updates.',
+ why:'Everything else is measured against it.',
+ res:['Sign flip and random noise wreck it: 8.5% and 1.2%.','The plain backdoor reaches 88%.','Sign flip is unstable across seeds (8.5 ± 12.9).'],
+ verdict:'Baseline', vtext:'Reproduced within 2 standard errors of the authors\' code (Phase 1a).',
+ lesson:'A plain average has no defense: one sign-flipping client in five is enough to break it.', src:'Report 6.2, 6.4; log 2026-11-06 and 2026-11-07.'},
+
+{id:'fedhep', main:1, kind:'base', name:'FedHEP', short:'FedHEP',
+ view:def('fedhep','fedavg',{chg:{train:[['One ResNet-9 for every client','Shared trunk with three heads: root, parent, local'],['3 local epochs','5 local epochs; head loss weights from label skew']], global:[['Weighted mean of all updates','Mean of all updates']], predict:[['One shared model','Ensemble of the three heads']]}, add:{parent:['A parent head per group','Groups by update similarity (k-means)'], predict:['Classes the client never saw are masked']}}),
+ where:'Mac, D1, 3 seeds (Phase 2)', vs:'FedAvg',
+ m:[['Accuracy, no attack',P,38.1,47.8,1],['Accuracy, sign flip',P,8.5,33.7,1],['Accuracy, random noise',P,1.2,5.4,1],['Backdoor success',P,88.0,79.1,-1]],
+ what:'Our team\'s personalised model: a shared trunk with a root head for everyone, a parent head per group and a local head per client.',
+ why:'Personal heads fit each client\'s own classes, so accuracy is higher and an attack on the shared part hurts less.',
+ res:['+9.7 points with no attack.','Sign flip costs 14 points instead of 30, but random noise still collapses it (5.4%).','Backdoor 79%: no defense.','Found while porting: BatchNorm batch counters dominate the grouping signal, so parents always copy the Global model.'],
+ verdict:'Kept as the base model', vtext:'Reproduced: every number within 2 standard errors of the authors\' code.',
+ lesson:'Personalisation halves the damage of a crude attack, but it is not a defense.', src:'Report chapter 2, 6.2, 6.3.'},
+
+{id:'defended', main:1, kind:'base', name:'Defended FedHEP (published defense)', short:'Defended',
+ view:def('defended','fedhep',{add:{screen:['Reference: mean direction','Signal: root-head rows','Trust = softmax(cosine / T)','Trust ledger: isolate below 0.25'], parent:['SCCF: trust-weighted mean'], global:['Norm bound + SCCF trust-weighted mean; BatchNorm by median']}, chg:{parent:[['Groups by update similarity (k-means)','Random groups, never changed']]}, del:{global:['Mean of all updates']}}),
+ where:'Mac, D1, 3 seeds (Phase 2)', vs:'FedHEP',
+ m:[['Accuracy, no attack',P,47.8,48.4,1],['Accuracy, sign flip',P,33.7,38.1,1],['Accuracy, random noise',P,5.4,45.8,1],['Backdoor success',P,79.1,78.7,-1],['Attackers isolated',' of 9',0,0,1,'sign flip, 3 seeds']],
+ what:'The authors\' defense: every aggregation weighs clients by trust (cosine to the mean direction), and a trust ledger is meant to isolate clients whose score stays below 0.25.',
+ why:'The published robust version of FedHEP: the starting point to improve.',
+ res:['Survives random noise (45.8%), thanks to the norm bound and the BatchNorm median.','Never isolated anyone, in any of its 24 runs (Phases 1c and 2): attackers keep about half an equal share.','Backdoor attackers look more trustworthy than honest clients (AUROC 0.36): 78.7% success.','Late in training the trust weights fall back to equal weights.'],
+ verdict:'The model to improve', vtext:'Reproduced within 2 standard errors of the paper\'s attack table.',
+ lesson:'Down-weighting is not removal: a fixed temperature and a fixed cut fade as updates shrink.', src:'Report chapter 3, 6.4.'},
+
+{id:'plus', main:1, kind:'kept', name:'FedHEP+: a robust screen', short:'FedHEP+',
+ view:def('plus','defended',{chg:{screen:[['Reference: mean direction','Reference: median update']], parent:[['Random groups, never changed','Regroup by weight similarity']]}, del:{screen:['Trust = softmax(cosine / T)','Trust ledger: isolate below 0.25']}, add:{screen:['Robust z (median, MAD)','Left out this round if z < −2.5','Evidence average: isolated for good if E < −1.5']}}),
+ where:'Mac, D1, 3 seeds (Phase 3b)', vs:'Defended FedHEP',
+ m:[['Accuracy, no attack',P,48.39,47.92,1],['Accuracy, sign flip',P,38.08,46.34,1],['Accuracy, label flip',P,43.23,46.34,1],['Backdoor success',P,78.7,20.8,-1],['Honest clients isolated, no attack',' per run',0,3.0,-1]],
+ what:'The trust ledger is replaced by a screen: each client\'s cosine to the median update becomes a robust z-score; low z leaves it out for a round, and a low running average isolates it for good. Groups are re-formed by weight similarity.',
+ why:'A z-score does not fade when all cosines shrink, and the median cannot be pulled by a few attackers.',
+ res:['Sign flip +8.3, label flip +3.1, on every seed.','Backdoor 79% → 21%: the median reference exposes it.','Costs 0.5 points with no attack: some unusual honest clients are isolated.'],
+ verdict:'Kept: first confirmed improvement', vtext:'Better than Defended FedHEP on all three seeds under sign flip, label flip and the backdoor.',
+ lesson:'A relative, robust cut turns the separation the old defense already had into actual removal.', src:'Report chapter 4, 6.5.'},
+
+{id:'readmit', st:'plus', kind:'rejected', name:'Readmission', short:'Readmit',
+ view:apply(ST.plus,{add:{screen:['Isolated clients return when E > −0.75']}}).view,
+ where:'Mac, D1, 3 seeds (Phase 3b)', vs:'FedHEP+',
+ m:[['Accuracy, no attack',P,47.92,47.91,1],['Accuracy, sign flip',P,46.34,44.67,1],['Accuracy, label flip',P,46.34,44.69,1],['Backdoor success',P,20.8,39.4,-1]],
+ what:'Isolated clients keep being scored and come back once their evidence recovers.',
+ why:'Honest clients isolated by mistake should be allowed back.',
+ res:['26 attackers and 5 honest clients came back, all in rounds 22–30.','Backdoor 21% → 39%; sign flip −1.7.','Honest isolations did not fall (50 against 46).'],
+ verdict:'Rejected', vtext:'It frees the clients it should keep out.',
+ lesson:'Late in training updates are small, so attackers look normal again; honest outliers stay unusual.', src:'Report 7.1a.'},
+
+{id:'cap', st:'plus', kind:'rejected', name:'The cap', short:'Cap',
+ view:apply(ST.plus,{add:{screen:['Isolated clients return when E > −0.75','At most a third left out per round']}}).view,
+ where:'Mac, D1, 3 seeds (Phase 3b)', vs:'FedHEP+',
+ m:[['Accuracy, no attack',P,47.92,47.93,1],['Accuracy, sign flip',P,46.34,44.81,1],['Accuracy, random noise',P,45.41,43.60,1],['Backdoor success',P,20.8,59.0,-1]],
+ what:'Never leave out more than a third of the clients in one round, lowest evidence first.',
+ why:'Bounds the damage of any false-isolation cascade.',
+ res:['Once false isolations fill the places, attackers with milder evidence are put back.','Backdoor 21% → 59%.'],
+ verdict:'Rejected', vtext:'A fixed quota lets attackers back in.',
+ lesson:'A limit on removals must not decide who stays by rank alone.', src:'Report 7.1b.'},
+
+{id:'fullpop', st:'plus', kind:'rejected', name:'Full-population yardstick', short:'Full pop.',
+ view:apply(ST.plus,{chg:{screen:[['Robust z (median, MAD)','Robust z over every client, isolated ones included']]}}).view,
+ where:'Mac, D1, 3 seeds (Phase 3c)', vs:'FedHEP+',
+ m:[['Accuracy, no attack',P,47.92,48.00,1],['Accuracy, label flip',P,46.34,45.72,1],['Backdoor success',P,20.8,54.1,-1],['Honest clients isolated',' in 15 runs',46,87,-1]],
+ what:'The median and spread behind z are taken over every client, so removing one never shrinks the yardstick.',
+ why:'The false-isolation cascade was thought to come from a shrinking yardstick.',
+ res:['Honest isolations rose (87 against 46 over 15 runs).','The last mild backdoor attacker stayed in: 54%.'],
+ verdict:'Rejected', vtext:'The premise was wrong: the spread grows, the consensus shrinks.',
+ lesson:'The shrinking yardstick that hurts honest clients is also what catches the last mild attacker.', src:'Report 7.1c, 6.6a.'},
+
+{id:'drill1', st:'plus', kind:'rejected', name:'Drill-down v1: check groups first', short:'Drill v1',
+ view:apply(ST.plus,{add:{screen:['Parent check: permutation test, z < −2','Flagged parent\'s members cut at z < −1']}}).view,
+ where:'Mac, D1, 3 seeds, all 3 backdoor attackers in one parent (Phase 4)', vs:'Screen without regrouping',
+ m:[['Accuracy, no attack',P,48.07,47.94,1],['Accuracy, backdoor',P,46.41,45.92,1],['Backdoor success',P,21.5,39.7,-1]],
+ what:'Each parent\'s mean update is tested against random groups; members of a flagged parent face a stricter cut that round.',
+ why:'Attackers pushing one direction should stand out more together than alone.',
+ res:['The parent check works: precision 0.85.','But one-round exclusions made the attackers look normal and delayed their isolation (seed 42: 22% → 74%).'],
+ verdict:'Rejected', vtext:'The case it was built for got worse.',
+ lesson:'Excluding a client for one round hides the contrast that later isolates it.', src:'Report 7.2.'},
+
+{id:'drill2', st:'plus', kind:'rejected', name:'Drill-down v2: evidence from the group', short:'Drill v2',
+ view:apply(ST.plus,{add:{screen:['Parent check: permutation test, z < −2','Members sharing the parent\'s direction gain evidence']}}).view,
+ where:'Mac, D1, 3 seeds (Phase 4b)', vs:'Screen without regrouping',
+ m:[['Accuracy, no attack',P,48.07,46.95,1],['Backdoor success, concentrated',P,21.5,1.9,-1],['Honest clients isolated, no attack',' in 3 runs',10,19,-1]],
+ what:'A flagged parent excludes nobody; members that line up with each other\'s residuals gain evidence instead.',
+ why:'v1 failed because exclusion hides attackers; evidence that builds over rounds does not.',
+ res:['Backdoor 21.5% → 1.9%: attackers isolated in rounds 2–3.','But honest members of a parent line up too: whole honest groups isolated, −1.1 to −1.7 points.'],
+ verdict:'Rejected', vtext:'Missed the accuracy criterion set before the runs.',
+ lesson:'Members of a FedHEP parent are genuinely alike: they share the parent head.', src:'Report 7.2.'},
+
+{id:'flame', st:'plus', kind:'rejected', name:'FLAME and Bulyan at the Global step', short:'FLAME, Bulyan',
+ view:apply(ST.defended,{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','FLAME: majority cluster, clip, noise (or Bulyan)']]}}).view,
+ where:'Mac, D1, 3 seeds (Phase 5); built on Defended FedHEP', vs:'FedHEP+',
+ m:[['Accuracy, no attack',P,47.92,42.81,1],['Accuracy, sign flip',P,46.34,42.72,1],['Backdoor success',P,20.8,0.5,-1],['Bulyan: accuracy, no attack',P,47.92,44.52,1,'Bulyan backdoor 0.5%; honest clients left out per round: FedHEP+ 1.1–1.9, FLAME 2.6–5.1, Bulyan 3.0–6.0']],
+ what:'Defended FedHEP\'s Global step replaced by an established robust rule (FLAME shown; Bulyan: 44.5% with no attack, 0.5% backdoor).',
+ why:'Before inventing a defense, check whether a published one already fixes FedHEP+\'s weak spots.',
+ res:['Both stop the backdoor on every seed (0.5%).','But they leave out 3–6 honest clients every round: 3.9 to 5.6 points lost with no attack.','At α 0.05 FLAME loses 13 points.'],
+ verdict:'Rejected', vtext:'No established rule beats FedHEP+ overall.',
+ lesson:'Their strength is FedHEP+\'s weakness and the reverse: an influence bound under a screen.', src:'Report 7.3.'},
+
+{id:'median', st:'plus', kind:'rejected', name:'Median, trimmed mean, FLTrust', short:'Median etc.',
+ view:apply(ST.defended,{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','Coordinate median (or trimmed mean, FLTrust)']]}}).view,
+ where:'Mac, D1, 3 seeds (Phase 5); built on Defended FedHEP', vs:'FedHEP+',
+ m:[['Accuracy, no attack',P,47.92,47.57,1],['Accuracy, sign flip',P,46.34,39.97,1],['Backdoor success',P,20.8,76.5,-1]],
+ what:'Coordinate-wise median shown; trimmed mean and FLTrust behave alike (backdoor 77% and 64%).',
+ why:'The classic Byzantine-robust rules.',
+ res:['They never exclude anyone: sign flippers and backdoors stay in.','FLTrust\'s 100 server images for 100 classes make a thin reference.'],
+ verdict:'Rejected', vtext:'No better than Defended FedHEP against sign flip or the backdoor.',
+ lesson:'A robust average without removal limits damage but does not stop it.', src:'Report 7.3.'},
+
+{id:'fail1', main:1, kind:'finding', name:'Where FedHEP+ fails', short:'3 failures',
+ view:apply(ST.plus).view,
+ where:'Mac and GPU server, follow-up diagnostics', vs:null,
+ m:[['Honest clients isolated at D2, no attack',' in 3 runs',null,27,-1,'Mac'],['ALIE and Min-Max attackers caught',' of 9',null,0,1,'GPU, D1'],['Backdoor left after 100 rounds',P,null,13.9,-1,'GPU; attackers isolated, backdoor stays'],['Backdoor, 5 attackers',P,null,56.3,-1,'Mac']],
+ what:'No change: three diagnostic studies of FedHEP+ under harder settings.',
+ why:'Before building further, find out exactly where the best model breaks.',
+ res:['Honest but unusual clients are isolated under strong skew.','Adaptive attackers (ALIE, Min-Max) sit close to the median: a one-sided screen never sees them.','A backdoor that got in stays after its attackers are removed.'],
+ verdict:'Three failures to fix', vtext:'These set FedHEP-Guard\'s design goals.',
+ lesson:'"Far from typical" catches crude attackers, but honest outliers are far from typical too, and clever attackers stay close to it.', src:'Report 6.6, 6.7.'},
+
+{id:'l0', main:1, kind:'kept', name:'L0: bound every client\'s influence', short:'L0',
+ view:def('l0','defended',{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','L0: ARC clip → nearest-neighbour mix → trimmed mean']]}}),
+ where:'Mac, D1, 3 seeds (Phase 6 ladder)', vs:'Defended FedHEP',
+ m:[['Accuracy, no attack',P,48.39,47.56,1],['Accuracy, sign flip',P,38.08,41.65,1],['Accuracy, Min-Max',P,45.19,45.47,1],['Backdoor success',P,78.7,62.5,-1]],
+ what:'Defended FedHEP\'s Global step replaced by a three-stage influence bound: clip each update, mix it with its nearest neighbours, then take a trimmed mean.',
+ why:'A screen acts only after evidence builds and misses some attackers; whatever gets through must still have bounded influence.',
+ res:['Sign flip +3.6 without removing anyone.','Backdoor 79% → 63% at D1, and the lowest at D2 (37.7%).'],
+ verdict:'Kept as the bottom layer', vtext:'The base rung of the ladder that became FedHEP-Guard.',
+ lesson:'Bounding helps but never removes: a screen must sit on top.', src:'Report 5.2, 6.9.'},
+
+{id:'momentum', st:'l0', kind:'rejected', name:'Worker momentum', short:'Momentum',
+ view:apply(ST.l0,{add:{global:['Each client\'s updates averaged over rounds']}}).view,
+ where:'Mac, D1, 3 seeds (Phase 6)', vs:'L0',
+ m:[['Accuracy change, best D1 condition',' points',0,-0.9,1],['Accuracy change, worst D1 condition',' points',0,-1.7,1]],
+ what:'Average each client\'s updates over rounds before the bound.',
+ why:'In the robust-learning literature this shrinks the noise attackers hide in.',
+ res:['0.9–1.7 points worse than L0 alone in every D1 condition.'],
+ verdict:'Rejected', vtext:'Worse everywhere.',
+ lesson:'With 5 local epochs on non-IID data, momentum mostly carries stale directions.', src:'Report 7.4a.'},
+
+{id:'r2', main:1, kind:'kept', name:'R2: a two-sided screen with patience', short:'R2',
+ view:def('r2','plus',{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','L0: ARC clip → nearest-neighbour mix → trimmed mean']]}, add:{screen:['Two-sided: also flag clients too close to the median','Patience: 3 bad rounds in a row']}}),
+ where:'Mac, D1, 3 seeds (Phase 6 ladder)', vs:'L0',
+ m:[['Accuracy, no attack',P,47.56,46.99,1],['Accuracy, sign flip',P,41.65,46.00,1],['Backdoor success',P,62.5,22.6,-1],['Honest clients isolated, no attack',' per run',0,4.3,-1]],
+ what:'FedHEP+\'s screen on top of L0, made two-sided (clients suspiciously close to the median are flagged too) and patient (3 bad rounds in a row before acting).',
+ why:'ALIE and Min-Max hide by sitting closer to the median than honest clients; one ordinary bad round should not isolate anyone.',
+ res:['Every ALIE and Min-Max attacker caught, where the one-sided screen caught none.','But at D2 it isolated 38 honest clients in 3 runs with no attack (FedHEP+: 27).'],
+ verdict:'Kept, with a problem', vtext:'Catches adaptive attackers, but blames honest clients every round under skew.',
+ lesson:'A two-sided cut always finds someone on each side; it needs a reason to act.', src:'Report 5.3, 6.9.'},
+
+{id:'r3', main:1, kind:'kept', name:'R3: the gap gate', short:'R3',
+ view:def('r3','r2',{add:{screen:['Gap gate 8: act only when the scores split']}}),
+ where:'Mac, D2 held out, 3 seeds (Phase 6 ladder)', vs:'R2',
+ m:[['Accuracy, no attack',P,52.13,54.72,1],['Accuracy, sign flip',P,51.86,54.26,1],['Honest clients isolated, no attack',' in 3 runs',38,3,-1],['Backdoor success, D1',P,22.6,51.4,-1,'D1, root-head signal']],
+ what:'Blame no one in a round whose sorted scores have no gap at least 8 times the median gap.',
+ why:'In honest rounds the scores form one group; attackers make a second.',
+ res:['Honest isolations at D2: 38 → 3; +2.6 points.','Best model under sign flip at D2.','But with the root-head signal the backdoor got back in at D1 (51%).'],
+ verdict:'Kept; the signal must change', vtext:'Fixes FedHEP+\'s held-out failure, reopens the backdoor.',
+ lesson:'The gate is right; the root head (1.5% of the weights) is the wrong thing to score.', src:'Report 5.3, 6.9.'},
+
+{id:'signals', st:'r3', kind:'rejected', name:'Other signals: probe logits, head gap, sign alignment', short:'Signals',
+ view:apply(ST.r3,{chg:{screen:[['Signal: root-head rows','Signal: probe logits, head gap or sign alignment']]}}).view,
+ where:'GPU and Mac, D1, 3 seeds (Phase 6)', vs:'R3, root head',
+ m:[],
+ what:'Score what the model predicts on probe images, the gap between heads, or the sign pattern of the update (AlignIns).',
+ why:'A backdoor might show in outputs or signs where a cosine misses it.',
+ res:['Probe logits and head gap miss the sign flippers.','Sign alignment catches every sign flipper but misses the backdoor (71–83%).','Critical layers alone catch the backdoor on 1 of 3 seeds: kept as half of the union.'],
+ verdict:'Rejected', vtext:'None covers both crude attacks and the backdoor.',
+ lesson:'Look at more of the weights, not at outputs.', src:'Report 7.4b–d.'},
+
+{id:'whole', main:1, kind:'kept', name:'The whole-update signal', short:'Whole update',
+ view:def('whole','r3',{chg:{screen:[['Signal: root-head rows','Signal: the whole update']]}}),
+ where:'Mac, D1, 3 seeds; backdoor planted in rounds 1–10', vs:'R3, root head',
+ m:[['Backdoor success, seed 123',P,19,0.5,-1],['Backdoor success, seed 7',P,47,0.9,-1],['Attackers caught',' of 9',1,9,1,'rounds 3–6']],
+ what:'Score the cosine of the whole weight update instead of the root head\'s rows.',
+ why:'A backdoor lives mostly in the trunk, which the root head does not see.',
+ res:['Every backdoor attacker caught in rounds 3–6; success under 1%.','But the stealth backdoor got through on seed 42 (61%).'],
+ verdict:'Kept as half of the signal', vtext:'Catches the plain backdoor; one view is not enough for the stealth one.',
+ lesson:'Each single view misses the backdoor on some seed.', src:'Report 5.4, 6.10, 6.11.'},
+
+{id:'union', main:1, kind:'kept', name:'The union screen: two signals', short:'Union',
+ view:def('union','whole',{chg:{screen:[['Signal: the whole update','Signals: whole update and critical layers; either can flag']]}}),
+ where:'Mac, D1, 3 seeds, stealth backdoor', vs:'R3, whole update',
+ m:[['Stealth backdoor, seed 42',P,61,0.5,-1],['Stealth backdoor, seed 123',P,0.2,0.2,-1],['Stealth backdoor, seed 7',P,0.9,0.4,-1],['Honest clients isolated',' in 3 runs',9,14,-1,'stealth runs; against the whole-update screen']],
+ what:'Add a second score on the 5 layers where clients disagree most; a client is flagged if either score flags it.',
+ why:'Each signal alone missed the backdoor on a different seed.',
+ res:['The stealth backdoor stopped on every seed.','Price: more honest isolations, and 1.2 points below undefended FedHEP.'],
+ verdict:'Kept', vtext:'The screen of FedHEP-Guard.',
+ lesson:'Two views of the update beat one, at a cost in honest clients.', src:'Report 5.4, 6.11.'},
+
+{id:'rewind', main:1, kind:'kept', name:'Rewind on isolation: FedHEP-Guard', short:'Rewind',
+ view:def('guard','union',{add:{repair:['Rewind trunk and root head to before the first suspicious round']}}),
+ where:'Acer, D1, 3 seeds, 100 rounds, backdoor until round 50', vs:'R3, whole update, no rewind',
+ m:[['Backdoor at round 100',P,6.2,0.6,-1,'1 / 17 / 1% → 0 / 1 / 0% (seeds 123 / 42 / 7)'],['Accuracy',P,42.19,41.81,1],['Honest clients isolated',' in 3 runs',18,12,-1]],
+ what:'When a client is isolated, reset the trunk and root head to the round before it was first suspicious (up to 10 rounds back).',
+ why:'Removing an attacker does not remove its backdoor: success kept rising after isolation.',
+ res:['Backdoor over 100 rounds: 6.2% → 0.6% on average.','Costs 0.4 points here; later found to cost more when honest isolations trigger it.'],
+ verdict:'Kept: this completes FedHEP-Guard', vtext:'L0 + two-sided union screen + gap gate + patience + rewind.',
+ lesson:'Detection and repair are separate jobs; both are needed.', src:'Report 5.6, 6.10.'},
+
+{id:'addons', st:'rewind', kind:'rejected', name:'Three add-ons that did not pay', short:'Add-ons',
+ view:apply(ST.guard,{chg:{repair:[['Rewind trunk and root head to before the first suspicious round','Rewind every shared weight']]}, add:{global:['f held fixed after isolations'], predict:['Personal heads overrule when they agree']}}).view,
+ where:'Mac and GPU, D1, 3 seeds (Phase 6)', vs:'FedHEP-Guard',
+ m:[['Rewind every weight: accuracy change',' points',0,-0.6,1,'no backdoor gain'],['Hold f fixed: accuracy under ALIE',' points',0,-1.1,1,'−1.2 on the GPU']],
+ what:'Rewind the personal heads too; keep assuming f attackers after the screen removed some; let personal heads overrule the ensemble.',
+ why:'Each targeted a remaining gap: backdoor in the heads, ALIE accuracy, undetected backdoors.',
+ res:['Rewinding everything costs 0.6 points for no gain.','Fixed f made ALIE worse.','Head agreement removes little: the parent head carries the backdoor too.'],
+ verdict:'Rejected', vtext:'Back to FedHEP-Guard as it was.',
+ lesson:'The parent head is part of the backdoor\'s path, not a clean witness.', src:'Report 7.4e–g.'},
+
+{id:'exit', st:'rewind', kind:'mixed', name:'Depth-exit guard (optional)', short:'Exit guard',
+ view:apply(ST.guard,{add:{predict:['Depth-exit guard: early layers vote when they disagree']}}).view,
+ where:'Mac, D1, undetected backdoor', vs:'No exit guard',
+ m:[['Undetected backdoor success',P,79,42,-1]],
+ what:'At prediction, linear classifiers on early layers vote when they disagree with the final answer.',
+ why:'Every training-time screen misses some backdoors; a trigger fools the last layers more than the early ones.',
+ res:['Halves an undetected backdoor (79% → 42%).','Also halves the backdoor that grows after an attack stops (Acer c20: 54–75% → 34–39%).'],
+ verdict:'Kept as an option', vtext:'Prediction-time only, off by default.',
+ lesson:'A last line of defense, not a fix.', src:'Report 5.7.'},
+
+{id:'bench', main:1, kind:'kept', name:'FedHEP-Guard in the benchmark', short:'Guard',
+ view:apply(ST.guard).view,
+ where:'GPU server, D1, 30 rounds (2–3 seeds per cell)', vs:'FedHEP+',
+ m:[['Accuracy, no attack',P,48.5,47.1,1],['Accuracy, sign flip',P,46.3,44.6,1],['ALIE attackers caught',P,0,100,1],['Backdoor success',P,21.7,0,-1,'FedHEP+ 18 / 5 / 42%, Guard 0 / 0% (2 seeds)'],['Honest clients isolated, no attack',' per run',2.7,4.3,-1]],
+ what:'No change: the full model, run against every attack in the same benchmark as every other model.',
+ why:'One machine, the same conditions for all 54 models.',
+ res:['Catches every sign-flip, ALIE and Min-Max attacker; FedHEP+ none of the adaptive ones.','Plain backdoor 0%, but the stealth backdoor got through on seed 7 (81%).','About 1.4 points below FedHEP+ with no attack.'],
+ verdict:'Kept: our current model', vtext:'Fixes adaptive attackers and early backdoors; not honest isolations.',
+ lesson:'Better against attackers, worse for unusual honest clients.', src:'Report 6.1, 6.8.'},
+
+{id:'scale', main:1, kind:'finding', name:'Honest isolations grow with the number of clients', short:'At scale',
+ view:apply(ST.union).view,
+ where:'GPU grid, no attack: the union screen (FedHEP-Guard without the rewind) against FedHEP+', vs:'FedHEP+',
+ m:[['15 clients, α 0.5',' per run',2.7,4.3,-1],['30 clients, α 0.5',' per run',4.3,14.7,-1],['50 clients, α 0.1',' per run',1.0,22.0,-1]],
+ what:'No change: the union screen at 15, 30 and 50 clients.',
+ why:'Does the model hold up in larger federations?',
+ res:['Cause 1: the gap gate opens by chance more often with more clients (81% of rounds at 50 clients).','Cause 2: members of the smaller parent groups drift away together, because the whole-update signal includes the parent head.'],
+ verdict:'The open problem', vtext:'Every following step targets it.',
+ lesson:'A gate tuned at 15 clients is too loose at 50; the signal carries the group structure.', src:'Report 8.2.'},
+
+{id:'peer', st:'scale', kind:'rejected', name:'Peer reference', short:'Peers',
+ view:apply(ST.union,{chg:{screen:[['Reference: median update','Reference: median of the third with the most similar classes']]}}).view,
+ where:'Acer, 15 clients, 3 seeds, union screen without the rewind (Phase 7)', vs:'Median reference',
+ m:[['Honest isolated, α 0.5, no attack',' per run',4.0,7.0,-1],['Backdoor, α 0.5, seed 7',P,0.5,44,-1],['Accuracy, α 0.5, no attack',P,47.58,46.37,1]],
+ what:'Judge each client against the clients with similar classes (BoBa, 2024) instead of everyone.',
+ why:'An honest client with unusual classes should look normal among its peers.',
+ res:['Doubled honest isolations at α 0.5.','Worse attacker separation at α 0.1; one α 0.5 seed let 44% of the backdoor in.'],
+ verdict:'Rejected', vtext:'Five peers make a noisier yardstick than fifteen clients.',
+ lesson:'Most honest isolations are not clients with unusual data.', src:'Report 7.5.'},
+
+{id:'shared', st:'scale', kind:'rejected', name:'Shared signal (no personal heads)', short:'Shared',
+ view:apply(ST.union,{chg:{screen:[['Signals: whole update and critical layers; either can flag','Signals: shared weights only and critical layers']]}}).view,
+ where:'Acer, 15 clients, α 0.5, 3 seeds, union screen without the rewind (Phase 8)', vs:'Union screen',
+ m:[['Honest isolated, mean of 5 conditions',' per run',3.4,0.9,-1],['Backdoor, seed 7',P,0.5,78,-1],['Backdoor, seed 7, 100 rounds',P,0.3,80,-1]],
+ what:'Leave the parent and local heads out of the whole-update signal.',
+ why:'Whole parent groups were isolated together because their shared parent head moves them together.',
+ res:['Honest isolations fell by three quarters.','But the heads carry part of the backdoor\'s signature: seed 7 let it through.','Rerun with paired deterministic runs (c21): same failure, 76.5%.'],
+ verdict:'Rejected', vtext:'Removing the heads removes the cascade and the attackers\' signature together.',
+ lesson:'A fix has to tell a drifting group from attackers, not hide both.', src:'Report 7.6.'},
+
+{id:'highgate', st:'scale', kind:'rejected', name:'High-side gate 20', short:'High gate',
+ view:apply(ST.union,{chg:{screen:[['Gap gate 8: act only when the scores split','Gap gate 8 (low side), 20 (high side)']]}}).view,
+ where:'Acer, 3 seeds, union screen without the rewind (c14)', vs:'Union screen',
+ m:[['Honest isolated, 50 clients, no attack',' per run',22.3,12.3,-1],['Honest isolated, 15 clients, no attack',' per run',3.8,2.3,-1],['Stealth backdoor, seed 123',P,0.7,71,-1]],
+ what:'Clients far above the others count only in rounds with a gap ratio of 20.',
+ why:'ALIE and Min-Max split off at ratios of 60–130; honest outliers on the high side do not.',
+ res:['Honest isolations −45% at 50 clients; accuracy +2.0 there.','But the stealth backdoor got through on two seeds (71%, 57%).'],
+ verdict:'Not kept alone', vtext:'Fragile against the stealth backdoor.',
+ lesson:'The high-side gate is safe for adaptive attackers, but the low side needs help.', src:'Report 8.2.'},
+
+{id:'lowgate', st:'scale', kind:'mixed', name:'Low-side gate 6, high side 20', short:'Gate 6/20',
+ view:apply(ST.union,{chg:{screen:[['Gap gate 8: act only when the scores split','Gap gate 6 (low side), 20 (high side)']]}}).view,
+ where:'Acer, 15 clients, 3 seeds, union screen without the rewind (c15)', vs:'Union screen',
+ m:[['Stealth backdoor, worst seed',P,1.0,0.5,-1,'0.4 / 0.5 / 0.3%'],['Honest isolated, 15 clients, no attack',' per run',3.8,5.3,-1],['Honest isolated, 50 clients, no attack',' per run',22.3,21.3,-1]],
+ what:'Open the gate at a gap ratio of 6 for clients below the others, 20 for clients above.',
+ why:'Timed and stealth attackers sat at the bottom with gap ratios of 3–8, under the gate.',
+ res:['Every stealth attacker isolated in rounds 3–4.','No help for honest isolations (5.3 against 3.8 at 15 clients).'],
+ verdict:'Kept into the candidate', vtext:'Holds the backdoor; does not fix honest isolations.',
+ lesson:'The gate cannot fix honest isolations; it can catch attackers earlier.', src:'Report 8.2.'},
+
+{id:'sentence', st:'scale', kind:'rejected', name:'Readmission after a sentence', short:'Sentence',
+ view:apply(ST.union,{add:{screen:['Isolated clients return after 5 rounds']}}).view,
+ where:'Acer, 15 clients, 3 seeds, union screen without the rewind (Phase 9, c16)', vs:'Permanent isolation',
+ m:[['Honest isolated at the end, no attack',' per run',4.3,0.0,-1],['Accuracy, no attack',P,45.9,47.0,1],['Plain backdoor, seed 7',P,1.3,72.1,-1]],
+ what:'An isolated client returns after 5 rounds; a second isolation is permanent (also tried with 1-round probation).',
+ why:'Give wrongly isolated honest clients back.',
+ res:['Every honest client back, about +1 point.','But returning attackers brought the backdoor back; with probation the honest ones were isolated again.','Timed backdoors (sleeper, on-off) beat every rule, permanent isolation included.'],
+ verdict:'Rejected', vtext:'A fixed sentence cannot tell honest outliers from attackers.',
+ lesson:'The timed backdoors exposed the real gap: patience counts bad rounds in a row.', src:'Report 7.7.'},
+
+{id:'single', st:'scale', kind:'rejected', name:'Sentence for single-signal isolations', short:'One-signal',
+ view:apply(ST.union,{add:{screen:['One-signal isolations return after 5 rounds']}}).view,
+ where:'Acer, 15 clients, 3 seeds, union screen without the rewind (c17)', vs:'Permanent isolation',
+ m:[['Plain backdoor, seed 7',P,1.3,64.2,-1],['Honest isolated, no attack',' per run',4.3,5.3,-1]],
+ what:'Only clients flagged by one signal serve a sentence; two-signal ones stay out.',
+ why:'Attackers might trip both signals, honest clients one.',
+ res:['Half the backdoor attackers are single-signal at 15 clients: they came back.','No fewer honest isolations.'],
+ verdict:'Rejected', vtext:'As predicted (P68).',
+ lesson:'The number of signals does not separate attackers from honest clients.', src:'Report 7.7.'},
+
+{id:'cand', main:1, kind:'candidate', name:'Candidate: window and gate 6 / 20', short:'Candidate',
+ view:def('cand','guard',{chg:{screen:[['Patience: 3 bad rounds in a row','Window: 3 bad rounds in any 5'],['Gap gate 8: act only when the scores split','Gap gate 6 (low side), 20 (high side)']]}}),
+ where:'Acer, 15 clients, α 0.5, seeds 42 / 123 / 7, paired deterministic runs (c19, c21, c22)', vs:'FedHEP-Guard',
+ m:[['Attacked runs held at or below 5%',' of 12',5,10,1,'plain, stealth, sleeper, on-off'],['Accuracy, no attack',P,46.1,46.9,1],['Honest isolated, no attack',' per run',5.3,4.0,-1]],
+ what:'Count 3 bad rounds in any 5 instead of 3 in a row, and use gate 6 below and 20 above.',
+ why:'A backdoor that attacks 2 rounds and rests 1 never makes 3 in a row; the gate of 8 stayed shut on the bottom attackers.',
+ res:['10 of 12 attacked runs held, against 5.','More accurate and fewer honest isolations with no attack.','Seed 7 still loses the sleeper and on-off backdoors with every model.'],
+ verdict:'Candidate, under test', vtext:'Adopted only if five new seeds (c23) and four GPU settings agree.',
+ lesson:'With paired runs, the window and gate are the improvement; the rewind adds no held run on top.', src:'Report 5.9, 8.2.'},
+
+{id:'sharedc', st:'cand', kind:'rejected', name:'Shared signal inside the candidate', short:'Shared + cand.',
+ view:apply(ST.cand,{chg:{screen:[['Signals: whole update and critical layers; either can flag','Signals: shared weights only and critical layers']]}}).view,
+ where:'Acer, paired deterministic runs (c21)', vs:'Candidate',
+ m:[['Attacked runs held at or below 5%',' of 12',10,8,1],['Accuracy, no attack',P,46.9,47.5,1],['Honest isolated, no attack',' per run',4.0,1.7,-1]],
+ what:'The candidate with the shared signal instead of the whole update.',
+ why:'Phase 8\'s failure might have been chance or the gate of 8.',
+ res:['Most accurate model and fewest honest isolations.','But the plain backdoor still got through on seed 7 (76.5%).'],
+ verdict:'Rejected', vtext:'Trades detection for honest clients.',
+ lesson:'Confirmed with paired runs: the personal heads carry part of the attackers\' signature.', src:'Report 7.6, 8.2.'},
+
+{id:'budget', st:'cand', kind:'rejected', name:'Isolation budget 1.5 f', short:'Budget',
+ view:apply(ST.cand,{add:{screen:['Budget: at most 5 isolated, lowest evidence first']}}).view,
+ where:'Acer, paired deterministic runs (c22)', vs:'Candidate',
+ m:[['Attacked runs held at or below 5%',' of 12',10,9,1],['Accuracy, no attack',P,46.9,47.1,1],['Honest isolated, attacked runs',' per run',3.6,1.6,-1]],
+ what:'Never isolate more than ceil(1.5 × assumed attackers) clients.',
+ why:'Stops the parent cascade while keeping the whole-update signal.',
+ res:['Halves honest isolations under attack.','But 2 attackers and 3 honest clients filled the budget before the third attacker: stealth seed 7 at 25%.'],
+ verdict:'Not adopted', vtext:'Its GPU test at 30 clients is still queued.',
+ lesson:'A budget is spent on whoever is isolated first, honest or not.', src:'Report 8.2.'},
+
+{id:'amp', main:1, kind:'finding', name:'A backdoor keeps growing after the attack stops', short:'Growth',
+ view:apply(ST.fedhep).view,
+ where:'Acer, 15 clients, α 0.5, 3 seeds, attack stops after round 15, no screen (c20)', vs:'At the stop',
+ m:[['FedAvg: backdoor at round 30',P,50.8,46.3,-1,'7.8 / 68.6 / 76.0 → 11.5 / 58.7 / 68.6%'],['FedHEP: backdoor at round 30',P,28.2,63.4,-1,'21.9 / 31.7 / 31.1 → 61.2 / 54.4 / 74.6%'],['Defended FedHEP: backdoor at round 30',P,26.1,63.7,-1]],
+ what:'No change: three models, the attackers train honestly after round 15 (or 10).',
+ why:'Backdoors kept rising after every attacker was isolated. Was that FedHEP or any model?',
+ res:['FedAvg holds or loses the backdoor; FedHEP grows it in all 12 runs, defended or not.','It grows in each head, most in the root head.','Stop after round 10: 4–9% at the stop, up to 59% at round 30.'],
+ verdict:'Finding', vtext:'In FedHEP an early catch still needs repair, not only isolation.',
+ lesson:'Backdoor success at the moment of detection says little about the harm left behind.', src:'Log 2026-12-15; report 8.2.'},
+
+{id:'next', main:1, kind:'next', name:'Running next', short:'Next',
+ view:apply(ST.cand).view,
+ where:'Acer and GPU server', vs:null,
+ m:[],
+ what:'No change yet: the tests that decide what is adopted.',
+ why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
+ res:['Acer c23: five new seeds, FedHEP-Guard against the candidate under the stealth, sleeper and on-off backdoors (P92–P93).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).','GPU c13, c13b, c14: the fixes at four settings, timed and mixed attacks.'],
+ verdict:'Open', vtext:'The candidate becomes FedHEP-Guard v2 only if these agree.',
+ lesson:'Nothing is assumed to work until it has been run.', src:'Report 8.4; operations.'}
+];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KL = {base:'Baseline', kept:'Kept', rejected:'Rejected', mixed:'Partly kept', candidate:'Candidate', finding:'Finding', next:'Next'};
+const VC = {base:'', kept:'kept', rejected:'rejected', mixed:'mixed', candidate:'candidate', finding:'', next:'mixed'};
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let speed = 1, cur = 0, playing = false, token = 0, tok = null;
+const sleep = ms => new Promise(r => setTimeout(r, RM ? 0 : ms * speed));
+const fmt = v => v == null ? '' : String(v);
+
+/* key figures */
+const cnt = k => S.filter(s => s.kind === k).length;
+$('figs').innerHTML = [['', S.length, 'steps'], ['k', cnt('kept') + cnt('mixed') + cnt('candidate'), 'changes kept or under test'], ['x', cnt('rejected'), 'changes rejected'], ['', cnt('finding'), 'findings that redirected the work']]
+  .map(([c, n, t]) => `<div class="${c}"><b>${n}</b><span>${t}</span></div>`).join('');
+
+/* ---------- path map ---------- */
+const mains = S.filter(s => s.main);
+const Y0 = 44, Y1 = 112;
+const pos = {}, sx = {}, last = {};
+let X = 60;
+S.forEach((s, i) => {
+  if (i) X += s.main ? (S[i - 1].main ? 104 : 90) : (S[i - 1].main ? 52 : 76);
+  pos[s.id] = [X, s.main ? Y0 : Y1];
+  if (s.main) sx[s.id] = X; else last[s.st] = X;
+});
+const W = X + 70, H = Y1 + 62;
+const col = s => s.kind === 'rejected' ? 'var(--r)' : (s.kind === 'kept' || s.kind === 'candidate' || s.kind === 'mixed') ? 'var(--g)' : 'var(--ink2)';
+function drawMap() {
+  const svg = $('map');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  let h = '';
+  for (const st of Object.keys(last)) {
+    const a = sx[st], b = last[st];
+    h += `<path d="M${a} ${Y0} L${a + 26} ${Y1} L${b + 20} ${Y1} L${b + 46} ${Y0}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linejoin="round"/>`;
+  }
+  h += `<line x1="${pos[mains[0].id][0]}" y1="${Y0}" x2="${pos[mains[mains.length - 1].id][0]}" y2="${Y0}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>`;
+  let k = 0;
+  S.forEach((s, i) => {
+    const [x, y] = pos[s.id], c = col(s);
+    const shape = s.kind === 'finding' || s.kind === 'next'
+      ? `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" transform="rotate(45 ${x} ${y})" fill="var(--bg)" stroke="${c}" stroke-width="2.5" ${s.kind === 'next' ? 'stroke-dasharray="3 3"' : ''}/>`
+      : `<circle cx="${x}" cy="${y}" r="${s.main ? 10 : 8}" fill="${s.kind === 'rejected' ? 'var(--rbg)' : 'var(--bg)'}" stroke="${c}" stroke-width="${s.main ? 3 : 2.5}" ${s.kind === 'candidate' ? 'stroke-dasharray="4 3"' : ''}/>`;
+    const label = s.main
+      ? `<text x="${x}" y="${Y0 - 20}" text-anchor="middle" class="ml">${esc(s.short)}</text>`
+      : `<text x="${x}" y="${Y1 + (k++ % 2 ? 44 : 27)}" text-anchor="middle">${esc(s.short)}</text>`;
+    if (s.main) k = 0;
+    h += `<g class="stn" data-i="${i}" tabindex="0" role="button" aria-label="Step ${i + 1}: ${esc(s.name)}">${shape}${label}</g>`;
+  });
+  h += `<circle id="tok" r="6" fill="var(--ink)" cx="${pos[S[0].id][0]}" cy="${Y0}" pointer-events="none"/>`;
+  svg.innerHTML = h;
+  tok = $('tok');
+  tokAt = S[0];
+  svg.querySelectorAll('.stn').forEach(g => {
+    g.addEventListener('click', () => go(+g.dataset.i, true));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(+g.dataset.i, true); } });
+  });
+}
+let tokAt = null;
+function route(a, b) {
+  // waypoints from step a to step b along the main line and the detours
+  const pts = [pos[a.id]];
+  if (a.st && b.st === a.st) { pts.push(pos[b.id]); return pts; }
+  if (a.st) { pts.push([sx[a.st] + 26, Y1], [sx[a.st], Y0]); }
+  if (b.st) { pts.push([sx[b.st], Y0], [sx[b.st] + 26, Y1]); }
+  pts.push(pos[b.id]);
+  return pts;
+}
+function moveTok(to, ms) {
+  const pts = route(tokAt, to), my = ++token;
+  tokAt = to;
+  const [tx, ty] = pos[to.id];
+  if (RM || ms <= 0) { tok.setAttribute('cx', tx); tok.setAttribute('cy', ty); return Promise.resolve(); }
+  const segs = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push([pts[i - 1], pts[i], d]); L += d; }
+  const dur = Math.min(1700, 300 + L * 0.9) * speed;
+  return new Promise(res => {
+    const t0 = performance.now();
+    const f = now => {
+      if (my !== token) return res();
+      let u = Math.min(1, (now - t0) / dur); u = u < .5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;
+      let d = u * L;
+      for (const [p, q, l] of segs) { if (d <= l || l === 0) { const r = l ? d / l : 1; tok.setAttribute('cx', p[0] + (q[0] - p[0]) * r); tok.setAttribute('cy', p[1] + (q[1] - p[1]) * r); break; } d -= l; }
+      if (u < 1) requestAnimationFrame(f); else res();
+    };
+    requestAnimationFrame(f);
+  });
+}
+
+/* ---------- stage rendering ---------- */
+function pipe(view, mode) {
+  $('pipe').innerHTML = B.map(([k, t]) => {
+    const ch = view[k] || [];
+    const inner = ch.length ? ch.map(([c, tag]) => {
+      let cls = tag;
+      if (mode === 'trial' && tag === 'new') cls = 'trial';
+      if (mode === 'drop' && (tag === 'new' || tag === 'chg')) cls = 'drop';
+      const lab = cls === 'new' || cls === 'trial' ? 'added' : cls === 'chg' ? 'changed' : cls === 'gone' ? 'removed' : cls === 'drop' ? 'dropped' : '';
+      return `<span class="chip ${cls}">${esc(c)}${lab ? `<i>${lab}</i>` : ''}</span>`;
+    }).join('') : '<span class="none">none</span>';
+    return `<div class="blk"><h3>${t}</h3><div class="chips">${inner}</div></div>`;
+  }).join('');
+}
+function metrics(s) {
+  const box = $('mets');
+  if (!s.m.length) { box.innerHTML = '<p class="muted">No single comparison on one scale for this step; the results are below.</p>'; return; }
+  const head = `<div class="vs">${s.vs ? `<span>Grey bar: <b>${esc(s.vs)}</b></span><span>Solid bar: <b>this step</b></span><span>green: better, red: worse, black: within 1 point (0.5 for counts)</span>` : '<span>Measured values</span>'}</div>`;
+  box.innerHTML = head + s.m.map(([l, u, b, a, dir, note], j) => {
+    const mx = u === P ? 100 : Math.max(Math.abs(b || 0), Math.abs(a), 1) * 1.25;
+    const better = b == null ? null : (a - b) * dir;
+    const small = b == null || Math.abs(a - b) < (u === P ? 1 : 0.5);
+    const cls = small ? '' : better > 0 ? 'good' : 'bad';
+    const dd = b == null ? '' : small ? 'eq' : better > 0 ? 'up' : 'dn';
+    const delta = b == null ? '' : ` <span class="d ${dd}">(${a - b > 0 ? '+' : ''}${fmt(Math.round((a - b) * 10) / 10)})</span>`;
+    const val = `${fmt(b)}${b == null ? '' : ' → '}${fmt(a)}${u === P ? '%' : u}`;
+    return `<div class="met ${cls}"><div class="lb"><span>${esc(l)}</span><span>${esc(val)}${delta}</span></div>
+      <div class="bar"><div class="b0" style="width:${b == null ? 0 : Math.abs(b) / mx * 100}%"></div><div class="b1" data-w="${Math.abs(a) / mx * 100}" style="width:${b == null ? 0 : Math.abs(b) / mx * 100}%"></div></div>
+      ${note ? `<div class="nt">${esc(note)}</div>` : ''}</div>`;
+  }).join('');
+}
+function grow() { document.querySelectorAll('.b1').forEach(b => { b.style.width = b.dataset.w + '%'; }); }
+
+async function show(i, animate) {
+  const s = S[i], my = ++run;
+  cur = i;
+  document.querySelectorAll('.stn').forEach(g => g.classList.toggle('on', +g.dataset.i === i));
+  document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('on', +r.dataset.i === i));
+  const box = $('mapbox'), [x] = pos[s.id];
+  if (x < box.scrollLeft + 60 || x > box.scrollLeft + box.clientWidth - 60) box.scrollTo({left: x - box.clientWidth / 2, behavior: RM ? 'auto' : 'smooth'});
+  $('count').textContent = `Step ${i + 1} of ${S.length}`;
+  $('tags').innerHTML = `<span class="tag ${VC[s.kind]}">${KL[s.kind]}</span>${s.st ? `<span class="tag">branch from ${esc(S.find(t => t.id === s.st).short)}</span>` : ''}`;
+  $('title').textContent = s.name;
+  $('where').textContent = s.where;
+  $('what').textContent = s.what; $('why').textContent = 'Why: ' + s.why;
+  $('res').innerHTML = s.res.map(r => `<li>${esc(r)}</li>`).join('');
+  $('lesson').textContent = s.lesson; $('src').textContent = 'Source: ' + s.src;
+  const v = $('verdict'), bk = $('back');
+  v.className = 'verdict'; bk.className = 'back'; bk.textContent = '';
+  v.innerHTML = `<b>${esc(s.verdict)}</b>${esc(s.vtext)}`;
+  location.hash = 's-' + s.id;
+  const drop = s.kind === 'rejected';
+  pipe(s.view, drop ? 'trial' : '');
+  metrics(s);
+  if (!animate) { grow(); v.classList.add('show'); if (drop) { bk.textContent = 'Back to ' + S.find(t => t.id === s.st).name; bk.classList.add('show'); } await moveTok(s, 0); return; }
+  await moveTok(s, 1);
+  if (my !== run) return;
+  await sleep(700); if (my !== run) return;
+  grow();
+  await sleep(1100); if (my !== run) return;
+  v.classList.add('show');
+  if (drop) {
+    await sleep(1600); if (my !== run) return;
+    pipe(s.view, 'drop');
+    const st = S.find(t => t.id === s.st);
+    bk.textContent = 'Back to ' + st.name; bk.classList.add('show');
+    await moveTok(st, 1);
+  }
+}
+let run = 0;
+function go(i, user) {
+  if (i < 0 || i >= S.length) return;
+  if (user && playing) stop();
+  show(i, !RM);
+}
+async function loop() {
+  while (playing) {
+    const my = run + 1;
+    await show(cur, true);
+    if (!playing || run !== my) return;
+    await sleep(2600);
+    if (!playing || run !== my) return;
+    if (cur >= S.length - 1) { stop(); return; }
+    cur++;
+  }
+}
+function stop() { playing = false; $('play').textContent = 'Play'; }
+$('play').addEventListener('click', () => {
+  if (playing) { stop(); return; }
+  playing = true; $('play').textContent = 'Pause';
+  if (cur >= S.length - 1) cur = 0;
+  loop();
+});
+$('prev').addEventListener('click', () => go(cur - 1, true));
+$('next').addEventListener('click', () => go(cur + 1, true));
+$('speed').addEventListener('change', e => { speed = +e.target.value; document.documentElement.style.setProperty('--t', (0.9 * speed) + 's'); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select,button,[role=button],tr')) return;
+  if (e.key === 'ArrowRight') go(cur + 1, true);
+  if (e.key === 'ArrowLeft') go(cur - 1, true);
+});
+
+/* ---------- table ---------- */
+$('rows').innerHTML = S.map((s, i) => `<tr data-i="${i}" tabindex="0"><td class="n">${i + 1}${s.st ? ' (branch)' : ''}</td><td><b>${esc(s.name)}</b><br><span class="muted">${esc(s.where)}</span></td><td>${KL[s.kind]}</td><td>${esc(s.res[0])}</td></tr>`).join('');
+document.querySelectorAll('#rows tr').forEach(r => {
+  r.addEventListener('click', () => { go(+r.dataset.i, true); scrollTo({top: 0, behavior: RM ? 'auto' : 'smooth'}); });
+  r.addEventListener('keydown', e => { if (e.key === 'Enter') r.click(); });
+});
+
+drawMap();
+const h0 = location.hash.replace('#s-', ''), i0 = S.findIndex(s => s.id === h0);
+show(i0 >= 0 ? i0 : 0, false);
+}
+</script>
+</body>
+</html>

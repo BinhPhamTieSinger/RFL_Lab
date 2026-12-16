@@ -1557,3 +1557,14 @@ meter::-moz-meter-bar {
     display: none;
   }
 }
+.document-view:has(.research-path) {
+  max-width: none;
+  padding: 0;
+}
+.research-path {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 150px);
+  min-height: 640px;
+  border: 1px solid var(--border);
+}

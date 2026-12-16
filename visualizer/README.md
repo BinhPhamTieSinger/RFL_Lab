@@ -90,6 +90,8 @@ The round walkthrough compares honest and malicious clients using actual partiti
 
 Experiment history publishes the research-output folders selected by hand in `frontend/research/history-manifest.json`. Expand an entry to inspect its own charts, tables and configuration. Load configuration preserves supported fields and selects CPU. History refreshes every 15 minutes. New local training remains streamed continuously.
 
+Research path shows `docs/journey/index.html`, an animated walk through every model and change the project tested, in order: what changed in the pipeline, how the numbers moved against the model it built on, and whether the change was kept. The build copies it with the other documents (`scripts/export-history.mjs`), so it updates whenever the page in `docs/journey/` changes.
+
 The hosted Live Workbench provides animated playback of real CPU captures for all ten models. Visualization captures are separate from research history. New training runs locally, as selected by the owner. See `docs/DEPLOYMENT.md` for GitHub-triggered publication and hosting details.
 
 See `docs/PLAYBACK.md` for animation controls and ACLM/SCCF/TTT inspection, and `docs/HISTORY_CURATION.md` for maintaining research history. The Documentation tab renders the repository Markdown files with tables, mathematical notation and figures.

@@ -203,6 +203,7 @@ export default function Workbench() {
           "Architecture",
           "Mathematical inspection",
           "Experiment history",
+          "Research path",
           "Documentation",
         ].includes(tab ?? "")
           ? tab!
@@ -830,6 +831,7 @@ export default function Workbench() {
             "Architecture",
             "Mathematical inspection",
             "Experiment history",
+            "Research path",
             "Documentation",
           ].map((item) => (
             <button
@@ -1656,6 +1658,12 @@ export default function Workbench() {
                     .then(setHistory)
                     .catch((e) => setError(e.message))
                 }
+              />
+            ) : view === "Research path" ? (
+              <iframe
+                className="research-path"
+                src={`/research/documents/docs/journey/index.html?theme=${dark ? "dark" : "light"}`}
+                title="Research path: every model and change, animated"
               />
             ) : view === "Architecture" ? (
               <>
