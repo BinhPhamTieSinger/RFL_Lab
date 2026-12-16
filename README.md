@@ -114,7 +114,7 @@ The repository documentation is organized into the **research report** and **fou
 | Document | Purpose |
 |---|---|
 | [`docs/report/00_index.md`](docs/report/00_index.md) | Reading guide, research path, models at a glance, and the presenting kit (question to chart and table). |
-| [`docs/journey/index.html`](docs/journey/index.html) | The research path, animated: every model and change in the order it was tested, what changed in the pipeline, how the numbers moved, and whether it was kept or rejected. Open it in a browser, or in the visualizer's "Research path" tab. |
+| [`docs/journey/index.html`](docs/journey/index.html) | The research path, animated: every model and change in the order it was tested, with every difference in the pipeline highlighted, a 3D replay of a real GPU run, the formal diagram, the same benchmark numbers for every model, and whether it was kept or rejected. Open it in the visualizer's "Research path" tab (it loads `runs.json` beside it, so it needs a web server, not a file opened directly). Data: `python scripts/build_journey_data.py outputs`. |
 | [`docs/report/01_federated_learning.md`](docs/report/01_federated_learning.md) … [`09_configuration_reference.md`](docs/report/09_configuration_reference.md) | Chapters 1–9: FL and attacks; the four models (FedHEP, Defended FedHEP, FedHEP+, FedHEP-Guard); results, starting with the benchmark of every model in every setting; ideas that did not work; open problems; every configuration key. |
 
 ### 1. Research Overview

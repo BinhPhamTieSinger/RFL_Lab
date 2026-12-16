@@ -172,7 +172,11 @@ function copyImages(folder) {
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const location = path.join(folder, entry.name);
     if (entry.isDirectory()) copyImages(location);
-    else if (/\.(png|svg|jpe?g|webp|html)$/i.test(entry.name)) {
+    else if (
+      /\.(png|svg|jpe?g|webp|html)$/i.test(entry.name) ||
+      // the research-path page loads its logged runs from beside it
+      (entry.name === "runs.json" && path.basename(folder) === "journey")
+    ) {
       const target = path.join(
         destination,
         "documents",

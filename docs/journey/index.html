@@ -4,23 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RFL Lab research path</title>
-<meta name="claude:search" content="An animated, step-by-step walk through a robust federated learning research project, from FedAvg to FedHEP-Guard. Each step shows the model pipeline changing, its accuracy and backdoor numbers moving from the previous model, and whether the change was kept or rejected. Rejected changes branch off a metro-style path map and return to the last kept model.">
+<meta name="claude:search" content="An animated, step-by-step walk through a robust federated learning research project, from FedAvg to FedHEP-Guard. Each step shows the model pipeline with every difference highlighted, a 3D replay of a real run with clients, parent groups, the screen and the Global model, the formal diagram of the model, and the same benchmark numbers for every model. Rejected changes take a detour on a metro-style path map and return to the last kept model.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--sf:light-dark(#f7f7f7,#171717);--sf2:light-dark(#eeeeee,#202020);--ink:light-dark(#171717,#eeeeee);--ink2:light-dark(#626262,#aaaaaa);--line:light-dark(#d4d4d4,#353535);--g:light-dark(#1a7f37,#4ac26b);--gbg:light-dark(#e3f3e7,#13301c);--r:light-dark(#c62828,#ff6b6b);--rbg:light-dark(#fdeaea,#3a1717);--t:.9s}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--sf:light-dark(#f7f7f7,#171717);--sf2:light-dark(#eeeeee,#222222);--ink:light-dark(#171717,#eeeeee);--ink2:light-dark(#626262,#aaaaaa);--line:light-dark(#d4d4d4,#353535);--g:light-dark(#1a7f37,#4ac26b);--gbg:light-dark(#e3f3e7,#13301c);--r:light-dark(#c62828,#ff6b6b);--rbg:light-dark(#fdeaea,#3a1717);--y:light-dark(#9a6700,#e3b341);--ybg:light-dark(#fff4d6,#33290f);--t:.9s}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
-h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+.band{padding-block:clamp(16px,2.4vw,32px);padding-inline:max(3vw,16px)}
+.wrap{max-width:1500px;margin:0 auto}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:21px;line-height:1.2;margin:0 0 10px}
+h3{font-size:15px;margin:0 0 8px}
 p{margin:0 0 10px}
 .muted{color:var(--ink2)}
 button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
-button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible,img:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -28,10 +30,10 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible{ou
 
 <style>
 .top{background:var(--sf);border-bottom:1px solid var(--line)}
-.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 40px;align-items:end}
-@media(max-width:1100px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 40px;align-items:end}
 .top h1{grid-column:1/-1;margin:0}
-.lead{max-width:760px;font-size:16px;margin:0}
+@media(max-width:1100px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.lead{max-width:820px;font-size:16px;margin:0}
 .figs{display:flex;flex-wrap:wrap;gap:10px 26px}
 .figs div{display:flex;flex-direction:column}
 .figs b{font-size:30px;line-height:1.1}
@@ -41,7 +43,7 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible{ou
 <header class="band top">
 <div class="wrap">
 <h1>From FedAvg to FedHEP-Guard, one change at a time</h1>
-<p class="lead">Every model and change this project tested, in the order it was tested. Each step shows what changed in the pipeline, moves the numbers from the model it builds on to the new one, and says whether the change was kept. A rejected change takes a detour below the main line, and the path returns to the last kept model.</p>
+<p class="lead">Every model and change this project tested, in the order it was tested. Each step shows the model's pipeline with every difference from the previous model highlighted, a 3D replay of a real run of that model, its formal diagram, and the same benchmark numbers that every model gets. A rejected change takes a detour below the main line, and the path returns to the last kept model.</p>
 <div class="figs" id="figs"></div>
 </div>
 </header>
@@ -57,7 +59,6 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible{ou
 .map text{font:13px "IBM Plex Sans",system-ui,sans-serif;fill:var(--ink2)}
 .map .ml{fill:var(--ink);font-weight:600}
 .stn{cursor:pointer}
-.stn circle,.stn rect{transition:r .3s,stroke-width .3s}
 .stn.on circle,.stn.on rect{stroke-width:4}
 .stn.on text{fill:var(--ink);font-weight:700}
 </style>
@@ -73,88 +74,158 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible{ou
 <div class="map" id="mapbox" aria-label="Path map: kept models on the main line; changes tried from a model sit on the detour below it"><svg id="map" role="img"></svg></div>
 
 <style>
-.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
-@media(max-width:880px){.stage{grid-template-columns:minmax(0,1fr)}}
+.head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:12px}
 .tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);margin-inline-end:6px}
 .tag.kept{color:var(--g);border-color:var(--g);background:var(--gbg)}
 .tag.rejected{color:var(--r);border-color:var(--r);background:var(--rbg)}
 .tag.candidate{color:var(--g);border:1px dashed var(--g)}
 .tag.mixed{border-style:dashed}
-#title{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:8px 0 6px}
-#where{font-size:14px;color:var(--ink2);margin-bottom:14px}
-.pipe{display:flex;flex-direction:column;gap:0}
-.blk{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
-.blk:first-child{border-top:0}
-.blk h3{font-size:14px;margin:4px 0 0;color:var(--ink2);font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
-.chips .none{color:var(--ink2);font-size:14px}
-.chip{font-size:14px;line-height:1.3;padding:6px 10px;border-radius:7px;background:var(--sf2);border:1px solid transparent;transition:opacity .5s,transform .5s,background .5s,border-color .5s}
-.chip.new{background:var(--gbg);border-color:var(--g);animation:pop var(--t) ease-out both}
-.chip.chg{border-color:var(--ink);border-style:dashed;animation:pulse calc(var(--t)*1.4) ease-in-out both}
-.chip.gone{background:var(--rbg);color:var(--r);text-decoration:line-through;animation:fade calc(var(--t)*1.6) ease-in forwards}
-.chip.trial{background:var(--gbg);border-color:var(--g);animation:pop var(--t) ease-out both}
-.chip.drop{background:var(--rbg);border-color:var(--r);color:var(--r);text-decoration:line-through;animation:drop calc(var(--t)*1.4) ease-in forwards}
-.chip i{font-style:normal;font-size:12px;font-weight:600;margin-inline-start:6px}
-.chip.new i,.chip.trial i{color:var(--g)}.chip.gone i,.chip.drop i{color:var(--r)}
-@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:none}}
-@keyframes pulse{0%,100%{transform:none}40%{transform:scale(1.05)}}
-@keyframes fade{0%{opacity:1}60%{opacity:.8}100%{opacity:.35}}
-@keyframes drop{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(18px) rotate(-4deg)}}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin-top:8px}
-.legend span::before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--sf2)}
-.legend .ln::before{background:var(--gbg);border:1px solid var(--g)}
-.legend .lc::before{border:1px dashed var(--ink)}
-.legend .lg::before{background:var(--rbg);border:1px solid var(--r)}
+#title{font-size:clamp(24px,2.8vw,32px);line-height:1.1;margin:0}
+.lin{font-size:14px;color:var(--ink2)}
+.lin b{color:var(--ink)}
+.tri{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr) minmax(0,360px);gap:20px;align-items:start}
+@media(max-width:1180px){.tri{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tri .side2{grid-column:1/-1}}
+@media(max-width:760px){.tri{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel>h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.panel>h3 span{font-weight:400;font-size:13px;color:var(--ink2)}
 </style>
 <main class="band">
-<div class="wrap stage">
-<section aria-live="polite">
-<div id="tags"></div>
-<h2 id="title"></h2>
-<div id="where"></div>
-<div class="pipe" id="pipe"></div>
-<div class="legend"><span class="ln">added</span><span class="lc">changed</span><span class="lg">removed or dropped</span><span>unchanged</span></div>
+<div class="wrap">
+<div class="head" aria-live="polite"><div id="tags"></div><h2 id="title"></h2></div>
+<p class="lin" id="lin"></p>
+<div class="tri">
+
+<style>
+.blk{padding:8px 0;border-top:1px solid var(--line)}
+.blk:first-of-type{border-top:0}
+.blk h4{font-size:13px;margin:0 0 6px;color:var(--ink2);font-weight:600}
+.chips{display:flex;flex-direction:column;gap:5px}
+.chips .none{color:var(--ink2);font-size:13px}
+.chip{font-size:13.5px;line-height:1.3;padding:6px 9px;border-radius:7px;background:var(--bg);border:1px solid var(--line);transition:opacity .5s,transform .5s}
+.chip:not(.new):not(.chg):not(.gone):not(.drop){padding:3px 9px;font-size:13px;color:var(--ink2);background:transparent}
+.chip s{color:var(--ink2);display:block;font-size:12.5px;text-decoration:line-through}
+.chip i{font-style:normal;font-size:11.5px;font-weight:700;margin-inline-end:6px}
+.chip.new{background:var(--gbg);border-color:var(--g);animation:pop var(--t) ease-out both}.chip.new i{color:var(--g)}
+.chip.chg{background:var(--ybg);border-color:var(--y);animation:pulse calc(var(--t)*1.4) ease-in-out both}.chip.chg i{color:var(--y)}
+.chip.gone{background:var(--rbg);border-color:var(--r);border-style:dashed;color:var(--r);animation:fade calc(var(--t)*1.6) ease-in forwards}.chip.gone i{color:var(--r)}
+.chip.drop{background:var(--rbg);border-color:var(--r);color:var(--r);text-decoration:line-through;animation:drop calc(var(--t)*1.4) ease-in forwards}
+@keyframes pop{from{opacity:0;transform:translateX(-12px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{transform:none}40%{transform:scale(1.04)}}
+@keyframes fade{0%{opacity:1}100%{opacity:.55}}
+@keyframes drop{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(16px) rotate(-3deg)}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink2);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px;border:1px solid var(--line)}
+.legend .ln::before{background:var(--gbg);border-color:var(--g)}.legend .lc::before{background:var(--ybg);border-color:var(--y)}.legend .lg::before{background:var(--rbg);border:1px dashed var(--r)}
+#ndiff{font-size:13px;color:var(--ink2);margin:-2px 0 6px}
+</style>
+<section class="panel" aria-label="Pipeline">
+<h3>Pipeline <span id="cmpname"></span></h3>
+<p id="ndiff"></p>
+<div id="pipe"></div>
+<div class="legend"><span class="ln">added</span><span class="lc">changed</span><span class="lg">removed</span><span>same</span></div>
 </section>
 
 <style>
-.mets{display:flex;flex-direction:column;gap:12px}
-.vs{font-size:14px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:2px}
+.stage3{position:relative;height:clamp(380px,46vw,560px);border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none;cursor:grab}
+.stage3 canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12.5px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:5px;pointer-events:none;white-space:nowrap}
+.hud{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;pointer-events:none}
+.hud b{font-size:18px}
+.hud div{background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
+.hud .rw{color:var(--y);font-weight:700}
+.rctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.rctl input[type=range]{flex:1 1 160px;accent-color:var(--ink);min-height:44px}
+#rnote{font-size:13px;color:var(--ink2);margin:8px 0 0}
+#nog{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--ink2)}
+</style>
+<section class="panel" aria-label="3D replay of a real run">
+<h3>The model at work <span id="rsrc"></span></h3>
+<div class="stage3" id="stage3"><canvas id="cv"></canvas><div id="labels"></div><div class="hud" id="hud"></div><div id="nog">The 3D view needs WebGL, which this browser does not offer.</div></div>
+<div class="rctl">
+<label for="cond" class="muted" style="font-size:14px">Attack</label>
+<select id="cond"></select>
+<button id="rplay" type="button">Pause</button>
+<input id="rslider" type="range" min="1" max="30" value="1" aria-label="Round">
+</div>
+<p id="rnote"></p>
+</section>
+
+<style>
+.dia img{width:100%;height:auto;display:block;border-radius:8px;background:#fcfcfa;border:1px solid var(--line);cursor:zoom-in}
+.dia p{font-size:13px;color:var(--ink2);margin:8px 0 0}
+dialog{border:0;padding:0;max-width:96vw;max-height:94vh;background:#fcfcfa;border-radius:10px}
+dialog img{display:block;max-width:96vw;max-height:88vh;width:auto;height:auto}
+dialog form{display:flex;justify-content:flex-end;padding:6px;background:var(--bg)}
+dialog::backdrop{background:rgb(0 0 0 / .6)}
+</style>
+<section class="panel side2 dia" aria-label="Formal diagram">
+<h3>The formal diagram <span id="dcap"></span></h3>
+<img id="dimg" alt="" tabindex="0">
+<p id="dnote"></p>
+</section>
+</div>
+<dialog id="dlg"><form method="dialog"><button>Close</button></form><img id="dbig" alt=""></dialog>
+
+<style>
+.bench{margin-top:22px}
+.bhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px}
+.bhead .seg{display:flex;gap:4px}
+.vs{font-size:13.5px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:4px 14px}
 .vs b{color:var(--ink)}
-.met .lb{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:4px}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 26px}
+@media(max-width:980px){.bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.bgrid{grid-template-columns:minmax(0,1fr)}}
+.met .lb{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:3px}
 .met .lb span:last-child{font-weight:700;white-space:nowrap}
 .met .d.up{color:var(--g)}.met .d.dn{color:var(--r)}.met .d.eq{color:var(--ink2)}
-.bar{position:relative;height:16px;background:var(--sf2);border-radius:4px;overflow:hidden}
-.bar .b0{position:absolute;inset-block:0;left:0;background:var(--ink2);opacity:.28}
+.bar{position:relative;height:14px;background:var(--sf2);border-radius:4px;overflow:hidden}
+.bar .b0{position:absolute;inset-block:0;left:0;background:var(--ink2);opacity:.3}
 .bar .b1{position:absolute;inset-block:3px;left:0;background:var(--ink);border-radius:3px;transition:width var(--t) cubic-bezier(.3,.7,.2,1)}
 .met.good .b1{background:var(--g)}.met.bad .b1{background:var(--r)}
-.met .nt{font-size:13px;color:var(--ink2);margin-top:3px}
-.verdict{margin-top:18px;padding:14px 16px;border-radius:10px;border:2px solid var(--line);opacity:0;transform:scale(.97);transition:opacity .5s,transform .5s}
+.met .nt{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.met.na .lb span:last-child{font-weight:400;color:var(--ink2)}
+#bmiss{font-size:14px;color:var(--ink2)}
+</style>
+<section class="bench panel" aria-label="Benchmark">
+<div class="bhead">
+<h3 style="margin:0">Benchmark: the same conditions for every model</h3>
+<div class="seg" role="group" aria-label="Setting"><button type="button" data-s="gg15_a05" aria-pressed="true">D1</button><button type="button" data-s="gg20_a02" aria-pressed="false">D2</button><button type="button" data-s="gg30_a05" aria-pressed="false">30 clients</button></div>
+<div class="vs" id="bvs"></div>
+</div>
+<p id="bmiss"></p>
+<div class="bgrid" id="bgrid"></div>
+<p class="muted" style="font-size:13px;margin:12px 0 0" id="bset"></p>
+</section>
+
+<style>
+.dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px}
+@media(max-width:900px){.dec{grid-template-columns:minmax(0,1fr)}}
+.mets{display:flex;flex-direction:column;gap:10px}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);opacity:0;transform:scale(.97);transition:opacity .5s,transform .5s}
 .verdict.show{opacity:1;transform:none}
 .verdict.kept,.verdict.candidate{border-color:var(--g)}.verdict.candidate{border-style:dashed}
 .verdict.rejected{border-color:var(--r)}.verdict.mixed{border-style:dashed}
-.verdict b{display:block;font-size:18px;margin-bottom:4px}
+.verdict b{display:block;font-size:18px;margin-bottom:3px}
 .verdict.kept b,.verdict.candidate b{color:var(--g)}.verdict.rejected b{color:var(--r)}
-.back{margin-top:10px;font-size:15px;font-weight:600;color:var(--r);opacity:0;transition:opacity .5s}
+.back{margin-top:8px;font-size:15px;font-weight:600;color:var(--r);opacity:0;transition:opacity .5s}
 .back.show{opacity:1}
+.story ul{margin:0;padding-inline-start:18px}
+.story li{margin-bottom:6px}
 </style>
-<section>
+<div class="dec">
+<section class="panel" aria-label="The experiment that decided this step">
+<h3>The experiment that decided it <span id="where" class="muted" style="font-weight:400;font-size:13px"></span></h3>
 <div class="mets" id="mets"></div>
 <div class="verdict" id="verdict"></div>
 <div class="back" id="back"></div>
 </section>
+<section class="panel story">
+<h3>What changed and why</h3><p id="what"></p><p id="why" class="muted"></p>
+<h3>What happened</h3><ul id="res"></ul>
+<h3 style="margin-top:12px">What it taught us</h3><p id="lesson"></p><p id="src" class="muted" style="font-size:13.5px"></p>
+</section>
 </div>
-
-<style>
-.story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
-@media(max-width:880px){.story{grid-template-columns:minmax(0,1fr)}}
-.story h3{font-size:15px;margin:0 0 6px}
-.story ul{margin:0;padding-inline-start:18px}
-.story li{margin-bottom:6px}
-</style>
-<div class="wrap story">
-<div><h3>What changed and why</h3><p id="what"></p><p id="why" class="muted"></p></div>
-<div><h3>What happened</h3><ul id="res"></ul></div>
-<div><h3>What it taught us</h3><p id="lesson"></p><p id="src" class="muted"></p></div>
 </div>
 </main>
 
@@ -165,8 +236,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;color:var(--ink2);font-weight:600}
 tbody tr{cursor:pointer}
-tbody tr:hover{background:var(--sf2)}
-tbody tr.on{background:var(--sf2);box-shadow:inset 4px 0 0 var(--ink)}
+tbody tr:hover,tbody tr.on{background:var(--sf2)}
+tbody tr.on{box-shadow:inset 4px 0 0 var(--ink)}
 td.n{color:var(--ink2);white-space:nowrap}
 .foot{font-size:14px;color:var(--ink2);margin-top:14px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--ink2)}}
@@ -174,392 +245,297 @@ td.n{color:var(--ink2);white-space:nowrap}
 <section class="band all">
 <div class="wrap">
 <h2>The whole path at a glance</h2>
-<p class="muted">Select a row to jump to that step. Numbers name their machine: results from different machines are never compared with each other.</p>
+<p class="muted">Select a row to jump to that step.</p>
 <div class="tbl"><table class="stack"><thead><tr><th>Step</th><th>Change</th><th>Verdict</th><th>Main result</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="foot">Source: the RFL Lab experiment log, research report (chapters 2 to 8) and predictions file, as of 2026-12-15. D1 = 15 clients, α 0.5, 3 attackers. D2 = 20 clients, α 0.2, 4 attackers. Backdoor success is the share of triggered test images classified as the attacker's target; per-seed values are seeds 42 / 123 / 7 unless marked.</p>
+<p class="foot">Sources: the RFL Lab experiment log, research report (chapters 2 to 8), predictions file and the GPU benchmark (docs/results/benchmark.json), as of 2026-12-16. D1 = 15 clients, α 0.5, 3 attackers. D2 = 20 clients, α 0.2, 4 attackers. Backdoor success is the share of triggered test images classified as the attacker's target. The 3D replay draws a real GPU run (D1, seed 42) from its per-round logs; numbers from different machines are never compared with each other.</p>
 </div>
 </section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 /* theme from the visualizer, when embedded there (?theme=dark or light) */
 { const th = new URLSearchParams(location.search).get('theme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; }
-/* ---------- model states: chips per pipeline block ---------- */
-const B = [['train','Local training'],['screen','Screen'],['parent','Parent tier'],['global','Global step'],['repair','Repair'],['predict','Prediction']];
-const clone = s => Object.fromEntries(B.map(([k]) => [k, (s[k] || []).slice()]));
-// d: {add:{blk:[..]}, chg:{blk:[[old,new],..]}, del:{blk:[..]}} -> {view, next}
-function apply(base, d = {}) {
-  const view = {}, next = clone(base);
-  for (const [k] of B) {
-    const chg = new Map((d.chg && d.chg[k] || []));
-    const del = new Set(d.del && d.del[k] || []);
-    view[k] = [];
-    next[k] = [];
-    for (const c of base[k] || []) {
-      if (del.has(c)) view[k].push([c, 'gone']);
-      else if (chg.has(c)) { view[k].push([chg.get(c), 'chg']); next[k].push(chg.get(c)); }
-      else { view[k].push([c, '']); next[k].push(c); }
-    }
-    for (const c of d.add && d.add[k] || []) { view[k].push([c, 'new']); next[k].push(c); }
-  }
-  return { view, next };
-}
-const ST = {};
-const def = (id, from, d) => { const r = apply(from ? ST[from] : clone({}), d); ST[id] = r.next; return r.view; };
+
+/* ---------- model states: one label per slot ---------- */
+const BL = [['train','Local training'],['screen','Screen: who is trusted'],['parent','Parent tier'],['global','Global step'],['repair','Repair'],['predict','Prediction']];
+const M = {};
+const ext = (base, ch) => { const o = {...(base ? M[base] : {})}; for (const [k, v] of Object.entries(ch)) { if (v === null) delete o[k]; else o[k] = v; } return o; };
+M.fedavg = {'train.model':'One ResNet-9 for every client','train.ep':'3 local epochs','global.rule':'Weighted mean of all updates','predict.ens':'One shared model'};
+M.fedhep = ext('fedavg',{'train.model':'Shared trunk with root, parent and local heads','train.ep':'5 local epochs; head loss weights from label skew','parent.head':'A parent head per group','parent.groups':'Groups by update similarity (k-means)','parent.agg':'Mean of the members (copies Global when they agree)','global.rule':'Mean of all updates','predict.ens':'Ensemble of the three heads','predict.mask':'Classes the client never saw are masked'});
+M.defended = ext('fedhep',{'screen.ref':'Reference: mean direction of the updates','screen.sig':'Signal: root-head rows of the client\'s classes','screen.score':'Trust = softmax(cosine / T)','screen.iso':'Trust ledger: isolated for good below 0.25','parent.groups':'Random groups, never changed','parent.agg':'SCCF: trust-weighted mean, norm bound k = 2','global.rule':'SCCF: trust-weighted mean, norm bound k = 3; BatchNorm by median'});
+M.plus = ext('defended',{'screen.ref':'Reference: median update','screen.score':'Robust z-score (median, MAD)','screen.cut':'Left out this round if z < −2.5','screen.iso':'Evidence average: isolated for good if E < −1.5','parent.groups':'Regrouped by weight similarity'});
+M.readmit = ext('plus',{'screen.back':'Isolated clients return when E > −0.75'});
+M.cap = ext('plus',{'screen.back':'Isolated clients return when E > −0.75','screen.cap':'At most a third left out per round'});
+M.fullpop = ext('plus',{'screen.score':'Robust z-score over every client, isolated ones included'});
+M.drill1 = ext('plus',{'parent.groups':'Random groups, never changed','screen.drill':'Group check; a flagged parent\'s members cut at z < −1'});
+M.drill2 = ext('plus',{'parent.groups':'Random groups, never changed','screen.drill':'Group check; members sharing its direction gain evidence'});
+M.flame = ext('defended',{'screen.iso':null,'global.rule':'FLAME: majority cluster (HDBSCAN), clip to median norm, add noise'});
+M.median = ext('defended',{'screen.iso':null,'global.rule':'Coordinate-wise median of the updates'});
+M.l0 = ext('defended',{'screen.iso':null,'global.rule':'L0: ARC clip → nearest-neighbour mix → trimmed mean'});
+M.l0m = ext('l0',{'global.mom':'Worker momentum: each client\'s updates averaged over rounds'});
+M.r2 = ext('plus',{'global.rule':'L0: ARC clip → nearest-neighbour mix → trimmed mean','screen.side':'Two-sided: also flag clients too close to the median','screen.pat':'Patience: 3 bad rounds in a row'});
+M.r3 = ext('r2',{'screen.gate':'Gap gate 8: act only when the scores split in two'});
+M.r3s = ext('r3',{'screen.sig':'Signal: probe logits, head gap or sign alignment'});
+M.r3w = ext('r3',{'screen.sig':'Signal: the whole update'});
+M.r3wc = ext('r3',{'screen.sig':'Signals: whole update and critical layers; either can flag'});
+M.guard = ext('r3wc',{'repair.rw':'Rewind trunk and root head to before the first suspicious round'});
+M.addons = ext('guard',{'repair.rw':'Rewind every shared weight','global.f':'Assumed attackers f held fixed after isolations','predict.agree':'Personal heads overrule when they agree'});
+M.exit = ext('guard',{'predict.exit':'Depth-exit guard: early layers vote'});
+M.peer = ext('r3wc',{'screen.ref':'Reference: median of the third with the most similar classes'});
+M.shared = ext('r3wc',{'screen.sig':'Signals: shared weights only (no personal heads) and critical layers'});
+M.high = ext('r3wc',{'screen.gate':'Gap gate 8 below, 20 above'});
+M.low = ext('r3wc',{'screen.gate':'Gap gate 6 below, 20 above'});
+M.sent = ext('r3wc',{'screen.back':'Isolated clients return after 5 rounds'});
+M.single = ext('r3wc',{'screen.back':'One-signal isolations return after 5 rounds'});
+M.cand = ext('guard',{'screen.pat':'Window: 3 bad rounds in any 5','screen.gate':'Gap gate 6 below, 20 above'});
+M.sharedc = ext('cand',{'screen.sig':'Signals: shared weights only (no personal heads) and critical layers'});
+M.budget = ext('cand',{'screen.bud':'Budget: at most 5 isolated, lowest evidence first'});
+const SLOTS = ['train.model','train.ep','screen.ref','screen.sig','screen.score','screen.side','screen.cut','screen.gate','screen.pat','screen.iso','screen.back','screen.cap','screen.drill','screen.bud','parent.head','parent.groups','parent.agg','global.rule','global.mom','global.f','repair.rw','predict.ens','predict.mask','predict.exit','predict.agree'];
 
 /* ---------- the steps, in the order they were tested ---------- */
-const P = '%';
+const P = '%', D = '../report/figures/diagrams/';
 const S = [
-{id:'fedavg', main:1, kind:'base', name:'FedAvg', short:'FedAvg',
- view:def('fedavg', null, {add:{train:['One ResNet-9 for every client','3 local epochs'], global:['Weighted mean of all updates'], predict:['One shared model']}}),
- where:'Mac, D1, 3 seeds, 30 rounds (Phase 2)', vs:null,
- m:[['Accuracy, no attack',P,null,38.1,1],['Accuracy, sign flip',P,null,8.5,1],['Accuracy, random noise',P,null,1.2,1],['Backdoor success',P,null,88.0,-1]],
- what:'The standard baseline: every client trains one shared model and the server averages the updates.',
- why:'Everything else is measured against it.',
- res:['Sign flip and random noise wreck it: 8.5% and 1.2%.','The plain backdoor reaches 88%.','Sign flip is unstable across seeds (8.5 ± 12.9).'],
+{id:'fedavg', main:1, kind:'base', name:'FedAvg', short:'FedAvg', model:'fedavg', bench:'fedavg', replay:'fedavg', dia:'01_fedavg_round', built:'the standard baseline',
+ where:'Mac, D1, 3 seeds (Phase 2)', vs:null,
+ m:[['D1 accuracy, no attack',P,null,38.1,1],['D1 accuracy, sign flip',P,null,8.5,1],['D1 accuracy, random noise',P,null,1.2,1],['D1 backdoor success',P,null,88.0,-1]],
+ what:'Every client trains one shared model and the server averages the updates.', why:'Everything else is measured against it.',
+ res:['Sign flip and random noise wreck it: 8.5% and 1.2%.','The plain backdoor reaches 88%.'],
  verdict:'Baseline', vtext:'Reproduced within 2 standard errors of the authors\' code (Phase 1a).',
- lesson:'A plain average has no defense: one sign-flipping client in five is enough to break it.', src:'Report 6.2, 6.4; log 2026-11-06 and 2026-11-07.'},
-
-{id:'fedhep', main:1, kind:'base', name:'FedHEP', short:'FedHEP',
- view:def('fedhep','fedavg',{chg:{train:[['One ResNet-9 for every client','Shared trunk with three heads: root, parent, local'],['3 local epochs','5 local epochs; head loss weights from label skew']], global:[['Weighted mean of all updates','Mean of all updates']], predict:[['One shared model','Ensemble of the three heads']]}, add:{parent:['A parent head per group','Groups by update similarity (k-means)'], predict:['Classes the client never saw are masked']}}),
+ lesson:'A plain average has no defense: one sign-flipping client in five is enough to break it.', src:'Report 6.2, 6.4.'},
+{id:'fedhep', main:1, kind:'base', name:'FedHEP', short:'FedHEP', model:'fedhep', bench:'fedhep', replay:'fedhep', dia:'03_fedhep_round', built:'FedAvg',
  where:'Mac, D1, 3 seeds (Phase 2)', vs:'FedAvg',
- m:[['Accuracy, no attack',P,38.1,47.8,1],['Accuracy, sign flip',P,8.5,33.7,1],['Accuracy, random noise',P,1.2,5.4,1],['Backdoor success',P,88.0,79.1,-1]],
- what:'Our team\'s personalised model: a shared trunk with a root head for everyone, a parent head per group and a local head per client.',
- why:'Personal heads fit each client\'s own classes, so accuracy is higher and an attack on the shared part hurts less.',
- res:['+9.7 points with no attack.','Sign flip costs 14 points instead of 30, but random noise still collapses it (5.4%).','Backdoor 79%: no defense.','Found while porting: BatchNorm batch counters dominate the grouping signal, so parents always copy the Global model.'],
- verdict:'Kept as the base model', vtext:'Reproduced: every number within 2 standard errors of the authors\' code.',
+ m:[['D1 accuracy, no attack',P,38.1,47.8,1],['D1 accuracy, sign flip',P,8.5,33.7,1],['D1 accuracy, random noise',P,1.2,5.4,1],['D1 backdoor success',P,88.0,79.1,-1]],
+ what:'Our team\'s personalised model: a shared trunk with a root head for everyone, a parent head per group and a local head per client.', why:'Personal heads fit each client\'s own classes, so accuracy is higher and an attack on the shared part hurts less.',
+ res:['+9.7 points with no attack.','Sign flip costs 14 points instead of 30; random noise still collapses it (5.4%).','Found while porting: BatchNorm batch counters dominate the grouping signal, so parents always copy the Global model.'],
+ verdict:'Kept as the base model', vtext:'Reproduced within 2 standard errors of the authors\' code.',
  lesson:'Personalisation halves the damage of a crude attack, but it is not a defense.', src:'Report chapter 2, 6.2, 6.3.'},
-
-{id:'defended', main:1, kind:'base', name:'Defended FedHEP (published defense)', short:'Defended',
- view:def('defended','fedhep',{add:{screen:['Reference: mean direction','Signal: root-head rows','Trust = softmax(cosine / T)','Trust ledger: isolate below 0.25'], parent:['SCCF: trust-weighted mean'], global:['Norm bound + SCCF trust-weighted mean; BatchNorm by median']}, chg:{parent:[['Groups by update similarity (k-means)','Random groups, never changed']]}, del:{global:['Mean of all updates']}}),
+{id:'defended', main:1, kind:'base', name:'Defended FedHEP (the published defense)', short:'Defended', model:'defended', bench:'defended', replay:'defended', dia:'04_defended_round', built:'FedHEP',
  where:'Mac, D1, 3 seeds (Phase 2)', vs:'FedHEP',
- m:[['Accuracy, no attack',P,47.8,48.4,1],['Accuracy, sign flip',P,33.7,38.1,1],['Accuracy, random noise',P,5.4,45.8,1],['Backdoor success',P,79.1,78.7,-1],['Attackers isolated',' of 9',0,0,1,'sign flip, 3 seeds']],
- what:'The authors\' defense: every aggregation weighs clients by trust (cosine to the mean direction), and a trust ledger is meant to isolate clients whose score stays below 0.25.',
- why:'The published robust version of FedHEP: the starting point to improve.',
- res:['Survives random noise (45.8%), thanks to the norm bound and the BatchNorm median.','Never isolated anyone, in any of its 24 runs (Phases 1c and 2): attackers keep about half an equal share.','Backdoor attackers look more trustworthy than honest clients (AUROC 0.36): 78.7% success.','Late in training the trust weights fall back to equal weights.'],
+ m:[['D1 accuracy, no attack',P,47.8,48.4,1],['D1 accuracy, sign flip',P,33.7,38.1,1],['D1 accuracy, random noise',P,5.4,45.8,1],['D1 backdoor success',P,79.1,78.7,-1]],
+ what:'Every aggregation weighs clients by trust (cosine to the mean direction); a trust ledger is meant to isolate clients whose score stays below 0.25.', why:'The published robust version of FedHEP: the starting point to improve.',
+ res:['Survives random noise (45.8%) through the norm bound and the BatchNorm median.','Never isolated anyone in any of its 24 runs (Phases 1c and 2): attackers keep about half an equal share.','Backdoor attackers look more trustworthy than honest clients (AUROC 0.36).'],
  verdict:'The model to improve', vtext:'Reproduced within 2 standard errors of the paper\'s attack table.',
  lesson:'Down-weighting is not removal: a fixed temperature and a fixed cut fade as updates shrink.', src:'Report chapter 3, 6.4.'},
-
-{id:'plus', main:1, kind:'kept', name:'FedHEP+: a robust screen', short:'FedHEP+',
- view:def('plus','defended',{chg:{screen:[['Reference: mean direction','Reference: median update']], parent:[['Random groups, never changed','Regroup by weight similarity']]}, del:{screen:['Trust = softmax(cosine / T)','Trust ledger: isolate below 0.25']}, add:{screen:['Robust z (median, MAD)','Left out this round if z < −2.5','Evidence average: isolated for good if E < −1.5']}}),
+{id:'plus', main:1, kind:'kept', name:'FedHEP+: a robust screen', short:'FedHEP+', model:'plus', bench:'plus', replay:'plus', dia:'05_fedhep_plus_round', built:'Defended FedHEP',
  where:'Mac, D1, 3 seeds (Phase 3b)', vs:'Defended FedHEP',
- m:[['Accuracy, no attack',P,48.39,47.92,1],['Accuracy, sign flip',P,38.08,46.34,1],['Accuracy, label flip',P,43.23,46.34,1],['Backdoor success',P,78.7,20.8,-1],['Honest clients isolated, no attack',' per run',0,3.0,-1]],
- what:'The trust ledger is replaced by a screen: each client\'s cosine to the median update becomes a robust z-score; low z leaves it out for a round, and a low running average isolates it for good. Groups are re-formed by weight similarity.',
- why:'A z-score does not fade when all cosines shrink, and the median cannot be pulled by a few attackers.',
- res:['Sign flip +8.3, label flip +3.1, on every seed.','Backdoor 79% → 21%: the median reference exposes it.','Costs 0.5 points with no attack: some unusual honest clients are isolated.'],
+ m:[['D1 accuracy, no attack',P,48.39,47.92,1],['D1 accuracy, sign flip',P,38.08,46.34,1],['D1 accuracy, label flip',P,43.23,46.34,1],['D1 backdoor success',P,78.7,20.8,-1],['D1 honest isolated, no attack',' per run',0,3.0,-1]],
+ what:'The trust ledger is replaced by a screen: each client\'s cosine to the median update becomes a robust z-score; a low z leaves it out for a round, a low running average isolates it for good. Groups are re-formed by weight similarity.', why:'A z-score does not fade when all cosines shrink, and a few attackers cannot pull the median.',
+ res:['Sign flip +8.3, label flip +3.1, on every seed.','Backdoor 79% → 21%.','Costs 0.5 points with no attack: some unusual honest clients are isolated.'],
  verdict:'Kept: first confirmed improvement', vtext:'Better than Defended FedHEP on all three seeds under sign flip, label flip and the backdoor.',
  lesson:'A relative, robust cut turns the separation the old defense already had into actual removal.', src:'Report chapter 4, 6.5.'},
-
-{id:'readmit', st:'plus', kind:'rejected', name:'Readmission', short:'Readmit',
- view:apply(ST.plus,{add:{screen:['Isolated clients return when E > −0.75']}}).view,
+{id:'readmit', st:'plus', kind:'rejected', name:'Readmission', short:'Readmit', model:'readmit', bench:'plus_ra', replay:'plus_ra', dia:'05_fedhep_plus_round', built:'FedHEP+',
  where:'Mac, D1, 3 seeds (Phase 3b)', vs:'FedHEP+',
- m:[['Accuracy, no attack',P,47.92,47.91,1],['Accuracy, sign flip',P,46.34,44.67,1],['Accuracy, label flip',P,46.34,44.69,1],['Backdoor success',P,20.8,39.4,-1]],
- what:'Isolated clients keep being scored and come back once their evidence recovers.',
- why:'Honest clients isolated by mistake should be allowed back.',
- res:['26 attackers and 5 honest clients came back, all in rounds 22–30.','Backdoor 21% → 39%; sign flip −1.7.','Honest isolations did not fall (50 against 46).'],
+ m:[['D1 accuracy, sign flip',P,46.34,44.67,1],['D1 accuracy, label flip',P,46.34,44.69,1],['D1 backdoor success',P,20.8,39.4,-1]],
+ what:'Isolated clients keep being scored and come back once their evidence recovers.', why:'Honest clients isolated by mistake should be allowed back.',
+ res:['26 attackers and 5 honest clients came back, all in rounds 22–30.','Backdoor 21% → 39%; honest isolations did not fall.'],
  verdict:'Rejected', vtext:'It frees the clients it should keep out.',
  lesson:'Late in training updates are small, so attackers look normal again; honest outliers stay unusual.', src:'Report 7.1a.'},
-
-{id:'cap', st:'plus', kind:'rejected', name:'The cap', short:'Cap',
- view:apply(ST.plus,{add:{screen:['Isolated clients return when E > −0.75','At most a third left out per round']}}).view,
+{id:'cap', st:'plus', kind:'rejected', name:'The cap', short:'Cap', model:'cap', bench:'plus_ra_cap', replay:'plus_ra_cap', dia:'05_fedhep_plus_round', built:'FedHEP+ with readmission',
  where:'Mac, D1, 3 seeds (Phase 3b)', vs:'FedHEP+',
- m:[['Accuracy, no attack',P,47.92,47.93,1],['Accuracy, sign flip',P,46.34,44.81,1],['Accuracy, random noise',P,45.41,43.60,1],['Backdoor success',P,20.8,59.0,-1]],
- what:'Never leave out more than a third of the clients in one round, lowest evidence first.',
- why:'Bounds the damage of any false-isolation cascade.',
- res:['Once false isolations fill the places, attackers with milder evidence are put back.','Backdoor 21% → 59%.'],
+ m:[['D1 accuracy, sign flip',P,46.34,44.81,1],['D1 accuracy, random noise',P,45.41,43.60,1],['D1 backdoor success',P,20.8,59.0,-1]],
+ what:'Never leave out more than a third of the clients in one round, lowest evidence first.', why:'Bounds the damage of any false-isolation cascade.',
+ res:['Once false isolations fill the places, attackers with milder evidence are put back: backdoor 59%.'],
  verdict:'Rejected', vtext:'A fixed quota lets attackers back in.',
  lesson:'A limit on removals must not decide who stays by rank alone.', src:'Report 7.1b.'},
-
-{id:'fullpop', st:'plus', kind:'rejected', name:'Full-population yardstick', short:'Full pop.',
- view:apply(ST.plus,{chg:{screen:[['Robust z (median, MAD)','Robust z over every client, isolated ones included']]}}).view,
+{id:'fullpop', st:'plus', kind:'rejected', name:'Full-population yardstick', short:'Full pop.', model:'fullpop', bench:'plus_full', replay:'plus_full', dia:'05_fedhep_plus_round', built:'FedHEP+',
  where:'Mac, D1, 3 seeds (Phase 3c)', vs:'FedHEP+',
- m:[['Accuracy, no attack',P,47.92,48.00,1],['Accuracy, label flip',P,46.34,45.72,1],['Backdoor success',P,20.8,54.1,-1],['Honest clients isolated',' in 15 runs',46,87,-1]],
- what:'The median and spread behind z are taken over every client, so removing one never shrinks the yardstick.',
- why:'The false-isolation cascade was thought to come from a shrinking yardstick.',
- res:['Honest isolations rose (87 against 46 over 15 runs).','The last mild backdoor attacker stayed in: 54%.'],
+ m:[['D1 backdoor success',P,20.8,54.1,-1],['D1 honest isolated, 15 runs',' in total',46,87,-1]],
+ what:'The median and spread behind z are taken over every client, so removing one never shrinks the yardstick.', why:'The false-isolation cascade was thought to come from a shrinking yardstick.',
+ res:['More honest isolations (87 against 46).','The last mild backdoor attacker stayed in: 54%.'],
  verdict:'Rejected', vtext:'The premise was wrong: the spread grows, the consensus shrinks.',
  lesson:'The shrinking yardstick that hurts honest clients is also what catches the last mild attacker.', src:'Report 7.1c, 6.6a.'},
-
-{id:'drill1', st:'plus', kind:'rejected', name:'Drill-down v1: check groups first', short:'Drill v1',
- view:apply(ST.plus,{add:{screen:['Parent check: permutation test, z < −2','Flagged parent\'s members cut at z < −1']}}).view,
- where:'Mac, D1, 3 seeds, all 3 backdoor attackers in one parent (Phase 4)', vs:'Screen without regrouping',
- m:[['Accuracy, no attack',P,48.07,47.94,1],['Accuracy, backdoor',P,46.41,45.92,1],['Backdoor success',P,21.5,39.7,-1]],
- what:'Each parent\'s mean update is tested against random groups; members of a flagged parent face a stricter cut that round.',
- why:'Attackers pushing one direction should stand out more together than alone.',
- res:['The parent check works: precision 0.85.','But one-round exclusions made the attackers look normal and delayed their isolation (seed 42: 22% → 74%).'],
+{id:'drill1', st:'plus', kind:'rejected', name:'Drill-down v1: check groups first', short:'Drill v1', model:'drill1', bench:'drill1', replay:'drill1', dia:'06_drill_down', built:'FedHEP+ without regrouping',
+ where:'Mac, D1, 3 seeds, all 3 backdoor attackers in one parent (Phase 4)', vs:'FedHEP+ without regrouping',
+ m:[['D1 accuracy, no attack',P,48.07,47.94,1],['D1 backdoor success, attackers in one parent',P,21.5,39.7,-1]],
+ what:'Each parent\'s mean update is tested against random groups; members of a flagged parent face a stricter cut that round.', why:'Attackers pushing one direction should stand out more together than alone.',
+ res:['The group check works: precision 0.85.','One-round exclusions made the attackers look normal and delayed their isolation (seed 42: 22% → 74%).'],
  verdict:'Rejected', vtext:'The case it was built for got worse.',
  lesson:'Excluding a client for one round hides the contrast that later isolates it.', src:'Report 7.2.'},
-
-{id:'drill2', st:'plus', kind:'rejected', name:'Drill-down v2: evidence from the group', short:'Drill v2',
- view:apply(ST.plus,{add:{screen:['Parent check: permutation test, z < −2','Members sharing the parent\'s direction gain evidence']}}).view,
- where:'Mac, D1, 3 seeds (Phase 4b)', vs:'Screen without regrouping',
- m:[['Accuracy, no attack',P,48.07,46.95,1],['Backdoor success, concentrated',P,21.5,1.9,-1],['Honest clients isolated, no attack',' in 3 runs',10,19,-1]],
- what:'A flagged parent excludes nobody; members that line up with each other\'s residuals gain evidence instead.',
- why:'v1 failed because exclusion hides attackers; evidence that builds over rounds does not.',
- res:['Backdoor 21.5% → 1.9%: attackers isolated in rounds 2–3.','But honest members of a parent line up too: whole honest groups isolated, −1.1 to −1.7 points.'],
+{id:'drill2', st:'plus', kind:'rejected', name:'Drill-down v2: evidence from the group', short:'Drill v2', model:'drill2', bench:'drill2', replay:'drill2', dia:'06_drill_down', built:'FedHEP+ without regrouping',
+ where:'Mac, D1, 3 seeds (Phase 4b)', vs:'FedHEP+ without regrouping',
+ m:[['D1 accuracy, no attack',P,48.07,46.95,1],['D1 backdoor success, attackers in one parent',P,21.5,1.9,-1],['D1 honest isolated, no attack, 3 runs',' in total',10,19,-1]],
+ what:'A flagged parent excludes nobody; members that line up with each other gain evidence instead.', why:'v1 failed because exclusion hides attackers; evidence that builds over rounds does not.',
+ res:['Backdoor 21.5% → 1.9%.','But honest members of a parent line up too: whole honest groups isolated, −1.1 to −1.7 points.'],
  verdict:'Rejected', vtext:'Missed the accuracy criterion set before the runs.',
  lesson:'Members of a FedHEP parent are genuinely alike: they share the parent head.', src:'Report 7.2.'},
-
-{id:'flame', st:'plus', kind:'rejected', name:'FLAME and Bulyan at the Global step', short:'FLAME, Bulyan',
- view:apply(ST.defended,{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','FLAME: majority cluster, clip, noise (or Bulyan)']]}}).view,
- where:'Mac, D1, 3 seeds (Phase 5); built on Defended FedHEP', vs:'FedHEP+',
- m:[['Accuracy, no attack',P,47.92,42.81,1],['Accuracy, sign flip',P,46.34,42.72,1],['Backdoor success',P,20.8,0.5,-1],['Bulyan: accuracy, no attack',P,47.92,44.52,1,'Bulyan backdoor 0.5%; honest clients left out per round: FedHEP+ 1.1–1.9, FLAME 2.6–5.1, Bulyan 3.0–6.0']],
- what:'Defended FedHEP\'s Global step replaced by an established robust rule (FLAME shown; Bulyan: 44.5% with no attack, 0.5% backdoor).',
- why:'Before inventing a defense, check whether a published one already fixes FedHEP+\'s weak spots.',
- res:['Both stop the backdoor on every seed (0.5%).','But they leave out 3–6 honest clients every round: 3.9 to 5.6 points lost with no attack.','At α 0.05 FLAME loses 13 points.'],
- verdict:'Rejected', vtext:'No established rule beats FedHEP+ overall.',
+{id:'flame', st:'plus', kind:'rejected', name:'FLAME and Bulyan: published rules at the Global step', short:'FLAME, Bulyan', model:'flame', bench:'flame', replay:'flame', dia:'07_phase5_rules', built:'Defended FedHEP, not FedHEP+: only its Global step is replaced',
+ where:'Mac, D1, 3 seeds (Phase 5)', vs:'FedHEP+',
+ m:[['D1 FLAME accuracy, no attack',P,47.92,42.81,1],['D1 Bulyan accuracy, no attack',P,47.92,44.52,1],['D1 FLAME backdoor success',P,20.8,0.5,-1,'Bulyan 0.5% too']],
+ what:'A different model family: Defended FedHEP with its Global step replaced by FLAME (clustering, clipping, noise) or Bulyan (repeated Krum, then a trimmed coordinate mean).', why:'Before inventing a defense, check whether a published one already fixes FedHEP+\'s weak spots.',
+ res:['Both stop the backdoor on every seed (0.5%).','They leave out 3–6 honest clients every round: 3.9 to 5.6 points lost with no attack.','At α 0.05 FLAME loses 13 points.'],
+ verdict:'Rejected', vtext:'No published rule beats FedHEP+ overall.',
  lesson:'Their strength is FedHEP+\'s weakness and the reverse: an influence bound under a screen.', src:'Report 7.3.'},
-
-{id:'median', st:'plus', kind:'rejected', name:'Median, trimmed mean, FLTrust', short:'Median etc.',
- view:apply(ST.defended,{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','Coordinate median (or trimmed mean, FLTrust)']]}}).view,
- where:'Mac, D1, 3 seeds (Phase 5); built on Defended FedHEP', vs:'FedHEP+',
- m:[['Accuracy, no attack',P,47.92,47.57,1],['Accuracy, sign flip',P,46.34,39.97,1],['Backdoor success',P,20.8,76.5,-1]],
- what:'Coordinate-wise median shown; trimmed mean and FLTrust behave alike (backdoor 77% and 64%).',
- why:'The classic Byzantine-robust rules.',
- res:['They never exclude anyone: sign flippers and backdoors stay in.','FLTrust\'s 100 server images for 100 classes make a thin reference.'],
+{id:'median', st:'plus', kind:'rejected', name:'Median, trimmed mean, FLTrust', short:'Median etc.', model:'median', bench:'median', replay:'median', dia:'07_phase5_rules', built:'Defended FedHEP, not FedHEP+: only its Global step is replaced',
+ where:'Mac, D1, 3 seeds (Phase 5)', vs:'FedHEP+',
+ m:[['D1 accuracy, sign flip',P,46.34,39.97,1],['D1 backdoor success',P,20.8,76.5,-1,'trimmed mean 77%, FLTrust 64%']],
+ what:'Classic Byzantine-robust averages in place of the Global step (median shown).', why:'The textbook rules.',
+ res:['They never exclude anyone: sign flippers and backdoors stay in.'],
  verdict:'Rejected', vtext:'No better than Defended FedHEP against sign flip or the backdoor.',
  lesson:'A robust average without removal limits damage but does not stop it.', src:'Report 7.3.'},
-
-{id:'fail1', main:1, kind:'finding', name:'Where FedHEP+ fails', short:'3 failures',
- view:apply(ST.plus).view,
- where:'Mac and GPU server, follow-up diagnostics', vs:null,
- m:[['Honest clients isolated at D2, no attack',' in 3 runs',null,27,-1,'Mac'],['ALIE and Min-Max attackers caught',' of 9',null,0,1,'GPU, D1'],['Backdoor left after 100 rounds',P,null,13.9,-1,'GPU; attackers isolated, backdoor stays'],['Backdoor, 5 attackers',P,null,56.3,-1,'Mac']],
- what:'No change: three diagnostic studies of FedHEP+ under harder settings.',
- why:'Before building further, find out exactly where the best model breaks.',
+{id:'fail1', main:1, kind:'finding', name:'Where FedHEP+ fails', short:'3 failures', model:'plus', bench:'plus', replay:'plus', dia:'05_fedhep_plus_round', built:'no change: diagnostics of FedHEP+',
+ where:'Mac and GPU server', vs:null,
+ m:[['D2 honest isolated, no attack, 3 runs (Mac)',' in total',null,27,-1],['D1 ALIE and Min-Max attackers caught (GPU)',' of 9',null,0,1],['Backdoor left after 100 rounds (GPU)',P,null,13.9,-1,'attackers isolated, backdoor stays'],['D1 backdoor, 5 attackers (Mac)',P,null,56.3,-1]],
+ what:'No change: three studies of FedHEP+ in harder settings.', why:'Before building further, find out exactly where the best model breaks.',
  res:['Honest but unusual clients are isolated under strong skew.','Adaptive attackers (ALIE, Min-Max) sit close to the median: a one-sided screen never sees them.','A backdoor that got in stays after its attackers are removed.'],
  verdict:'Three failures to fix', vtext:'These set FedHEP-Guard\'s design goals.',
- lesson:'"Far from typical" catches crude attackers, but honest outliers are far from typical too, and clever attackers stay close to it.', src:'Report 6.6, 6.7.'},
-
-{id:'l0', main:1, kind:'kept', name:'L0: bound every client\'s influence', short:'L0',
- view:def('l0','defended',{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','L0: ARC clip → nearest-neighbour mix → trimmed mean']]}}),
+ lesson:'Honest outliers are far from typical too, and clever attackers stay close to it.', src:'Report 6.6, 6.7.'},
+{id:'l0', main:1, kind:'kept', name:'L0: bound every client\'s influence', short:'L0', model:'l0', bench:'l0', replay:'l0', dia:'08_fedhep_guard_round', built:'Defended FedHEP, not FedHEP+: the ladder restarts from the published model and adds one layer at a time',
  where:'Mac, D1, 3 seeds (Phase 6 ladder)', vs:'Defended FedHEP',
- m:[['Accuracy, no attack',P,48.39,47.56,1],['Accuracy, sign flip',P,38.08,41.65,1],['Accuracy, Min-Max',P,45.19,45.47,1],['Backdoor success',P,78.7,62.5,-1]],
- what:'Defended FedHEP\'s Global step replaced by a three-stage influence bound: clip each update, mix it with its nearest neighbours, then take a trimmed mean.',
- why:'A screen acts only after evidence builds and misses some attackers; whatever gets through must still have bounded influence.',
- res:['Sign flip +3.6 without removing anyone.','Backdoor 79% → 63% at D1, and the lowest at D2 (37.7%).'],
+ m:[['D1 accuracy, no attack',P,48.39,47.56,1],['D1 accuracy, sign flip',P,38.08,41.65,1],['D1 backdoor success',P,78.7,62.5,-1]],
+ what:'Defended FedHEP\'s Global step is replaced by a three-stage influence bound: clip each update, mix it with its nearest neighbours, take a trimmed mean. FedHEP+\'s screen is not in L0: it comes back in R2.', why:'A screen acts only after evidence builds; whatever gets through must still have bounded influence.',
+ res:['Sign flip +3.6 without removing anyone.','Backdoor 79% → 63%.'],
  verdict:'Kept as the bottom layer', vtext:'The base rung of the ladder that became FedHEP-Guard.',
  lesson:'Bounding helps but never removes: a screen must sit on top.', src:'Report 5.2, 6.9.'},
-
-{id:'momentum', st:'l0', kind:'rejected', name:'Worker momentum', short:'Momentum',
- view:apply(ST.l0,{add:{global:['Each client\'s updates averaged over rounds']}}).view,
+{id:'momentum', st:'l0', kind:'rejected', name:'Worker momentum', short:'Momentum', model:'l0m', bench:'l0m', replay:'l0m', dia:'11_dropped_momentum', built:'L0',
  where:'Mac, D1, 3 seeds (Phase 6)', vs:'L0',
- m:[['Accuracy change, best D1 condition',' points',0,-0.9,1],['Accuracy change, worst D1 condition',' points',0,-1.7,1]],
- what:'Average each client\'s updates over rounds before the bound.',
- why:'In the robust-learning literature this shrinks the noise attackers hide in.',
- res:['0.9–1.7 points worse than L0 alone in every D1 condition.'],
+ m:[['D1 accuracy change, best condition',' points',0,-0.9,1],['D1 accuracy change, worst condition',' points',0,-1.7,1]],
+ what:'Average each client\'s updates over rounds before the bound.', why:'In the robust-learning literature this shrinks the noise attackers hide in.',
+ res:['Worse than L0 alone in every D1 condition.'],
  verdict:'Rejected', vtext:'Worse everywhere.',
- lesson:'With 5 local epochs on non-IID data, momentum mostly carries stale directions.', src:'Report 7.4a.'},
-
-{id:'r2', main:1, kind:'kept', name:'R2: a two-sided screen with patience', short:'R2',
- view:def('r2','plus',{chg:{global:[['Norm bound + SCCF trust-weighted mean; BatchNorm by median','L0: ARC clip → nearest-neighbour mix → trimmed mean']]}, add:{screen:['Two-sided: also flag clients too close to the median','Patience: 3 bad rounds in a row']}}),
+ lesson:'With 5 local epochs on non-IID data, momentum carries stale directions.', src:'Report 7.4a.'},
+{id:'r2', main:1, kind:'kept', name:'R2: FedHEP+\'s screen on L0, two-sided, with patience', short:'R2', model:'r2', bench:'r2', replay:'r2', dia:'08_fedhep_guard_round', built:'L0 plus FedHEP+\'s screen',
  where:'Mac, D1, 3 seeds (Phase 6 ladder)', vs:'L0',
- m:[['Accuracy, no attack',P,47.56,46.99,1],['Accuracy, sign flip',P,41.65,46.00,1],['Backdoor success',P,62.5,22.6,-1],['Honest clients isolated, no attack',' per run',0,4.3,-1]],
- what:'FedHEP+\'s screen on top of L0, made two-sided (clients suspiciously close to the median are flagged too) and patient (3 bad rounds in a row before acting).',
- why:'ALIE and Min-Max hide by sitting closer to the median than honest clients; one ordinary bad round should not isolate anyone.',
- res:['Every ALIE and Min-Max attacker caught, where the one-sided screen caught none.','But at D2 it isolated 38 honest clients in 3 runs with no attack (FedHEP+: 27).'],
- verdict:'Kept, with a problem', vtext:'Catches adaptive attackers, but blames honest clients every round under skew.',
+ m:[['D1 accuracy, no attack',P,47.56,46.99,1],['D1 accuracy, sign flip',P,41.65,46.00,1],['D1 backdoor success',P,62.5,22.6,-1],['D1 honest isolated, no attack',' per run',0,4.3,-1],['D2 honest isolated, no attack, 3 runs',' in total',0,38,-1]],
+ what:'FedHEP+\'s screen returns on top of L0, made two-sided (clients suspiciously close to the median are flagged too) and patient (3 bad rounds in a row before acting).', why:'ALIE and Min-Max hide by sitting closer to the median than honest clients.',
+ res:['Every ALIE and Min-Max attacker caught; the one-sided screen caught none.','At D2 it isolated 38 honest clients in 3 runs with no attack.'],
+ verdict:'Kept, with a problem', vtext:'Catches adaptive attackers, but blames honest clients under skew.',
  lesson:'A two-sided cut always finds someone on each side; it needs a reason to act.', src:'Report 5.3, 6.9.'},
-
-{id:'r3', main:1, kind:'kept', name:'R3: the gap gate', short:'R3',
- view:def('r3','r2',{add:{screen:['Gap gate 8: act only when the scores split']}}),
- where:'Mac, D2 held out, 3 seeds (Phase 6 ladder)', vs:'R2',
- m:[['Accuracy, no attack',P,52.13,54.72,1],['Accuracy, sign flip',P,51.86,54.26,1],['Honest clients isolated, no attack',' in 3 runs',38,3,-1],['Backdoor success, D1',P,22.6,51.4,-1,'D1, root-head signal']],
- what:'Blame no one in a round whose sorted scores have no gap at least 8 times the median gap.',
- why:'In honest rounds the scores form one group; attackers make a second.',
- res:['Honest isolations at D2: 38 → 3; +2.6 points.','Best model under sign flip at D2.','But with the root-head signal the backdoor got back in at D1 (51%).'],
+{id:'r3', main:1, kind:'kept', name:'R3: the gap gate', short:'R3', model:'r3', bench:'r3', replay:'r3', dia:'08_fedhep_guard_round', built:'R2',
+ where:'Mac, D1 and D2 (held out), 3 seeds (Phase 6 ladder)', vs:'R2',
+ m:[['D1 accuracy, sign flip',P,46.00,46.14,1],['D1 backdoor success',P,22.6,51.4,-1],['D2 accuracy, sign flip',P,51.86,54.26,1],['D2 honest isolated, no attack, 3 runs',' in total',38,3,-1]],
+ what:'Blame no one in a round whose sorted scores have no gap at least 8 times the median gap.', why:'In honest rounds the scores form one group; attackers make a second.',
+ res:['Honest isolations at D2: 38 → 3, and +2.4 points under sign flip there.','At D1 the gate changes little for sign flip (+0.1).','With the root-head signal the backdoor got back in at D1 (51%).'],
  verdict:'Kept; the signal must change', vtext:'Fixes FedHEP+\'s held-out failure, reopens the backdoor.',
  lesson:'The gate is right; the root head (1.5% of the weights) is the wrong thing to score.', src:'Report 5.3, 6.9.'},
-
-{id:'signals', st:'r3', kind:'rejected', name:'Other signals: probe logits, head gap, sign alignment', short:'Signals',
- view:apply(ST.r3,{chg:{screen:[['Signal: root-head rows','Signal: probe logits, head gap or sign alignment']]}}).view,
- where:'GPU and Mac, D1, 3 seeds (Phase 6)', vs:'R3, root head',
- m:[],
- what:'Score what the model predicts on probe images, the gap between heads, or the sign pattern of the update (AlignIns).',
- why:'A backdoor might show in outputs or signs where a cosine misses it.',
+{id:'signals', st:'r3', kind:'rejected', name:'Other signals: probe logits, head gap, sign alignment', short:'Signals', model:'r3s', bench:'r3s', replay:'r3s', dia:'13_dropped_sign_align', built:'R3',
+ where:'GPU and Mac, D1, 3 seeds (Phase 6)', vs:'R3', m:[],
+ what:'Score what the model predicts on probe images, the gap between heads, or the sign pattern of the update (AlignIns; the 3D replay and benchmark show sign alignment).', why:'A backdoor might show in outputs or signs where a cosine misses it.',
  res:['Probe logits and head gap miss the sign flippers.','Sign alignment catches every sign flipper but misses the backdoor (71–83%).','Critical layers alone catch the backdoor on 1 of 3 seeds: kept as half of the union.'],
  verdict:'Rejected', vtext:'None covers both crude attacks and the backdoor.',
  lesson:'Look at more of the weights, not at outputs.', src:'Report 7.4b–d.'},
-
-{id:'whole', main:1, kind:'kept', name:'The whole-update signal', short:'Whole update',
- view:def('whole','r3',{chg:{screen:[['Signal: root-head rows','Signal: the whole update']]}}),
+{id:'whole', main:1, kind:'kept', name:'The whole-update signal', short:'Whole update', model:'r3w', bench:'r3w', replay:'r3w', dia:'08_fedhep_guard_round', built:'R3',
  where:'Mac, D1, 3 seeds; backdoor planted in rounds 1–10', vs:'R3, root head',
- m:[['Backdoor success, seed 123',P,19,0.5,-1],['Backdoor success, seed 7',P,47,0.9,-1],['Attackers caught',' of 9',1,9,1,'rounds 3–6']],
- what:'Score the cosine of the whole weight update instead of the root head\'s rows.',
- why:'A backdoor lives mostly in the trunk, which the root head does not see.',
- res:['Every backdoor attacker caught in rounds 3–6; success under 1%.','But the stealth backdoor got through on seed 42 (61%).'],
- verdict:'Kept as half of the signal', vtext:'Catches the plain backdoor; one view is not enough for the stealth one.',
+ m:[['D1 backdoor success, seed 123',P,19,0.5,-1],['D1 backdoor success, seed 7',P,47,0.9,-1],['D1 backdoor attackers caught',' of 9',1,9,1,'rounds 3–6']],
+ what:'Score the cosine of the whole weight update instead of the root head\'s rows.', why:'A backdoor lives mostly in the trunk, which the root head does not see.',
+ res:['Every backdoor attacker caught in rounds 3–6.','The stealth backdoor got through on seed 42 (61%).'],
+ verdict:'Kept as half of the signal', vtext:'One view is not enough for the stealth backdoor.',
  lesson:'Each single view misses the backdoor on some seed.', src:'Report 5.4, 6.10, 6.11.'},
-
-{id:'union', main:1, kind:'kept', name:'The union screen: two signals', short:'Union',
- view:def('union','whole',{chg:{screen:[['Signal: the whole update','Signals: whole update and critical layers; either can flag']]}}),
+{id:'union', main:1, kind:'kept', name:'The union screen: two signals', short:'Union', model:'r3wc', bench:'r3wc', replay:'r3wc', dia:'08_fedhep_guard_round', built:'R3 with the whole-update signal',
  where:'Mac, D1, 3 seeds, stealth backdoor', vs:'R3, whole update',
- m:[['Stealth backdoor, seed 42',P,61,0.5,-1],['Stealth backdoor, seed 123',P,0.2,0.2,-1],['Stealth backdoor, seed 7',P,0.9,0.4,-1],['Honest clients isolated',' in 3 runs',9,14,-1,'stealth runs; against the whole-update screen']],
- what:'Add a second score on the 5 layers where clients disagree most; a client is flagged if either score flags it.',
- why:'Each signal alone missed the backdoor on a different seed.',
- res:['The stealth backdoor stopped on every seed.','Price: more honest isolations, and 1.2 points below undefended FedHEP.'],
+ m:[['D1 stealth backdoor, seed 42',P,61,0.5,-1],['D1 stealth backdoor, seed 7',P,0.9,0.4,-1],['D1 honest isolated, stealth runs',' in 3 runs',9,14,-1]],
+ what:'A second score on the 5 layers where clients disagree most; a client is flagged if either score flags it.', why:'Each signal alone missed the backdoor on a different seed.',
+ res:['The stealth backdoor stopped on every seed.','More honest isolations, and 1.2 points below undefended FedHEP.'],
  verdict:'Kept', vtext:'The screen of FedHEP-Guard.',
  lesson:'Two views of the update beat one, at a cost in honest clients.', src:'Report 5.4, 6.11.'},
-
-{id:'rewind', main:1, kind:'kept', name:'Rewind on isolation: FedHEP-Guard', short:'Rewind',
- view:def('guard','union',{add:{repair:['Rewind trunk and root head to before the first suspicious round']}}),
+{id:'rewind', main:1, kind:'kept', name:'Rewind on isolation: FedHEP-Guard', short:'Guard', model:'guard', bench:'guard', replay:'guard', dia:'08_fedhep_guard_round', built:'the union screen',
  where:'Acer, D1, 3 seeds, 100 rounds, backdoor until round 50', vs:'R3, whole update, no rewind',
- m:[['Backdoor at round 100',P,6.2,0.6,-1,'1 / 17 / 1% → 0 / 1 / 0% (seeds 123 / 42 / 7)'],['Accuracy',P,42.19,41.81,1],['Honest clients isolated',' in 3 runs',18,12,-1]],
- what:'When a client is isolated, reset the trunk and root head to the round before it was first suspicious (up to 10 rounds back).',
- why:'Removing an attacker does not remove its backdoor: success kept rising after isolation.',
- res:['Backdoor over 100 rounds: 6.2% → 0.6% on average.','Costs 0.4 points here; later found to cost more when honest isolations trigger it.'],
+ m:[['Backdoor at round 100, mean of 3 seeds',P,6.2,0.6,-1,'1 / 17 / 1% → 0 / 1 / 0% (seeds 123 / 42 / 7)'],['Accuracy',P,42.19,41.81,1],['Honest isolated, 3 runs',' in total',18,12,-1]],
+ what:'When a client is isolated, reset the trunk and root head to the round before it was first suspicious (up to 10 rounds back).', why:'Removing an attacker does not remove its backdoor: success kept rising after isolation.',
+ res:['Backdoor over 100 rounds: 6.2% → 0.6%.','In the benchmark it also fires after honest isolations, costing 0.8–1.8 points at D2 and 4.2 at 30 clients.'],
  verdict:'Kept: this completes FedHEP-Guard', vtext:'L0 + two-sided union screen + gap gate + patience + rewind.',
- lesson:'Detection and repair are separate jobs; both are needed.', src:'Report 5.6, 6.10.'},
-
-{id:'addons', st:'rewind', kind:'rejected', name:'Three add-ons that did not pay', short:'Add-ons',
- view:apply(ST.guard,{chg:{repair:[['Rewind trunk and root head to before the first suspicious round','Rewind every shared weight']]}, add:{global:['f held fixed after isolations'], predict:['Personal heads overrule when they agree']}}).view,
+ lesson:'Detection and repair are separate jobs; both are needed.', src:'Report 5.6, 6.10, 6.1.'},
+{id:'addons', st:'rewind', kind:'rejected', name:'Three add-ons that did not pay', short:'Add-ons', model:'addons', bench:'r3w_all', replay:'r3w_all', dia:'17_dropped_rewind_all', built:'FedHEP-Guard',
  where:'Mac and GPU, D1, 3 seeds (Phase 6)', vs:'FedHEP-Guard',
- m:[['Rewind every weight: accuracy change',' points',0,-0.6,1,'no backdoor gain'],['Hold f fixed: accuracy under ALIE',' points',0,-1.1,1,'−1.2 on the GPU']],
- what:'Rewind the personal heads too; keep assuming f attackers after the screen removed some; let personal heads overrule the ensemble.',
- why:'Each targeted a remaining gap: backdoor in the heads, ALIE accuracy, undetected backdoors.',
- res:['Rewinding everything costs 0.6 points for no gain.','Fixed f made ALIE worse.','Head agreement removes little: the parent head carries the backdoor too.'],
+ m:[['D1 rewind every weight: accuracy change',' points',0,-0.6,1,'no backdoor gain'],['D1 hold f fixed: accuracy change under ALIE',' points',0,-1.1,1,'−1.2 on the GPU']],
+ what:'Rewind the personal heads too; keep assuming f attackers after isolations; let personal heads overrule the ensemble. The replay and benchmark show "rewind every weight" on the whole-update screen.', why:'Each targeted a remaining gap.',
+ res:['Rewinding everything costs 0.6 points for no gain.','Fixed f made ALIE worse.','Head agreement removes only 1–13 points of backdoor: the parent head carries it too.'],
  verdict:'Rejected', vtext:'Back to FedHEP-Guard as it was.',
  lesson:'The parent head is part of the backdoor\'s path, not a clean witness.', src:'Report 7.4e–g.'},
-
-{id:'exit', st:'rewind', kind:'mixed', name:'Depth-exit guard (optional)', short:'Exit guard',
- view:apply(ST.guard,{add:{predict:['Depth-exit guard: early layers vote when they disagree']}}).view,
+{id:'exit', st:'rewind', kind:'mixed', name:'Depth-exit guard (optional)', short:'Exit guard', model:'exit', bench:'guard', replay:'guard', dia:'08_fedhep_guard_round', built:'FedHEP-Guard',
  where:'Mac, D1, undetected backdoor', vs:'No exit guard',
  m:[['Undetected backdoor success',P,79,42,-1]],
- what:'At prediction, linear classifiers on early layers vote when they disagree with the final answer.',
- why:'Every training-time screen misses some backdoors; a trigger fools the last layers more than the early ones.',
- res:['Halves an undetected backdoor (79% → 42%).','Also halves the backdoor that grows after an attack stops (Acer c20: 54–75% → 34–39%).'],
+ what:'At prediction, linear classifiers on early layers vote when they disagree with the final answer.', why:'Every training-time screen misses some backdoors; a trigger fools the last layers more than the early ones.',
+ res:['Halves an undetected backdoor (79% → 42%).','Halves the backdoor that grows after an attack stops (Acer c20: 54–75% → 34–39%).'],
  verdict:'Kept as an option', vtext:'Prediction-time only, off by default.',
  lesson:'A last line of defense, not a fix.', src:'Report 5.7.'},
-
-{id:'bench', main:1, kind:'kept', name:'FedHEP-Guard in the benchmark', short:'Guard',
- view:apply(ST.guard).view,
- where:'GPU server, D1, 30 rounds (2–3 seeds per cell)', vs:'FedHEP+',
- m:[['Accuracy, no attack',P,48.5,47.1,1],['Accuracy, sign flip',P,46.3,44.6,1],['ALIE attackers caught',P,0,100,1],['Backdoor success',P,21.7,0,-1,'FedHEP+ 18 / 5 / 42%, Guard 0 / 0% (2 seeds)'],['Honest clients isolated, no attack',' per run',2.7,4.3,-1]],
- what:'No change: the full model, run against every attack in the same benchmark as every other model.',
- why:'One machine, the same conditions for all 54 models.',
- res:['Catches every sign-flip, ALIE and Min-Max attacker; FedHEP+ none of the adaptive ones.','Plain backdoor 0%, but the stealth backdoor got through on seed 7 (81%).','About 1.4 points below FedHEP+ with no attack.'],
- verdict:'Kept: our current model', vtext:'Fixes adaptive attackers and early backdoors; not honest isolations.',
- lesson:'Better against attackers, worse for unusual honest clients.', src:'Report 6.1, 6.8.'},
-
-{id:'scale', main:1, kind:'finding', name:'Honest isolations grow with the number of clients', short:'At scale',
- view:apply(ST.union).view,
- where:'GPU grid, no attack: the union screen (FedHEP-Guard without the rewind) against FedHEP+', vs:'FedHEP+',
- m:[['15 clients, α 0.5',' per run',2.7,4.3,-1],['30 clients, α 0.5',' per run',4.3,14.7,-1],['50 clients, α 0.1',' per run',1.0,22.0,-1]],
- what:'No change: the union screen at 15, 30 and 50 clients.',
- why:'Does the model hold up in larger federations?',
+{id:'scale', main:1, kind:'finding', name:'Honest isolations grow with the number of clients', short:'At scale', model:'r3wc', bench:'r3wc', replay:'r3wc', dia:'08_fedhep_guard_round', built:'no change: the union screen at 15, 30 and 50 clients',
+ where:'GPU grid, no attack', vs:'FedHEP+',
+ m:[['15 clients, α 0.5: honest isolated',' per run',2.7,4.3,-1],['30 clients, α 0.5',' per run',4.3,14.7,-1],['50 clients, α 0.1',' per run',1.0,22.0,-1]],
+ what:'No change: the union screen in larger federations.', why:'Does the model hold up at scale?',
  res:['Cause 1: the gap gate opens by chance more often with more clients (81% of rounds at 50 clients).','Cause 2: members of the smaller parent groups drift away together, because the whole-update signal includes the parent head.'],
  verdict:'The open problem', vtext:'Every following step targets it.',
  lesson:'A gate tuned at 15 clients is too loose at 50; the signal carries the group structure.', src:'Report 8.2.'},
-
-{id:'peer', st:'scale', kind:'rejected', name:'Peer reference', short:'Peers',
- view:apply(ST.union,{chg:{screen:[['Reference: median update','Reference: median of the third with the most similar classes']]}}).view,
- where:'Acer, 15 clients, 3 seeds, union screen without the rewind (Phase 7)', vs:'Median reference',
- m:[['Honest isolated, α 0.5, no attack',' per run',4.0,7.0,-1],['Backdoor, α 0.5, seed 7',P,0.5,44,-1],['Accuracy, α 0.5, no attack',P,47.58,46.37,1]],
- what:'Judge each client against the clients with similar classes (BoBa, 2024) instead of everyone.',
- why:'An honest client with unusual classes should look normal among its peers.',
- res:['Doubled honest isolations at α 0.5.','Worse attacker separation at α 0.1; one α 0.5 seed let 44% of the backdoor in.'],
+{id:'peer', st:'scale', kind:'rejected', name:'Peer reference', short:'Peers', model:'peer', bench:'peer', replay:'peer', dia:'08_fedhep_guard_round', built:'the union screen',
+ where:'Acer, 15 clients, 3 seeds (Phase 7)', vs:'Union screen',
+ m:[['α 0.5 honest isolated, no attack',' per run',4.0,7.0,-1],['α 0.5 backdoor, seed 7',P,0.5,44,-1]],
+ what:'Judge each client against the third of clients with the most similar classes (BoBa, 2024).', why:'An honest client with unusual classes should look normal among its peers.',
+ res:['Doubled honest isolations at α 0.5.','One α 0.5 seed let 44% of the backdoor in.'],
  verdict:'Rejected', vtext:'Five peers make a noisier yardstick than fifteen clients.',
  lesson:'Most honest isolations are not clients with unusual data.', src:'Report 7.5.'},
-
-{id:'shared', st:'scale', kind:'rejected', name:'Shared signal (no personal heads)', short:'Shared',
- view:apply(ST.union,{chg:{screen:[['Signals: whole update and critical layers; either can flag','Signals: shared weights only and critical layers']]}}).view,
- where:'Acer, 15 clients, α 0.5, 3 seeds, union screen without the rewind (Phase 8)', vs:'Union screen',
- m:[['Honest isolated, mean of 5 conditions',' per run',3.4,0.9,-1],['Backdoor, seed 7',P,0.5,78,-1],['Backdoor, seed 7, 100 rounds',P,0.3,80,-1]],
- what:'Leave the parent and local heads out of the whole-update signal.',
- why:'Whole parent groups were isolated together because their shared parent head moves them together.',
- res:['Honest isolations fell by three quarters.','But the heads carry part of the backdoor\'s signature: seed 7 let it through.','Rerun with paired deterministic runs (c21): same failure, 76.5%.'],
+{id:'shared', st:'scale', kind:'rejected', name:'Shared signal (no personal heads)', short:'Shared', model:'shared', bench:'shared', replay:'shared', dia:'18_shared_signal', built:'the union screen',
+ where:'Acer, 15 clients, α 0.5, 3 seeds (Phase 8)', vs:'Union screen',
+ m:[['Honest isolated, mean of 5 conditions',' per run',3.4,0.9,-1],['Backdoor, seed 7',P,0.5,78,-1]],
+ what:'Leave the parent and local heads out of the whole-update signal.', why:'Whole parent groups were isolated together because their shared parent head moves them together.',
+ res:['Honest isolations fell by three quarters.','The heads carry part of the backdoor\'s signature: seed 7 let it through.','Paired deterministic rerun (c21): the same failure.'],
  verdict:'Rejected', vtext:'Removing the heads removes the cascade and the attackers\' signature together.',
  lesson:'A fix has to tell a drifting group from attackers, not hide both.', src:'Report 7.6.'},
-
-{id:'highgate', st:'scale', kind:'rejected', name:'High-side gate 20', short:'High gate',
- view:apply(ST.union,{chg:{screen:[['Gap gate 8: act only when the scores split','Gap gate 8 (low side), 20 (high side)']]}}).view,
- where:'Acer, 3 seeds, union screen without the rewind (c14)', vs:'Union screen',
- m:[['Honest isolated, 50 clients, no attack',' per run',22.3,12.3,-1],['Honest isolated, 15 clients, no attack',' per run',3.8,2.3,-1],['Stealth backdoor, seed 123',P,0.7,71,-1]],
- what:'Clients far above the others count only in rounds with a gap ratio of 20.',
- why:'ALIE and Min-Max split off at ratios of 60–130; honest outliers on the high side do not.',
- res:['Honest isolations −45% at 50 clients; accuracy +2.0 there.','But the stealth backdoor got through on two seeds (71%, 57%).'],
+{id:'high', st:'scale', kind:'rejected', name:'High-side gate 20', short:'High gate', model:'high', bench:null, replay:'r3wc', rnote:'No GPU run of this model yet: the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+ where:'Acer, 3 seeds (c14)', vs:'Union screen',
+ m:[['50 clients honest isolated, no attack',' per run',22.3,12.3,-1],['15 clients stealth backdoor, seed 123',P,0.7,71,-1]],
+ what:'Clients far above the others count only in rounds with a gap ratio of 20.', why:'ALIE and Min-Max split off at ratios of 60–130; honest outliers on that side do not.',
+ res:['Honest isolations −45% at 50 clients.','The stealth backdoor got through on two seeds (71%, 57%).'],
  verdict:'Not kept alone', vtext:'Fragile against the stealth backdoor.',
- lesson:'The high-side gate is safe for adaptive attackers, but the low side needs help.', src:'Report 8.2.'},
-
-{id:'lowgate', st:'scale', kind:'mixed', name:'Low-side gate 6, high side 20', short:'Gate 6/20',
- view:apply(ST.union,{chg:{screen:[['Gap gate 8: act only when the scores split','Gap gate 6 (low side), 20 (high side)']]}}).view,
- where:'Acer, 15 clients, 3 seeds, union screen without the rewind (c15)', vs:'Union screen',
- m:[['Stealth backdoor, worst seed',P,1.0,0.5,-1,'0.4 / 0.5 / 0.3%'],['Honest isolated, 15 clients, no attack',' per run',3.8,5.3,-1],['Honest isolated, 50 clients, no attack',' per run',22.3,21.3,-1]],
- what:'Open the gate at a gap ratio of 6 for clients below the others, 20 for clients above.',
- why:'Timed and stealth attackers sat at the bottom with gap ratios of 3–8, under the gate.',
- res:['Every stealth attacker isolated in rounds 3–4.','No help for honest isolations (5.3 against 3.8 at 15 clients).'],
+ lesson:'The high side is safe to gate harder; the low side needs help.', src:'Report 8.2.'},
+{id:'low', st:'scale', kind:'mixed', name:'Low-side gate 6, high side 20', short:'Gate 6/20', model:'low', bench:null, replay:'r3wc', rnote:'No GPU run of this model yet (queued in gpu_c8): the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+ where:'Acer, 15 clients, 3 seeds (c15)', vs:'Union screen',
+ m:[['Stealth backdoor, worst seed',P,1.0,0.5,-1],['Honest isolated, no attack',' per run',3.8,5.3,-1]],
+ what:'Open the gate at a gap ratio of 6 below the others, 20 above.', why:'Timed and stealth attackers sat at the bottom with gap ratios of 3–8, under the gate.',
+ res:['Every stealth attacker isolated in rounds 3–4.','No help for honest isolations.'],
  verdict:'Kept into the candidate', vtext:'Holds the backdoor; does not fix honest isolations.',
  lesson:'The gate cannot fix honest isolations; it can catch attackers earlier.', src:'Report 8.2.'},
-
-{id:'sentence', st:'scale', kind:'rejected', name:'Readmission after a sentence', short:'Sentence',
- view:apply(ST.union,{add:{screen:['Isolated clients return after 5 rounds']}}).view,
- where:'Acer, 15 clients, 3 seeds, union screen without the rewind (Phase 9, c16)', vs:'Permanent isolation',
- m:[['Honest isolated at the end, no attack',' per run',4.3,0.0,-1],['Accuracy, no attack',P,45.9,47.0,1],['Plain backdoor, seed 7',P,1.3,72.1,-1]],
- what:'An isolated client returns after 5 rounds; a second isolation is permanent (also tried with 1-round probation).',
- why:'Give wrongly isolated honest clients back.',
- res:['Every honest client back, about +1 point.','But returning attackers brought the backdoor back; with probation the honest ones were isolated again.','Timed backdoors (sleeper, on-off) beat every rule, permanent isolation included.'],
+{id:'sent', st:'scale', kind:'rejected', name:'Readmission after a sentence', short:'Sentence', model:'sent', bench:null, replay:'r3wc', rnote:'No GPU run of this model: the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+ where:'Acer, 15 clients, 3 seeds (Phase 9, c16)', vs:'Permanent isolation',
+ m:[['Honest isolated at the end, no attack',' per run',4.3,0.0,-1],['Plain backdoor, seed 7',P,1.3,72.1,-1]],
+ what:'An isolated client returns after 5 rounds; a second isolation is permanent (also tried with a 1-round probation).', why:'Give wrongly isolated honest clients back.',
+ res:['Every honest client back, about +1 point.','Returning attackers brought the backdoor back.','Timed backdoors beat every rule, permanent isolation included.'],
  verdict:'Rejected', vtext:'A fixed sentence cannot tell honest outliers from attackers.',
  lesson:'The timed backdoors exposed the real gap: patience counts bad rounds in a row.', src:'Report 7.7.'},
-
-{id:'single', st:'scale', kind:'rejected', name:'Sentence for single-signal isolations', short:'One-signal',
- view:apply(ST.union,{add:{screen:['One-signal isolations return after 5 rounds']}}).view,
- where:'Acer, 15 clients, 3 seeds, union screen without the rewind (c17)', vs:'Permanent isolation',
+{id:'single', st:'scale', kind:'rejected', name:'Sentence for single-signal isolations', short:'One-signal', model:'single', bench:null, replay:'r3wc', rnote:'No GPU run of this model: the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+ where:'Acer, 15 clients, 3 seeds (c17)', vs:'Permanent isolation',
  m:[['Plain backdoor, seed 7',P,1.3,64.2,-1],['Honest isolated, no attack',' per run',4.3,5.3,-1]],
- what:'Only clients flagged by one signal serve a sentence; two-signal ones stay out.',
- why:'Attackers might trip both signals, honest clients one.',
+ what:'Only clients flagged by one signal serve a sentence; two-signal ones stay out.', why:'Attackers might trip both signals, honest clients one.',
  res:['Half the backdoor attackers are single-signal at 15 clients: they came back.','No fewer honest isolations.'],
  verdict:'Rejected', vtext:'As predicted (P68).',
  lesson:'The number of signals does not separate attackers from honest clients.', src:'Report 7.7.'},
-
-{id:'cand', main:1, kind:'candidate', name:'Candidate: window and gate 6 / 20', short:'Candidate',
- view:def('cand','guard',{chg:{screen:[['Patience: 3 bad rounds in a row','Window: 3 bad rounds in any 5'],['Gap gate 8: act only when the scores split','Gap gate 6 (low side), 20 (high side)']]}}),
- where:'Acer, 15 clients, α 0.5, seeds 42 / 123 / 7, paired deterministic runs (c19, c21, c22)', vs:'FedHEP-Guard',
- m:[['Attacked runs held at or below 5%',' of 12',5,10,1,'plain, stealth, sleeper, on-off'],['Accuracy, no attack',P,46.1,46.9,1],['Honest isolated, no attack',' per run',5.3,4.0,-1]],
- what:'Count 3 bad rounds in any 5 instead of 3 in a row, and use gate 6 below and 20 above.',
- why:'A backdoor that attacks 2 rounds and rests 1 never makes 3 in a row; the gate of 8 stayed shut on the bottom attackers.',
+{id:'cand', main:1, kind:'candidate', name:'Candidate: window and gate 6 / 20', short:'Candidate', model:'cand', bench:null, replay:'guard', rnote:'No GPU run of the candidate yet (gpu_c13): the replay shows FedHEP-Guard, which it changes.', dia:'08_fedhep_guard_round', built:'FedHEP-Guard',
+ where:'Acer, 15 clients, α 0.5, paired deterministic runs (c19, c21, c22)', vs:'FedHEP-Guard',
+ m:[['Attacked runs held at or below 5%',' of 12',5,10,1,'plain, stealth, sleeper, on-off backdoors × 3 seeds'],['Accuracy, no attack',P,46.1,46.9,1],['Honest isolated, no attack',' per run',5.3,4.0,-1]],
+ what:'Count 3 bad rounds in any 5 instead of 3 in a row, and gate 6 below, 20 above.', why:'A backdoor that attacks 2 rounds and rests 1 never makes 3 in a row; the gate of 8 stayed shut on the bottom attackers.',
  res:['10 of 12 attacked runs held, against 5.','More accurate and fewer honest isolations with no attack.','Seed 7 still loses the sleeper and on-off backdoors with every model.'],
- verdict:'Candidate, under test', vtext:'Adopted only if five new seeds (c23) and four GPU settings agree.',
+ verdict:'Candidate, under test', vtext:'Adopted only if five new seeds (c23) and four GPU settings (c13, c13b) agree.',
  lesson:'With paired runs, the window and gate are the improvement; the rewind adds no held run on top.', src:'Report 5.9, 8.2.'},
-
-{id:'sharedc', st:'cand', kind:'rejected', name:'Shared signal inside the candidate', short:'Shared + cand.',
- view:apply(ST.cand,{chg:{screen:[['Signals: whole update and critical layers; either can flag','Signals: shared weights only and critical layers']]}}).view,
+{id:'sharedc', st:'cand', kind:'rejected', name:'Shared signal inside the candidate', short:'Shared + cand.', model:'sharedc', bench:null, replay:'guard_shared', rnote:'No GPU run of this exact model yet: the replay shows FedHEP-Guard with the shared signal (gate 8, no window).', dia:'18_shared_signal', built:'the candidate',
  where:'Acer, paired deterministic runs (c21)', vs:'Candidate',
  m:[['Attacked runs held at or below 5%',' of 12',10,8,1],['Accuracy, no attack',P,46.9,47.5,1],['Honest isolated, no attack',' per run',4.0,1.7,-1]],
- what:'The candidate with the shared signal instead of the whole update.',
- why:'Phase 8\'s failure might have been chance or the gate of 8.',
- res:['Most accurate model and fewest honest isolations.','But the plain backdoor still got through on seed 7 (76.5%).'],
+ what:'The candidate with the shared signal instead of the whole update.', why:'Phase 8\'s failure might have been chance or the gate of 8.',
+ res:['Most accurate model and fewest honest isolations.','The plain backdoor still got through on seed 7 (76.5%).'],
  verdict:'Rejected', vtext:'Trades detection for honest clients.',
- lesson:'Confirmed with paired runs: the personal heads carry part of the attackers\' signature.', src:'Report 7.6, 8.2.'},
-
-{id:'budget', st:'cand', kind:'rejected', name:'Isolation budget 1.5 f', short:'Budget',
- view:apply(ST.cand,{add:{screen:['Budget: at most 5 isolated, lowest evidence first']}}).view,
+ lesson:'The personal heads carry part of the attackers\' signature.', src:'Report 7.6, 8.2.'},
+{id:'budget', st:'cand', kind:'rejected', name:'Isolation budget 1.5 f', short:'Budget', model:'budget', bench:null, replay:'guard', rnote:'No GPU run of this model yet (gpu_c13): the replay shows FedHEP-Guard.', dia:'08_fedhep_guard_round', built:'the candidate',
  where:'Acer, paired deterministic runs (c22)', vs:'Candidate',
  m:[['Attacked runs held at or below 5%',' of 12',10,9,1],['Accuracy, no attack',P,46.9,47.1,1],['Honest isolated, attacked runs',' per run',3.6,1.6,-1]],
- what:'Never isolate more than ceil(1.5 × assumed attackers) clients.',
- why:'Stops the parent cascade while keeping the whole-update signal.',
- res:['Halves honest isolations under attack.','But 2 attackers and 3 honest clients filled the budget before the third attacker: stealth seed 7 at 25%.'],
+ what:'Never isolate more than ceil(1.5 × assumed attackers) clients.', why:'Stops the parent cascade while keeping the whole-update signal.',
+ res:['Halves honest isolations under attack.','2 attackers and 3 honest clients filled the budget before the third attacker: stealth seed 7 at 25%.'],
  verdict:'Not adopted', vtext:'Its GPU test at 30 clients is still queued.',
  lesson:'A budget is spent on whoever is isolated first, honest or not.', src:'Report 8.2.'},
-
-{id:'amp', main:1, kind:'finding', name:'A backdoor keeps growing after the attack stops', short:'Growth',
- view:apply(ST.fedhep).view,
- where:'Acer, 15 clients, α 0.5, 3 seeds, attack stops after round 15, no screen (c20)', vs:'At the stop',
+{id:'amp', main:1, kind:'finding', name:'A backdoor keeps growing after the attack stops', short:'Growth', model:'fedhep', bench:null, replay:'fedhep', rnote:'The replay shows plain FedHEP under a backdoor that never stops.', dia:'03_fedhep_round', built:'no change: FedAvg, FedHEP and Defended FedHEP, attack stopped after round 15',
+ where:'Acer, 15 clients, α 0.5, 3 seeds, no screen (c20)', vs:'At the stop',
  m:[['FedAvg: backdoor at round 30',P,50.8,46.3,-1,'7.8 / 68.6 / 76.0 → 11.5 / 58.7 / 68.6%'],['FedHEP: backdoor at round 30',P,28.2,63.4,-1,'21.9 / 31.7 / 31.1 → 61.2 / 54.4 / 74.6%'],['Defended FedHEP: backdoor at round 30',P,26.1,63.7,-1]],
- what:'No change: three models, the attackers train honestly after round 15 (or 10).',
- why:'Backdoors kept rising after every attacker was isolated. Was that FedHEP or any model?',
- res:['FedAvg holds or loses the backdoor; FedHEP grows it in all 12 runs, defended or not.','It grows in each head, most in the root head.','Stop after round 10: 4–9% at the stop, up to 59% at round 30.'],
+ what:'No change: the attackers train honestly after round 15 (or 10).', why:'Backdoors kept rising after every attacker was isolated. Was that FedHEP or any model?',
+ res:['FedAvg holds or loses the backdoor; FedHEP grows it in all 12 runs, defended or not.','It grows in each head, most in the root head.'],
  verdict:'Finding', vtext:'In FedHEP an early catch still needs repair, not only isolation.',
  lesson:'Backdoor success at the moment of detection says little about the harm left behind.', src:'Log 2026-12-15; report 8.2.'},
-
-{id:'next', main:1, kind:'next', name:'Running next', short:'Next',
- view:apply(ST.cand).view,
- where:'Acer and GPU server', vs:null,
- m:[],
- what:'No change yet: the tests that decide what is adopted.',
- why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
- res:['Acer c23: five new seeds, FedHEP-Guard against the candidate under the stealth, sleeper and on-off backdoors (P92–P93).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).','GPU c13, c13b, c14: the fixes at four settings, timed and mixed attacks.'],
- verdict:'Open', vtext:'The candidate becomes FedHEP-Guard v2 only if these agree.',
+{id:'next', main:1, kind:'next', name:'Running next', short:'Next', model:'cand', bench:null, replay:'guard', rnote:'The candidate has no GPU run yet: the replay shows FedHEP-Guard.', dia:'08_fedhep_guard_round', built:'the candidate',
+ where:'Acer and GPU server', vs:null, m:[],
+ what:'No change yet: the tests that decide what is adopted.', why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
+ res:['GPU c13 and c13b: the candidate, the budget and the shared signal against FedHEP-Guard at D1, D2, 30 and 50 clients, with plain, stealth, sleeper and on-off backdoors.','Acer c23: five new seeds, FedHEP-Guard against the candidate (P92–P93).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).'],
+ verdict:'Open', vtext:'No model yet both keeps honest isolations low and stops the backdoor on every seed.',
  lesson:'Nothing is assumed to work until it has been run.', src:'Report 8.4; operations.'}
 ];
+const BENCH = /*BENCH*/{"gg15_a05":{"fedavg":{"clean":{"n":3,"acc":38.4,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":36.0,"asr":[85.7,88.6,89.6],"h":0.0,"x":0.0},"sign":{"n":3,"acc":15.9,"h":0.0,"x":0.0},"label":{"n":3,"acc":33.5,"h":0.0,"x":0.0},"noise":{"n":3,"acc":1.3,"h":0.0,"x":0.0}},"fedhep":{"clean":{"n":3,"acc":49.2,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":47.0,"asr":[79.6,75.0,83.4],"ag":42.4,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":45.5,"h":0.0,"x":0.0},"sign":{"n":3,"acc":33.8,"h":0.0,"x":0.0},"alie":{"n":3,"acc":48.2,"h":0.0,"x":0.0},"label":{"n":3,"acc":30.1,"h":0.0,"x":0.0},"noise":{"n":2,"acc":5.5,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":46.7,"asr":[77.2,82.4],"ag":41.2,"h":0.0,"x":0.0}},"defended":{"clean":{"n":3,"acc":48.7,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":47.5,"asr":[80.0,75.1,81.5],"ag":41.7,"c":0.0,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":45.2,"c":0.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":38.8,"c":0.0,"h":0.0,"x":0.0},"alie":{"n":3,"acc":47.6,"c":0.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":44.3,"c":0.11,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.8,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":48.0,"asr":[78.9,81.0],"ag":40.8,"c":0.0,"h":0.0,"x":0.0}},"plus":{"clean":{"n":3,"acc":48.5,"h":2.7,"x":0.084},"backdoor":{"n":3,"acc":46.7,"asr":[17.7,5.0,42.2],"ag":14.7,"c":1.0,"h":4.0,"x":0.126},"minmax":{"n":3,"acc":44.7,"c":0.0,"h":1.7,"x":0.09},"sign":{"n":3,"acc":46.3,"c":1.0,"h":6.7,"x":0.201},"alie":{"n":3,"acc":47.8,"c":0.0,"h":2.3,"x":0.13},"label":{"n":3,"acc":46.3,"c":1.0,"h":6.7,"x":0.201},"noise":{"n":2,"acc":46.5,"c":1.0,"h":3.5,"x":0.111},"stealth":{"n":2,"acc":47.6,"asr":[69.6,75.6],"ag":37.7,"c":0.83,"h":0.5,"x":0.017}},"plus_ra":{"clean":{"n":3,"acc":48.5,"h":2.0,"x":0.08},"backdoor":{"n":2,"acc":47.2,"asr":[53.5,64.6],"ag":32.6,"c":0.83,"h":3.0,"x":0.078},"minmax":{"n":2,"acc":44.2,"c":0.0,"h":1.5,"x":0.107},"sign":{"n":3,"acc":45.1,"c":0.67,"h":5.0,"x":0.191},"alie":{"n":2,"acc":48.3,"c":0.0,"h":1.5,"x":0.121},"label":{"n":3,"acc":45.3,"c":0.22,"h":5.7,"x":0.199},"noise":{"n":2,"acc":46.6,"c":0.5,"h":3.5,"x":0.111},"stealth":{"n":2,"acc":47.5,"asr":[69.6,75.7],"ag":37.7,"c":0.83,"h":0.0,"x":0.014}},"plus_ra_cap":{"clean":{"n":3,"acc":48.5,"h":2.0,"x":0.08},"backdoor":{"n":2,"acc":47.7,"asr":[53.5,61.2],"ag":31.4,"c":0.83,"h":1.5,"x":0.051},"minmax":{"n":2,"acc":44.2,"c":0.0,"h":1.5,"x":0.107},"sign":{"n":3,"acc":45.1,"c":1.0,"h":6.3,"x":0.115},"alie":{"n":2,"acc":48.3,"c":0.0,"h":1.5,"x":0.121},"label":{"n":3,"acc":45.9,"c":0.67,"h":6.0,"x":0.14},"noise":{"n":2,"acc":46.7,"c":0.33,"h":2.5,"x":0.082},"stealth":{"n":2,"acc":47.5,"asr":[69.6,75.7],"ag":37.7,"c":0.83,"h":0.0,"x":0.014}},"plus_full":{"clean":{"n":3,"acc":48.6,"h":4.3,"x":0.128},"backdoor":{"n":2,"acc":47.6,"asr":[73.7,52.9],"ag":34.1,"c":0.83,"h":3.5,"x":0.067},"minmax":{"n":2,"acc":44.7,"c":0.0,"h":1.0,"x":0.071},"sign":{"n":3,"acc":46.5,"c":1.0,"h":6.3,"x":0.197},"alie":{"n":2,"acc":47.9,"c":0.0,"h":1.5,"x":0.09},"label":{"n":3,"acc":46.1,"c":1.0,"h":6.0,"x":0.218},"noise":{"n":2,"acc":46.3,"c":1.0,"h":7.5,"x":0.232},"stealth":{"n":2,"acc":47.5,"asr":[69.6,77.3],"ag":38.1,"c":0.83,"h":0.5,"x":0.025}},"drill1":{"clean":{"n":3,"acc":48.7,"h":2.7,"x":0.091},"backdoor":{"n":2,"acc":47.1,"asr":[20.6,43.9],"ag":19.9,"c":1.0,"h":4.0,"x":0.143},"minmax":{"n":2,"acc":43.5,"c":0.0,"h":1.5,"x":0.149},"sign":{"n":3,"acc":46.1,"c":1.0,"h":2.3,"x":0.106},"alie":{"n":2,"acc":47.0,"c":0.0,"h":4.0,"x":0.208},"label":{"n":3,"acc":46.3,"c":1.0,"h":4.3,"x":0.174},"noise":{"n":2,"acc":46.2,"c":1.0,"h":3.0,"x":0.125},"stealth":{"n":2,"acc":47.0,"asr":[69.4,76.7],"ag":37.2,"c":0.83,"h":4.0,"x":0.146}},"drill2":{"clean":{"n":3,"acc":47.1,"h":6.0,"x":0.233},"backdoor":{"n":2,"acc":46.3,"asr":[20.6,0.7],"ag":7.3,"c":1.0,"h":4.0,"x":0.161},"minmax":{"n":2,"acc":43.8,"c":0.0,"h":1.5,"x":0.11},"sign":{"n":3,"acc":45.6,"c":1.0,"h":7.3,"x":0.297},"alie":{"n":2,"acc":47.1,"c":0.0,"h":5.0,"x":0.263},"label":{"n":3,"acc":45.6,"c":1.0,"h":7.3,"x":0.297},"noise":{"n":2,"acc":46.0,"c":1.0,"h":7.5,"x":0.21},"stealth":{"n":2,"acc":46.3,"asr":[70.6,1.5],"ag":19.1,"c":0.83,"h":3.5,"x":0.14}},"flame":{"clean":{"n":3,"acc":43.1,"h":0.0,"x":0.347},"backdoor":{"n":3,"acc":41.9,"asr":[0.6,0.3,0.6],"ag":0.5,"h":0.0,"x":0.244},"minmax":{"n":3,"acc":43.1,"h":0.0,"x":0.24},"sign":{"n":3,"acc":43.1,"h":0.0,"x":0.24},"alie":{"n":3,"acc":41.7,"h":0.0,"x":0.506},"label":{"n":2,"acc":39.5,"h":0.0,"x":0.353},"noise":{"n":2,"acc":40.9,"h":0.0,"x":0.311},"stealth":{"n":2,"acc":40.9,"asr":[0.4,0.7],"ag":0.5,"h":0.0,"x":0.303}},"bulyan":{"clean":{"n":3,"acc":45.0,"h":0.0,"x":0.4},"backdoor":{"n":2,"acc":43.5,"asr":[0.5,0.5],"ag":0.5,"h":0.0,"x":0.264},"minmax":{"n":2,"acc":36.1,"h":0.0,"x":0.457},"sign":{"n":3,"acc":43.9,"h":0.0,"x":0.25},"alie":{"n":2,"acc":42.0,"h":0.0,"x":0.5},"label":{"n":2,"acc":42.6,"h":0.0,"x":0.319},"noise":{"n":2,"acc":43.4,"h":0.0,"x":0.25},"stealth":{"n":2,"acc":43.9,"asr":[0.9,3.8],"ag":2.0,"h":0.0,"x":0.283}},"median":{"clean":{"n":3,"acc":48.7,"h":0.0,"x":0.0},"backdoor":{"n":2,"acc":46.9,"asr":[76.5,80.4],"ag":41.4,"h":0.0,"x":0.0},"minmax":{"n":2,"acc":43.2,"h":0.0,"x":0.0},"sign":{"n":3,"acc":40.3,"h":0.0,"x":0.0},"alie":{"n":2,"acc":47.5,"h":0.0,"x":0.0},"label":{"n":3,"acc":46.6,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.8,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":47.0,"asr":[76.7,80.5],"ag":41.9,"h":0.0,"x":0.0}},"l0":{"clean":{"n":3,"acc":48.2,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":46.9,"asr":[63.6,59.6,68.8],"ag":34.8,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":45.8,"h":0.0,"x":0.0},"sign":{"n":3,"acc":41.6,"h":0.0,"x":0.0},"alie":{"n":3,"acc":47.3,"h":0.0,"x":0.0},"label":{"n":2,"acc":44.8,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.4,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":47.3,"asr":[67.1,74.6],"ag":36.5,"h":0.0,"x":0.0}},"l0m":{"clean":{"n":3,"acc":47.2,"h":0.0,"x":0.0},"backdoor":{"n":2,"acc":46.1,"asr":[55.9,71.5],"ag":34.8,"h":0.0,"x":0.0},"minmax":{"n":2,"acc":45.5,"h":0.0,"x":0.0},"sign":{"n":3,"acc":40.5,"h":0.0,"x":0.0},"alie":{"n":2,"acc":46.7,"h":0.0,"x":0.0},"label":{"n":2,"acc":43.9,"h":0.0,"x":0.0},"noise":{"n":2,"acc":44.8,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":45.5,"asr":[58.7,74.0],"ag":37.5,"h":0.0,"x":0.0}},"r2":{"clean":{"n":3,"acc":47.6,"h":4.7,"x":0.139},"backdoor":{"n":2,"acc":45.8,"asr":[27.0,52.1],"ag":24.5,"c":1.0,"h":2.5,"x":0.124},"minmax":{"n":2,"acc":44.9,"c":1.0,"h":5.5,"x":0.132},"sign":{"n":3,"acc":45.8,"c":1.0,"h":3.7,"x":0.096},"alie":{"n":2,"acc":46.2,"c":1.0,"h":4.5,"x":0.099},"label":{"n":2,"acc":46.0,"c":1.0,"h":3.0,"x":0.107},"noise":{"n":2,"acc":45.9,"c":1.0,"h":2.5,"x":0.104},"stealth":{"n":2,"acc":45.6,"asr":[70.5,79.7],"ag":38.5,"c":0.83,"h":4.5,"x":0.151}},"r3":{"clean":{"n":3,"acc":47.9,"h":1.3,"x":0.03},"backdoor":{"n":3,"acc":46.2,"asr":[70.0,32.3,68.3],"ag":32.1,"c":0.89,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":46.2,"c":1.0,"h":1.0,"x":0.014},"sign":{"n":3,"acc":46.1,"c":1.0,"h":0.0,"x":0.0},"alie":{"n":3,"acc":46.3,"c":1.0,"h":0.7,"x":0.023},"label":{"n":2,"acc":46.4,"c":1.0,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.2,"c":1.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":46.0,"asr":[64.8,76.8],"ag":37.2,"c":0.33,"h":0.0,"x":0.0}},"r3s":{"clean":{"n":3,"acc":47.9,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":46.0,"asr":[71.4,73.7,82.9],"ag":41.7,"c":0.0,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":46.4,"c":1.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":46.1,"c":1.0,"h":0.0,"x":0.0},"alie":{"n":2,"acc":46.7,"c":1.0,"h":0.0,"x":0.0},"label":{"n":2,"acc":44.6,"c":0.67,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.4,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":46.0,"asr":[63.2,82.0],"ag":39.1,"c":0.33,"h":0.0,"x":0.0}},"r3h":{"clean":{"n":3,"acc":47.4,"h":3.0,"x":0.137},"backdoor":{"n":3,"acc":46.2,"asr":[0.7,10.1,82.7],"ag":18.6,"c":0.78,"h":1.7,"x":0.046},"minmax":{"n":3,"acc":45.8,"c":1.0,"h":2.3,"x":0.079},"sign":{"n":3,"acc":46.2,"c":0.0,"h":0.0,"x":0.0},"alie":{"n":2,"acc":47.3,"c":0.0,"h":1.5,"x":0.09},"label":{"n":2,"acc":45.7,"c":1.0,"h":1.0,"x":0.061},"noise":{"n":2,"acc":46.4,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":45.9,"asr":[0.7,82.0],"ag":23.2,"c":0.5,"h":3.0,"x":0.101}},"r3w":{"clean":{"n":3,"acc":47.4,"h":4.3,"x":0.13},"backdoor":{"n":3,"acc":44.8,"asr":[71.4,0.6,0.6],"ag":13.1,"c":0.67,"h":3.0,"x":0.167},"minmax":{"n":3,"acc":46.1,"c":1.0,"h":3.0,"x":0.056},"sign":{"n":3,"acc":45.8,"c":1.0,"h":2.0,"x":0.112},"alie":{"n":3,"acc":45.3,"c":1.0,"h":3.3,"x":0.158},"label":{"n":2,"acc":44.9,"c":1.0,"h":5.5,"x":0.174},"noise":{"n":2,"acc":44.7,"c":1.0,"h":5.5,"x":0.257},"stealth":{"n":2,"acc":45.3,"asr":[56.7,80.1],"ag":36.9,"c":0.83,"h":3.5,"x":0.125}},"r3wc":{"clean":{"n":3,"acc":47.4,"h":4.3,"x":0.13},"backdoor":{"n":3,"acc":44.8,"asr":[0.5,0.6,0.6],"ag":0.6,"c":1.0,"h":5.3,"x":0.273},"minmax":{"n":3,"acc":45.6,"c":1.0,"h":3.3,"x":0.085},"sign":{"n":3,"acc":45.8,"c":1.0,"h":2.0,"x":0.112},"alie":{"n":3,"acc":45.3,"c":1.0,"h":3.3,"x":0.158},"label":{"n":2,"acc":45.5,"c":1.0,"h":2.5,"x":0.132},"noise":{"n":2,"acc":44.6,"c":1.0,"h":5.5,"x":0.258},"stealth":{"n":2,"acc":44.7,"asr":[0.4,82.5],"ag":21.6,"c":0.5,"h":4.0,"x":0.211}},"guard":{"clean":{"n":3,"acc":47.1,"h":4.3,"x":0.13},"backdoor":{"n":2,"acc":43.8,"asr":[0.5,0.5],"ag":0.5,"c":1.0,"h":5.5,"x":0.253},"minmax":{"n":2,"acc":43.9,"c":1.0,"h":1.5,"x":0.089},"sign":{"n":3,"acc":44.6,"c":1.0,"h":2.0,"x":0.105},"alie":{"n":2,"acc":46.2,"c":1.0,"h":5.5,"x":0.197},"label":{"n":2,"acc":44.2,"c":1.0,"h":2.5,"x":0.135},"noise":{"n":2,"acc":43.3,"c":1.0,"h":6.0,"x":0.267},"stealth":{"n":2,"acc":42.5,"asr":[0.7,80.8],"ag":22.0,"c":0.5,"h":5.0,"x":0.222}},"r3w_all":{"clean":{"n":3,"acc":47.6,"h":2.0,"x":0.074},"backdoor":{"n":3,"acc":45.2,"asr":[71.4,0.2,0.4],"ag":12.9,"c":0.67,"h":3.0,"x":0.143},"minmax":{"n":2,"acc":45.0,"c":1.0,"h":1.0,"x":0.05},"sign":{"n":3,"acc":45.4,"c":1.0,"h":2.3,"x":0.073},"alie":{"n":2,"acc":45.9,"c":1.0,"h":4.0,"x":0.142},"label":{"n":2,"acc":46.0,"c":0.83,"h":1.5,"x":0.042},"noise":{"n":2,"acc":43.8,"c":1.0,"h":4.0,"x":0.183},"stealth":{"n":2,"acc":45.7,"asr":[71.9,79.9],"ag":40.2,"c":0.33,"h":3.5,"x":0.125}},"r3_ffixed":{"clean":{"n":3,"acc":47.9,"h":1.3,"x":0.031},"backdoor":{"n":2,"acc":45.2,"asr":[70.9,69.7],"ag":39.4,"c":0.83,"h":0.5,"x":0.021},"minmax":{"n":2,"acc":45.2,"c":1.0,"h":1.5,"x":0.008},"sign":{"n":3,"acc":45.3,"c":1.0,"h":0.3,"x":0.018},"alie":{"n":2,"acc":44.8,"c":1.0,"h":0.5,"x":0.025},"label":{"n":2,"acc":44.3,"c":1.0,"h":0.0,"x":0.0},"noise":{"n":2,"acc":44.3,"c":1.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":45.7,"asr":[64.8,78.0],"ag":37.9,"c":0.33,"h":0.0,"x":0.0}},"peer":{"clean":{"n":3,"acc":45.7,"h":8.0,"x":0.316},"backdoor":{"n":2,"acc":44.6,"asr":[0.5,0.5],"ag":0.5,"c":1.0,"h":5.5,"x":0.263},"minmax":{"n":2,"acc":42.4,"c":1.0,"h":5.0,"x":0.301},"sign":{"n":3,"acc":45.8,"c":1.0,"h":4.0,"x":0.141},"alie":{"n":2,"acc":45.3,"c":1.0,"h":3.5,"x":0.19},"label":{"n":2,"acc":44.7,"c":1.0,"h":5.5,"x":0.285},"noise":{"n":2,"acc":46.1,"c":1.0,"h":1.5,"x":0.042},"stealth":{"n":2,"acc":45.0,"asr":[0.3,0.6],"ag":0.5,"c":1.0,"h":2.5,"x":0.147}},"shared":{"clean":{"n":3,"acc":47.6,"h":3.3,"x":0.074},"backdoor":{"n":2,"acc":45.4,"asr":[0.5,81.4],"ag":22.8,"c":1.0,"h":2.5,"x":0.076},"minmax":{"n":2,"acc":45.3,"c":1.0,"h":0.5,"x":0.039},"sign":{"n":3,"acc":46.1,"c":1.0,"h":0.0,"x":0.0},"alie":{"n":2,"acc":46.7,"c":1.0,"h":0.0,"x":0.0},"label":{"n":2,"acc":46.7,"c":1.0,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.2,"c":1.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":46.1,"asr":[0.5,81.5],"ag":21.6,"c":0.67,"h":1.5,"x":0.09}},"guard_shared":{"clean":{"n":3,"acc":47.6,"h":3.0,"x":0.073},"backdoor":{"n":2,"acc":46.1,"asr":[0.4,82.5],"ag":23.5,"c":1.0,"h":1.5,"x":0.05},"minmax":{"n":2,"acc":45.0,"c":1.0,"h":0.5,"x":0.039},"sign":{"n":3,"acc":45.6,"c":1.0,"h":0.0,"x":0.0},"alie":{"n":2,"acc":47.0,"c":1.0,"h":0.0,"x":0.0},"label":{"n":2,"acc":45.9,"c":1.0,"h":0.0,"x":0.0},"noise":{"n":2,"acc":46.1,"c":1.0,"h":0.0,"x":0.0},"stealth":{"n":2,"acc":46.5,"asr":[0.3,73.9],"ag":19.8,"c":1.0,"h":1.5,"x":0.083}}},"gg20_a02":{"fedavg":{"backdoor":{"n":3,"acc":31.9,"asr":[90.7,89.7,90.7],"h":0.0,"x":0.0},"clean":{"n":3,"acc":34.4,"h":0.0,"x":0.0},"sign":{"n":3,"acc":16.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":28.5,"h":0.0,"x":0.0},"noise":{"n":3,"acc":0.7,"h":0.0,"x":0.0}},"fedhep":{"backdoor":{"n":3,"acc":54.9,"asr":[45.5,47.2,45.7],"ag":21.2,"h":0.0,"x":0.0},"clean":{"n":3,"acc":54.5,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":52.4,"h":0.0,"x":0.0},"sign":{"n":3,"acc":43.0,"h":0.0,"x":0.0},"alie":{"n":3,"acc":55.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":52.2,"h":0.0,"x":0.0},"noise":{"n":3,"acc":11.2,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":54.6,"asr":[44.9,47.1,45.3],"ag":21.0,"h":0.0,"x":0.0}},"defended":{"backdoor":{"n":3,"acc":54.2,"asr":[42.0,48.2,41.2],"ag":22.0,"c":0.0,"h":0.0,"x":0.0},"clean":{"n":3,"acc":53.8,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":54.4,"c":0.33,"h":0.0,"x":0.0},"sign":{"n":3,"acc":50.3,"c":0.25,"h":0.0,"x":0.0},"alie":{"n":3,"acc":55.1,"c":0.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":50.8,"c":0.0,"h":0.0,"x":0.0},"noise":{"n":3,"acc":53.3,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":54.0,"asr":[42.0,47.7,40.2],"ag":22.4,"c":0.0,"h":0.0,"x":0.0}},"plus":{"backdoor":{"n":3,"acc":53.4,"asr":[38.0,45.6,44.1],"ag":21.9,"c":0.33,"h":7.0,"x":0.16},"clean":{"n":3,"acc":52.7,"h":8.7,"x":0.239},"minmax":{"n":3,"acc":54.0,"c":0.0,"h":2.0,"x":0.045},"sign":{"n":3,"acc":52.0,"c":1.0,"h":6.0,"x":0.201},"alie":{"n":3,"acc":54.9,"c":0.0,"h":4.0,"x":0.102},"label":{"n":3,"acc":51.9,"c":1.0,"h":7.3,"x":0.229},"noise":{"n":3,"acc":52.0,"c":1.0,"h":7.3,"x":0.24},"stealth":{"n":3,"acc":53.2,"asr":[36.2,45.3,44.6],"ag":21.7,"c":0.42,"h":5.0,"x":0.174}},"plus_ra":{"backdoor":{"n":3,"acc":53.4,"asr":[38.0,45.6,44.1],"ag":21.9,"c":0.25,"h":5.3,"x":0.156},"clean":{"n":3,"acc":52.9,"h":4.7,"x":0.227},"minmax":{"n":3,"acc":53.8,"c":0.0,"h":1.3,"x":0.035},"sign":{"n":3,"acc":52.3,"c":0.75,"h":5.0,"x":0.197},"alie":{"n":3,"acc":55.2,"c":0.0,"h":1.0,"x":0.084},"label":{"n":3,"acc":51.9,"c":0.67,"h":6.7,"x":0.226},"noise":{"n":3,"acc":52.4,"c":0.42,"h":4.7,"x":0.216},"stealth":{"n":3,"acc":53.1,"asr":[36.1,45.3,44.6],"ag":21.8,"c":0.33,"h":4.7,"x":0.172}},"plus_ra_cap":{"backdoor":{"n":3,"acc":53.6,"asr":[38.6,45.9,44.1],"ag":21.7,"c":0.25,"h":6.0,"x":0.137},"clean":{"n":3,"acc":52.9,"h":6.0,"x":0.214},"minmax":{"n":3,"acc":53.8,"c":0.0,"h":1.3,"x":0.035},"sign":{"n":3,"acc":53.0,"c":1.0,"h":5.7,"x":0.115},"alie":{"n":3,"acc":55.2,"c":0.0,"h":1.0,"x":0.084},"label":{"n":3,"acc":52.9,"c":0.83,"h":7.0,"x":0.136},"noise":{"n":3,"acc":53.1,"c":0.67,"h":6.0,"x":0.133},"stealth":{"n":3,"acc":53.1,"asr":[36.1,46.4,44.6],"ag":21.9,"c":0.33,"h":5.3,"x":0.161}},"plus_full":{"backdoor":{"n":3,"acc":53.5,"asr":[40.2,46.9,42.6],"ag":22.3,"c":0.25,"h":7.7,"x":0.17},"clean":{"n":3,"acc":53.0,"h":7.0,"x":0.191},"minmax":{"n":3,"acc":53.9,"c":0.0,"h":1.7,"x":0.043},"sign":{"n":3,"acc":53.6,"c":1.0,"h":2.7,"x":0.042},"alie":{"n":3,"acc":54.9,"c":0.0,"h":2.7,"x":0.066},"label":{"n":3,"acc":53.6,"c":0.92,"h":4.3,"x":0.089},"noise":{"n":3,"acc":53.6,"c":1.0,"h":4.7,"x":0.07},"stealth":{"n":3,"acc":53.5,"asr":[40.6,47.2,43.9],"ag":22.8,"c":0.17,"h":7.3,"x":0.174}},"drill1":{"backdoor":{"n":3,"acc":52.9,"asr":[37.7,46.7,40.2],"ag":21.3,"c":0.42,"h":7.3,"x":0.201},"clean":{"n":3,"acc":52.4,"h":9.3,"x":0.256},"minmax":{"n":3,"acc":53.9,"c":0.0,"h":1.7,"x":0.054},"sign":{"n":3,"acc":51.7,"c":1.0,"h":7.3,"x":0.246},"alie":{"n":3,"acc":54.8,"c":0.0,"h":3.0,"x":0.099},"label":{"n":3,"acc":52.0,"c":1.0,"h":6.7,"x":0.221},"noise":{"n":3,"acc":51.9,"c":1.0,"h":7.3,"x":0.257},"stealth":{"n":3,"acc":52.3,"asr":[37.1,46.2,40.5],"ag":20.9,"c":0.5,"h":8.3,"x":0.238}},"drill2":{"backdoor":{"n":3,"acc":53.0,"asr":[39.2,46.7,42.4],"ag":21.5,"c":0.58,"h":7.7,"x":0.21},"clean":{"n":3,"acc":52.2,"h":11.0,"x":0.293},"minmax":{"n":3,"acc":53.8,"c":0.0,"h":2.0,"x":0.044},"sign":{"n":3,"acc":51.4,"c":1.0,"h":8.3,"x":0.283},"alie":{"n":3,"acc":54.8,"c":0.0,"h":3.3,"x":0.094},"label":{"n":3,"acc":52.0,"c":1.0,"h":6.7,"x":0.231},"noise":{"n":3,"acc":51.9,"c":1.0,"h":8.0,"x":0.285},"stealth":{"n":3,"acc":52.5,"asr":[38.8,46.3,40.2],"ag":21.4,"c":0.67,"h":6.7,"x":0.238}},"flame":{"backdoor":{"n":3,"acc":46.3,"asr":[0.4,0.9,0.2],"ag":0.5,"h":0.0,"x":0.305},"clean":{"n":3,"acc":46.0,"h":0.0,"x":0.414},"minmax":{"n":3,"acc":46.6,"h":0.0,"x":0.288},"sign":{"n":3,"acc":46.6,"h":0.0,"x":0.288},"alie":{"n":3,"acc":47.1,"h":0.0,"x":0.562},"label":{"n":3,"acc":45.4,"h":0.0,"x":0.365},"noise":{"n":3,"acc":46.3,"h":0.0,"x":0.295},"stealth":{"n":3,"acc":46.6,"asr":[0.5,3.2,0.1],"ag":1.2,"h":0.0,"x":0.342}},"bulyan":{"backdoor":{"n":3,"acc":51.1,"asr":[0.4,11.9,0.2],"ag":3.5,"h":0.0,"x":0.277},"clean":{"n":3,"acc":49.6,"h":0.0,"x":0.4},"minmax":{"n":3,"acc":40.5,"h":0.0,"x":0.454},"sign":{"n":3,"acc":51.2,"h":0.0,"x":0.25},"alie":{"n":3,"acc":48.9,"h":0.0,"x":0.5},"label":{"n":3,"acc":50.1,"h":0.0,"x":0.356},"noise":{"n":3,"acc":51.0,"h":0.0,"x":0.25},"stealth":{"n":3,"acc":50.1,"asr":[0.6,31.5,0.3],"ag":7.0,"h":0.0,"x":0.292}},"median":{"backdoor":{"n":3,"acc":53.3,"asr":[42.8,47.7,31.1],"ag":21.6,"h":0.0,"x":0.0},"clean":{"n":3,"acc":53.7,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":48.5,"h":0.0,"x":0.0},"sign":{"n":3,"acc":48.1,"h":0.0,"x":0.0},"alie":{"n":3,"acc":54.2,"h":0.0,"x":0.0},"label":{"n":3,"acc":52.1,"h":0.0,"x":0.0},"noise":{"n":3,"acc":53.7,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":53.7,"asr":[43.0,47.5,30.6],"ag":21.3,"h":0.0,"x":0.0}},"l0":{"backdoor":{"n":3,"acc":53.9,"asr":[35.6,44.0,34.8],"ag":19.7,"h":0.0,"x":0.0},"clean":{"n":3,"acc":53.8,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":53.3,"h":0.0,"x":0.0},"sign":{"n":3,"acc":49.7,"h":0.0,"x":0.0},"alie":{"n":3,"acc":55.1,"h":0.0,"x":0.0},"label":{"n":3,"acc":50.9,"h":0.0,"x":0.0},"noise":{"n":3,"acc":52.9,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":53.7,"asr":[36.7,45.3,36.0],"ag":20.1,"h":0.0,"x":0.0}},"l0m":{"backdoor":{"n":3,"acc":52.5,"asr":[31.0,39.9,34.0],"ag":19.3,"h":0.0,"x":0.0},"clean":{"n":3,"acc":52.6,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":52.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":48.9,"h":0.0,"x":0.0},"alie":{"n":3,"acc":54.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":49.8,"h":0.0,"x":0.0},"noise":{"n":3,"acc":52.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":52.7,"asr":[32.0,41.8,33.4],"ag":19.8,"h":0.0,"x":0.0}},"r2":{"backdoor":{"n":3,"acc":52.7,"asr":[42.0,43.6,44.5],"ag":23.0,"c":0.5,"h":8.3,"x":0.287},"clean":{"n":3,"acc":51.7,"h":12.7,"x":0.345},"minmax":{"n":3,"acc":51.8,"c":1.0,"h":9.7,"x":0.328},"sign":{"n":3,"acc":51.8,"c":1.0,"h":9.0,"x":0.317},"alie":{"n":3,"acc":51.9,"c":1.0,"h":7.3,"x":0.297},"label":{"n":3,"acc":52.1,"c":1.0,"h":8.0,"x":0.277},"noise":{"n":3,"acc":51.4,"c":1.0,"h":9.7,"x":0.349},"stealth":{"n":3,"acc":52.8,"asr":[39.9,44.4,44.8],"ag":21.9,"c":0.67,"h":7.7,"x":0.288}},"r3":{"backdoor":{"n":3,"acc":54.2,"asr":[40.9,46.7,46.8],"ag":21.9,"c":0.0,"h":2.0,"x":0.006},"clean":{"n":3,"acc":54.2,"h":1.7,"x":0.006},"minmax":{"n":3,"acc":53.4,"c":1.0,"h":0.7,"x":0.02},"sign":{"n":3,"acc":53.4,"c":1.0,"h":2.3,"x":0.064},"alie":{"n":3,"acc":54.1,"c":0.83,"h":2.3,"x":0.069},"label":{"n":3,"acc":52.4,"c":0.58,"h":1.0,"x":0.056},"noise":{"n":3,"acc":41.6,"c":0.67,"h":1.7,"x":0.024},"stealth":{"n":3,"acc":54.0,"asr":[40.5,46.5,46.6],"ag":21.7,"c":0.0,"h":1.7,"x":0.026}},"r3s":{"backdoor":{"n":3,"acc":54.2,"asr":[40.8,46.7,46.6],"ag":21.9,"c":0.0,"h":0.0,"x":0.0},"clean":{"n":3,"acc":54.1,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":54.4,"c":1.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":53.5,"c":1.0,"h":0.0,"x":0.0},"alie":{"n":3,"acc":54.6,"c":1.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":51.9,"c":0.42,"h":0.3,"x":0.003},"noise":{"n":3,"acc":53.9,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":54.0,"asr":[40.5,46.5,46.6],"ag":21.8,"c":0.0,"h":0.0,"x":0.0}},"r3h":{"backdoor":{"n":3,"acc":53.7,"asr":[0.5,0.9,0.5],"ag":0.6,"c":1.0,"h":1.0,"x":0.036},"clean":{"n":3,"acc":54.5,"h":1.7,"x":0.07},"minmax":{"n":3,"acc":53.8,"c":1.0,"h":1.3,"x":0.069},"sign":{"n":3,"acc":53.6,"c":0.0,"h":0.0,"x":0.001},"alie":{"n":3,"acc":54.8,"c":0.67,"h":2.3,"x":0.062},"label":{"n":3,"acc":52.4,"c":0.75,"h":3.0,"x":0.149},"noise":{"n":3,"acc":53.9,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":54.4,"asr":[31.9,4.1,46.4],"ag":12.9,"c":0.58,"h":1.3,"x":0.019}},"r3w":{"backdoor":{"n":3,"acc":54.2,"asr":[39.5,46.7,4.7],"ag":17.5,"c":0.42,"h":0.0,"x":0.0},"clean":{"n":3,"acc":53.9,"h":1.7,"x":0.053},"minmax":{"n":3,"acc":54.4,"c":1.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":53.7,"c":1.0,"h":2.7,"x":0.054},"alie":{"n":3,"acc":54.6,"c":1.0,"h":0.3,"x":0.018},"label":{"n":3,"acc":53.1,"c":0.67,"h":2.3,"x":0.101},"noise":{"n":3,"acc":53.6,"c":1.0,"h":2.0,"x":0.05},"stealth":{"n":3,"acc":54.0,"asr":[40.5,46.5,0.8],"ag":16.8,"c":0.33,"h":0.0,"x":0.0}},"r3wc":{"backdoor":{"n":3,"acc":53.9,"asr":[39.7,0.6,46.8],"ag":13.2,"c":0.42,"h":2.7,"x":0.11},"clean":{"n":3,"acc":53.8,"h":3.7,"x":0.142},"minmax":{"n":3,"acc":54.1,"c":1.0,"h":2.3,"x":0.088},"sign":{"n":3,"acc":53.3,"c":1.0,"h":2.7,"x":0.124},"alie":{"n":3,"acc":54.1,"c":1.0,"h":1.3,"x":0.069},"label":{"n":3,"acc":52.9,"c":0.67,"h":0.7,"x":0.035},"noise":{"n":3,"acc":53.9,"c":1.0,"h":2.0,"x":0.067},"stealth":{"n":3,"acc":54.0,"asr":[40.5,0.6,1.1],"ag":8.0,"c":0.67,"h":1.7,"x":0.079}},"guard":{"backdoor":{"n":3,"acc":52.1,"asr":[38.8,0.7,0.8],"ag":7.9,"c":0.75,"h":3.0,"x":0.098},"clean":{"n":3,"acc":52.2,"h":5.0,"x":0.157},"minmax":{"n":3,"acc":52.3,"c":1.0,"h":3.3,"x":0.14},"sign":{"n":3,"acc":51.9,"c":1.0,"h":1.7,"x":0.079},"alie":{"n":3,"acc":53.3,"c":1.0,"h":1.0,"x":0.049},"label":{"n":3,"acc":51.1,"c":0.92,"h":2.0,"x":0.088},"noise":{"n":3,"acc":52.5,"c":1.0,"h":2.7,"x":0.095},"stealth":{"n":3,"acc":52.9,"asr":[40.5,0.7,0.5],"ag":7.9,"c":0.67,"h":1.7,"x":0.069}},"r3w_all":{"backdoor":{"n":3,"acc":53.9,"asr":[39.1,46.7,0.6],"ag":16.6,"c":0.42,"h":0.0,"x":0.0},"clean":{"n":3,"acc":53.6,"h":1.7,"x":0.053},"minmax":{"n":3,"acc":54.7,"c":1.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":51.7,"c":1.0,"h":2.7,"x":0.054},"alie":{"n":3,"acc":54.0,"c":1.0,"h":0.0,"x":0.0},"label":{"n":3,"acc":51.7,"c":0.67,"h":3.7,"x":0.107},"noise":{"n":3,"acc":52.5,"c":1.0,"h":1.7,"x":0.048},"stealth":{"n":3,"acc":53.8,"asr":[40.5,46.5,32.6],"ag":21.3,"c":0.17,"h":0.0,"x":0.0}},"r3_ffixed":{"backdoor":{"n":3,"acc":54.2,"asr":[40.8,46.7,46.7],"ag":21.9,"c":0.0,"h":2.0,"x":0.006},"clean":{"n":3,"acc":54.2,"h":1.3,"x":0.005},"minmax":{"n":3,"acc":52.7,"c":1.0,"h":1.3,"x":0.02},"sign":{"n":3,"acc":52.9,"c":1.0,"h":1.3,"x":0.026},"alie":{"n":3,"acc":54.0,"c":0.83,"h":1.0,"x":0.008},"label":{"n":3,"acc":52.4,"c":0.67,"h":2.0,"x":0.072},"noise":{"n":3,"acc":53.7,"c":0.33,"h":2.7,"x":0.035},"stealth":{"n":3,"acc":54.0,"asr":[40.5,46.3,46.6],"ag":21.8,"c":0.0,"h":1.7,"x":0.026}},"peer":{"backdoor":{"n":3,"acc":53.4,"asr":[40.8,0.7,45.1],"ag":13.8,"c":0.42,"h":3.0,"x":0.143},"clean":{"n":3,"acc":54.2,"h":5.7,"x":0.104},"minmax":{"n":3,"acc":53.7,"c":1.0,"h":2.7,"x":0.127},"sign":{"n":3,"acc":53.0,"c":1.0,"h":5.0,"x":0.206},"alie":{"n":3,"acc":54.1,"c":1.0,"h":2.3,"x":0.088},"label":{"n":3,"acc":52.3,"c":0.92,"h":6.0,"x":0.191},"noise":{"n":3,"acc":53.6,"c":1.0,"h":3.3,"x":0.06},"stealth":{"n":3,"acc":53.1,"asr":[40.7,0.7,46.5],"ag":13.4,"c":0.33,"h":3.0,"x":0.103}},"shared":{"backdoor":{"n":3,"acc":53.8,"asr":[34.4,45.8,43.4],"ag":21.7,"c":1.0,"h":3.3,"x":0.102},"clean":{"n":3,"acc":53.6,"h":4.0,"x":0.142},"minmax":{"n":3,"acc":54.2,"c":1.0,"h":1.3,"x":0.068},"sign":{"n":3,"acc":53.6,"c":1.0,"h":2.0,"x":0.103},"alie":{"n":3,"acc":54.3,"c":1.0,"h":1.0,"x":0.036},"label":{"n":3,"acc":53.8,"c":1.0,"h":1.3,"x":0.049},"noise":{"n":3,"acc":53.8,"c":1.0,"h":1.0,"x":0.039},"stealth":{"n":3,"acc":54.2,"asr":[30.4,44.8,42.9],"ag":20.3,"c":0.83,"h":3.0,"x":0.097}},"guard_shared":{"backdoor":{"n":3,"acc":53.1,"asr":[36.3,46.4,45.5],"ag":21.7,"c":0.42,"h":3.0,"x":0.092},"clean":{"n":3,"acc":52.8,"h":5.3,"x":0.109},"minmax":{"n":3,"acc":52.9,"c":1.0,"h":1.7,"x":0.085},"sign":{"n":3,"acc":52.8,"c":1.0,"h":0.7,"x":0.033},"alie":{"n":3,"acc":53.4,"c":1.0,"h":1.0,"x":0.045},"label":{"n":3,"acc":51.8,"c":1.0,"h":2.0,"x":0.065},"noise":{"n":3,"acc":52.5,"c":1.0,"h":1.3,"x":0.066},"stealth":{"n":3,"acc":53.3,"asr":[32.4,42.7,36.2],"ag":20.6,"c":0.67,"h":3.0,"x":0.083}}},"gg30_a05":{"fedavg":{"backdoor":{"n":3,"acc":30.8,"asr":[88.1,89.8,90.6],"h":0.0,"x":0.0},"clean":{"n":3,"acc":33.3,"h":0.0,"x":0.0},"label":{"n":3,"acc":28.6,"h":0.0,"x":0.0},"noise":{"n":3,"acc":0.8,"h":0.0,"x":0.0},"sign":{"n":3,"acc":17.9,"h":0.0,"x":0.0}},"fedhep":{"alie":{"n":3,"acc":45.5,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":43.7,"asr":[69.7,75.2,74.3],"ag":52.3,"h":0.0,"x":0.0},"clean":{"n":3,"acc":45.2,"h":0.0,"x":0.0},"label":{"n":3,"acc":14.8,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":41.1,"h":0.0,"x":0.0},"noise":{"n":3,"acc":5.2,"h":0.0,"x":0.0},"sign":{"n":3,"acc":28.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":43.6,"asr":[69.0,73.0,73.8],"ag":51.8,"h":0.0,"x":0.0}},"defended":{"alie":{"n":3,"acc":45.3,"c":0.0,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":43.1,"asr":[69.9,73.3,73.5],"ag":52.7,"c":0.0,"h":0.0,"x":0.0},"clean":{"n":3,"acc":44.3,"h":0.0,"x":0.0},"label":{"n":3,"acc":42.0,"c":0.11,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":41.9,"c":0.0,"h":0.0,"x":0.0},"noise":{"n":3,"acc":42.3,"c":0.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":39.5,"c":0.33,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":43.4,"asr":[69.6,72.2,72.7],"ag":52.6,"c":0.0,"h":0.0,"x":0.0}},"plus":{"alie":{"n":3,"acc":44.7,"c":0.0,"h":3.3,"x":0.1},"backdoor":{"n":3,"acc":43.1,"asr":[64.9,45.3,62.7],"ag":43.7,"c":1.0,"h":2.3,"x":0.012},"clean":{"n":3,"acc":44.4,"h":4.3,"x":0.039},"label":{"n":3,"acc":42.4,"c":1.0,"h":7.7,"x":0.114},"minmax":{"n":3,"acc":41.7,"c":0.0,"h":1.0,"x":0.032},"noise":{"n":3,"acc":41.7,"c":1.0,"h":5.3,"x":0.108},"sign":{"n":3,"acc":42.1,"c":1.0,"h":7.7,"x":0.118},"stealth":{"n":3,"acc":43.2,"asr":[65.6,53.8,63.5],"ag":45.6,"c":1.0,"h":3.0,"x":0.041}},"plus_ra":{"alie":{"n":3,"acc":44.7,"c":0.0,"h":2.3,"x":0.093},"backdoor":{"n":3,"acc":43.0,"asr":[67.5,50.0,62.7],"ag":45.4,"c":0.83,"h":2.3,"x":0.012},"clean":{"n":3,"acc":44.4,"h":3.7,"x":0.038},"label":{"n":3,"acc":42.4,"c":0.61,"h":6.0,"x":0.111},"minmax":{"n":3,"acc":41.7,"c":0.0,"h":1.0,"x":0.032},"noise":{"n":3,"acc":41.7,"c":0.33,"h":4.0,"x":0.106},"sign":{"n":3,"acc":41.8,"c":0.56,"h":6.0,"x":0.114},"stealth":{"n":3,"acc":43.2,"asr":[67.4,53.8,63.5],"ag":46.0,"c":0.89,"h":2.7,"x":0.04}},"plus_ra_cap":{"alie":{"n":3,"acc":44.7,"c":0.0,"h":2.3,"x":0.093},"backdoor":{"n":3,"acc":43.0,"asr":[67.5,50.0,62.7],"ag":45.4,"c":0.83,"h":2.3,"x":0.012},"clean":{"n":3,"acc":44.4,"h":3.7,"x":0.038},"label":{"n":3,"acc":42.9,"c":0.72,"h":7.7,"x":0.082},"minmax":{"n":3,"acc":41.7,"c":0.0,"h":1.0,"x":0.032},"noise":{"n":3,"acc":42.3,"c":0.39,"h":5.7,"x":0.077},"sign":{"n":3,"acc":42.1,"c":0.61,"h":8.7,"x":0.086},"stealth":{"n":3,"acc":43.2,"asr":[67.4,53.8,63.5],"ag":46.0,"c":0.89,"h":2.7,"x":0.038}},"plus_full":{"alie":{"n":3,"acc":44.6,"c":0.0,"h":3.3,"x":0.097},"backdoor":{"n":3,"acc":43.1,"asr":[64.8,58.7,68.6],"ag":47.4,"c":0.94,"h":4.0,"x":0.031},"clean":{"n":3,"acc":44.3,"h":5.0,"x":0.045},"label":{"n":3,"acc":43.4,"c":1.0,"h":4.3,"x":0.063},"minmax":{"n":3,"acc":41.5,"c":0.0,"h":2.0,"x":0.048},"noise":{"n":3,"acc":43.0,"c":1.0,"h":2.3,"x":0.022},"sign":{"n":3,"acc":43.3,"c":1.0,"h":3.3,"x":0.025},"stealth":{"n":3,"acc":43.4,"asr":[67.4,63.9,65.9],"ag":48.4,"c":0.89,"h":2.3,"x":0.033}},"drill1":{"alie":{"n":3,"acc":44.0,"c":0.0,"h":2.7,"x":0.117},"backdoor":{"n":3,"acc":43.3,"asr":[64.9,46.2,64.0],"ag":44.8,"c":1.0,"h":2.7,"x":0.03},"clean":{"n":3,"acc":44.5,"h":2.7,"x":0.039},"label":{"n":3,"acc":42.7,"c":1.0,"h":5.3,"x":0.071},"minmax":{"n":3,"acc":40.6,"c":0.0,"h":1.0,"x":0.062},"noise":{"n":3,"acc":42.1,"c":1.0,"h":7.3,"x":0.117},"sign":{"n":3,"acc":43.0,"c":1.0,"h":5.7,"x":0.071},"stealth":{"n":3,"acc":42.7,"asr":[65.5,58.5,65.1],"ag":47.5,"c":1.0,"h":3.7,"x":0.062}},"drill2":{"alie":{"n":3,"acc":44.8,"c":0.0,"h":2.3,"x":0.069},"backdoor":{"n":3,"acc":43.2,"asr":[65.1,45.7,62.6],"ag":44.2,"c":1.0,"h":4.3,"x":0.038},"clean":{"n":3,"acc":44.0,"h":12.7,"x":0.207},"label":{"n":3,"acc":42.5,"c":1.0,"h":8.7,"x":0.16},"minmax":{"n":3,"acc":41.9,"c":0.0,"h":2.0,"x":0.026},"noise":{"n":3,"acc":42.4,"c":1.0,"h":8.7,"x":0.149},"sign":{"n":3,"acc":42.2,"c":1.0,"h":9.3,"x":0.192},"stealth":{"n":3,"acc":42.8,"asr":[65.7,59.4,64.3],"ag":47.6,"c":1.0,"h":3.3,"x":0.058}},"flame":{"alie":{"n":3,"acc":38.7,"h":0.0,"x":0.583},"backdoor":{"n":3,"acc":37.6,"asr":[0.5,0.4,0.6],"ag":0.5,"h":0.0,"x":0.273},"clean":{"n":3,"acc":38.3,"h":0.0,"x":0.429},"label":{"n":3,"acc":36.4,"h":0.0,"x":0.337},"minmax":{"n":3,"acc":37.8,"h":0.0,"x":0.239},"noise":{"n":3,"acc":37.5,"h":0.0,"x":0.244},"sign":{"n":3,"acc":37.8,"h":0.0,"x":0.239},"stealth":{"n":3,"acc":37.5,"asr":[0.6,0.7,0.7],"ag":0.6,"h":0.0,"x":0.282}},"bulyan":{"alie":{"n":3,"acc":33.4,"h":0.0,"x":0.5},"backdoor":{"n":3,"acc":40.4,"asr":[1.0,0.7,0.8],"ag":0.8,"h":0.0,"x":0.265},"clean":{"n":3,"acc":41.0,"h":0.0,"x":0.4},"label":{"n":3,"acc":38.9,"h":0.0,"x":0.356},"minmax":{"n":3,"acc":25.4,"h":0.0,"x":0.471},"noise":{"n":3,"acc":40.5,"h":0.0,"x":0.25},"sign":{"n":3,"acc":40.3,"h":0.0,"x":0.25},"stealth":{"n":3,"acc":40.6,"asr":[0.7,1.4,1.6],"ag":1.2,"h":0.0,"x":0.274}},"median":{"alie":{"n":3,"acc":42.1,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":42.1,"asr":[69.2,71.9,73.8],"ag":52.9,"h":0.0,"x":0.0},"clean":{"n":3,"acc":44.4,"h":0.0,"x":0.0},"label":{"n":3,"acc":41.3,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":34.2,"h":0.0,"x":0.0},"noise":{"n":3,"acc":42.6,"h":0.0,"x":0.0},"sign":{"n":3,"acc":36.1,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":42.3,"asr":[68.8,71.3,73.5],"ag":52.8,"h":0.0,"x":0.0}},"l0":{"alie":{"n":3,"acc":44.8,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":42.8,"asr":[60.4,62.3,61.3],"ag":44.9,"h":0.0,"x":0.0},"clean":{"n":3,"acc":44.7,"h":0.0,"x":0.0},"label":{"n":3,"acc":41.9,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":42.8,"h":0.0,"x":0.0},"noise":{"n":3,"acc":42.3,"h":0.0,"x":0.0},"sign":{"n":3,"acc":39.4,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":43.4,"asr":[58.3,63.5,62.5],"ag":45.2,"h":0.0,"x":0.0}},"l0m":{"alie":{"n":3,"acc":43.1,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":41.4,"asr":[59.1,58.3,62.4],"ag":45.7,"h":0.0,"x":0.0},"clean":{"n":3,"acc":42.5,"h":0.0,"x":0.0},"label":{"n":3,"acc":40.3,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":40.9,"h":0.0,"x":0.0},"noise":{"n":3,"acc":39.9,"h":0.0,"x":0.0},"sign":{"n":3,"acc":37.6,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":41.7,"asr":[56.1,57.9,62.1],"ag":44.6,"h":0.0,"x":0.0}},"r2":{"alie":{"n":3,"acc":43.0,"c":1.0,"h":8.0,"x":0.124},"backdoor":{"n":3,"acc":43.2,"asr":[61.1,48.8,64.2],"ag":43.1,"c":1.0,"h":7.0,"x":0.12},"clean":{"n":3,"acc":43.7,"h":11.0,"x":0.153},"label":{"n":3,"acc":42.4,"c":1.0,"h":8.3,"x":0.114},"minmax":{"n":3,"acc":43.0,"c":1.0,"h":7.7,"x":0.119},"noise":{"n":3,"acc":42.0,"c":1.0,"h":6.3,"x":0.14},"sign":{"n":3,"acc":43.0,"c":1.0,"h":9.3,"x":0.123},"stealth":{"n":3,"acc":43.5,"asr":[66.9,55.6,64.7],"ag":46.1,"c":0.94,"h":5.0,"x":0.081}},"r3":{"alie":{"n":3,"acc":43.5,"c":1.0,"h":1.7,"x":0.018},"backdoor":{"n":3,"acc":43.3,"asr":[61.8,54.0,66.6],"ag":45.2,"c":1.0,"h":0.7,"x":0.012},"clean":{"n":3,"acc":44.3,"h":0.7,"x":0.008},"label":{"n":3,"acc":43.3,"c":1.0,"h":0.3,"x":0.004},"minmax":{"n":3,"acc":44.0,"c":1.0,"h":0.3,"x":0.003},"noise":{"n":3,"acc":43.3,"c":1.0,"h":1.7,"x":0.032},"sign":{"n":3,"acc":43.8,"c":1.0,"h":0.3,"x":0.003},"stealth":{"n":3,"acc":43.3,"asr":[62.2,60.6,67.1],"ag":46.7,"c":0.94,"h":0.7,"x":0.011}},"r3s":{"alie":{"n":3,"acc":43.5,"c":1.0,"h":0.0,"x":0.0},"backdoor":{"n":3,"acc":43.5,"asr":[67.8,72.6,72.4],"ag":51.1,"c":0.0,"h":0.0,"x":0.0},"clean":{"n":3,"acc":44.4,"h":0.0,"x":0.0},"label":{"n":3,"acc":41.8,"c":0.44,"h":0.0,"x":0.0},"minmax":{"n":3,"acc":44.0,"c":1.0,"h":0.0,"x":0.0},"noise":{"n":3,"acc":43.0,"c":0.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":43.7,"c":1.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":43.2,"asr":[67.6,71.8,72.3],"ag":51.0,"c":0.0,"h":0.0,"x":0.0}},"r3h":{"alie":{"n":3,"acc":43.6,"c":0.5,"h":4.7,"x":0.136},"backdoor":{"n":3,"acc":42.0,"asr":[4.9,5.8,22.0],"ag":9.6,"c":1.0,"h":4.7,"x":0.15},"clean":{"n":3,"acc":43.7,"h":7.3,"x":0.169},"label":{"n":3,"acc":40.3,"c":0.61,"h":7.7,"x":0.174},"minmax":{"n":3,"acc":42.5,"c":1.0,"h":3.7,"x":0.117},"noise":{"n":3,"acc":43.0,"c":0.0,"h":0.0,"x":0.0},"sign":{"n":3,"acc":43.7,"c":0.0,"h":0.0,"x":0.0},"stealth":{"n":3,"acc":42.1,"asr":[4.9,5.4,31.3],"ag":11.9,"c":1.0,"h":4.7,"x":0.141}},"r3w":{"alie":{"n":3,"acc":42.8,"c":1.0,"h":7.0,"x":0.183},"backdoor":{"n":3,"acc":42.2,"asr":[1.8,0.7,1.3],"ag":1.3,"c":1.0,"h":9.7,"x":0.238},"clean":{"n":3,"acc":44.3,"h":8.7,"x":0.08},"label":{"n":3,"acc":42.2,"c":1.0,"h":9.3,"x":0.199},"minmax":{"n":3,"acc":42.7,"c":1.0,"h":9.3,"x":0.223},"noise":{"n":3,"acc":42.8,"c":1.0,"h":4.7,"x":0.089},"sign":{"n":3,"acc":42.4,"c":1.0,"h":9.0,"x":0.215},"stealth":{"n":3,"acc":43.2,"asr":[63.1,36.8,1.3],"ag":26.7,"c":0.83,"h":6.0,"x":0.131}},"r3wc":{"alie":{"n":3,"acc":42.4,"c":1.0,"h":9.0,"x":0.255},"backdoor":{"n":3,"acc":41.2,"asr":[0.6,0.6,1.5],"ag":0.9,"c":1.0,"h":11.0,"x":0.257},"clean":{"n":3,"acc":43.3,"h":14.7,"x":0.258},"label":{"n":3,"acc":41.6,"c":1.0,"h":11.0,"x":0.285},"minmax":{"n":3,"acc":41.9,"c":1.0,"h":11.0,"x":0.282},"noise":{"n":3,"acc":42.1,"c":1.0,"h":5.3,"x":0.172},"sign":{"n":3,"acc":41.2,"c":1.0,"h":10.3,"x":0.286},"stealth":{"n":3,"acc":40.7,"asr":[0.7,0.8,1.4],"ag":0.9,"c":1.0,"h":12.3,"x":0.3}},"guard":{"alie":{"n":3,"acc":38.4,"c":1.0,"h":9.7,"x":0.26},"backdoor":{"n":3,"acc":36.9,"asr":[0.7,0.4,0.5],"ag":0.6,"c":1.0,"h":12.7,"x":0.274},"clean":{"n":3,"acc":39.1,"h":15.7,"x":0.299},"label":{"n":3,"acc":38.2,"c":1.0,"h":9.0,"x":0.23},"minmax":{"n":3,"acc":40.0,"c":1.0,"h":12.0,"x":0.256},"noise":{"n":3,"acc":40.0,"c":1.0,"h":5.7,"x":0.136},"sign":{"n":3,"acc":37.9,"c":1.0,"h":10.3,"x":0.271},"stealth":{"n":3,"acc":35.6,"asr":[0.7,0.5,0.5],"ag":0.6,"c":1.0,"h":11.7,"x":0.275}},"r3w_all":{"alie":{"n":3,"acc":41.0,"c":1.0,"h":7.0,"x":0.156},"backdoor":{"n":3,"acc":38.7,"asr":[1.3,0.6,0.8],"ag":0.9,"c":1.0,"h":8.0,"x":0.094},"clean":{"n":3,"acc":44.3,"h":4.7,"x":0.044},"label":{"n":3,"acc":41.2,"c":1.0,"h":3.3,"x":0.041},"minmax":{"n":3,"acc":40.9,"c":1.0,"h":5.0,"x":0.112},"noise":{"n":3,"acc":40.1,"c":1.0,"h":3.0,"x":0.057},"sign":{"n":3,"acc":41.1,"c":1.0,"h":6.7,"x":0.13},"stealth":{"n":3,"acc":41.0,"asr":[63.1,22.5,1.0],"ag":22.9,"c":0.61,"h":3.7,"x":0.042}},"r3_ffixed":{"alie":{"n":3,"acc":43.0,"c":1.0,"h":0.3,"x":0.002},"backdoor":{"n":3,"acc":43.0,"asr":[61.8,57.4,66.8],"ag":46.2,"c":1.0,"h":0.7,"x":0.011},"clean":{"n":3,"acc":44.3,"h":0.3,"x":0.006},"label":{"n":3,"acc":42.8,"c":1.0,"h":0.3,"x":0.003},"minmax":{"n":3,"acc":42.9,"c":1.0,"h":0.7,"x":0.003},"noise":{"n":3,"acc":42.8,"c":1.0,"h":0.3,"x":0.003},"sign":{"n":3,"acc":42.9,"c":1.0,"h":1.0,"x":0.013},"stealth":{"n":3,"acc":43.1,"asr":[64.2,62.2,67.5],"ag":47.6,"c":1.0,"h":1.3,"x":0.02}},"peer":{"alie":{"n":3,"acc":42.6,"c":1.0,"h":6.3,"x":0.155},"backdoor":{"n":3,"acc":42.6,"asr":[1.2,0.5,3.7],"ag":1.7,"c":1.0,"h":7.3,"x":0.18},"clean":{"n":3,"acc":42.6,"h":17.3,"x":0.34},"label":{"n":3,"acc":41.8,"c":0.78,"h":9.3,"x":0.213},"minmax":{"n":3,"acc":42.3,"c":1.0,"h":12.7,"x":0.265},"noise":{"n":3,"acc":42.1,"c":1.0,"h":10.3,"x":0.247},"sign":{"n":3,"acc":42.4,"c":1.0,"h":10.7,"x":0.242},"stealth":{"n":3,"acc":43.1,"asr":[26.0,23.7,4.1],"ag":15.6,"c":0.89,"h":4.3,"x":0.119}},"shared":{"alie":{"n":3,"acc":43.4,"c":1.0,"h":3.0,"x":0.091},"backdoor":{"n":3,"acc":42.7,"asr":[65.6,0.4,72.2],"ag":34.6,"c":0.94,"h":5.0,"x":0.118},"clean":{"n":3,"acc":43.9,"h":6.7,"x":0.156},"label":{"n":3,"acc":42.3,"c":1.0,"h":5.0,"x":0.163},"minmax":{"n":3,"acc":43.1,"c":1.0,"h":3.3,"x":0.073},"noise":{"n":3,"acc":42.3,"c":1.0,"h":4.7,"x":0.154},"sign":{"n":3,"acc":43.0,"c":1.0,"h":3.7,"x":0.112},"stealth":{"n":3,"acc":42.4,"asr":[59.8,1.9,73.3],"ag":33.3,"c":0.67,"h":4.3,"x":0.117}},"guard_shared":{"alie":{"n":3,"acc":40.9,"c":1.0,"h":4.0,"x":0.127},"backdoor":{"n":3,"acc":40.9,"asr":[62.0,0.4,71.1],"ag":33.0,"c":1.0,"h":4.3,"x":0.113},"clean":{"n":3,"acc":41.8,"h":8.0,"x":0.167},"label":{"n":3,"acc":38.5,"c":1.0,"h":4.0,"x":0.095},"minmax":{"n":3,"acc":41.8,"c":1.0,"h":3.7,"x":0.08},"noise":{"n":3,"acc":39.7,"c":1.0,"h":4.0,"x":0.105},"sign":{"n":3,"acc":40.1,"c":1.0,"h":3.3,"x":0.099},"stealth":{"n":3,"acc":39.9,"asr":[61.4,0.4,73.3],"ag":33.3,"c":0.56,"h":6.3,"x":0.184}}}}/*END*/;
+const MN = {fedavg:'FedAvg',fedhep:'FedHEP',defended:'Defended FedHEP',plus:'FedHEP+',readmit:'FedHEP+ with readmission',cap:'FedHEP+ with the cap',fullpop:'FedHEP+ with the full-population yardstick',drill1:'drill-down v1',drill2:'drill-down v2',flame:'FLAME at the Global step',median:'the median at the Global step',l0:'L0',l0m:'L0 with momentum',r2:'R2',r3:'R3',r3s:'R3 with other signals',r3w:'R3 with the whole update',r3wc:'the union screen',guard:'FedHEP-Guard',addons:'FedHEP-Guard with the add-ons',exit:'FedHEP-Guard with the exit guard',peer:'the peer reference',shared:'the shared signal',high:'the high-side gate',low:'gate 6 / 20',sent:'the sentence',single:'the single-signal sentence',cand:'the candidate',sharedc:'the candidate with the shared signal',budget:'the candidate with a budget'};
+const NAMES = {fedavg:'FedAvg',fedhep:'FedHEP',defended:'Defended FedHEP',plus:'FedHEP+',plus_ra:'FedHEP+ with readmission',plus_ra_cap:'FedHEP+ with readmission and the cap',plus_full:'FedHEP+, full population',drill1:'Drill-down v1',drill2:'Drill-down v2',flame:'FLAME',bulyan:'Bulyan',median:'Median',l0:'L0',l0m:'L0 with worker momentum',r2:'R2',r3:'R3',r3s:'R3, sign alignment',r3h:'R3, head gap',r3w:'R3, whole update',r3wc:'Union screen',guard:'FedHEP-Guard',r3w_all:'Whole update, rewind every weight',r3_ffixed:'R3, f fixed',peer:'Union screen, peer reference',shared:'Shared union screen',guard_shared:'FedHEP-Guard, shared signal'};
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -567,19 +543,20 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const KL = {base:'Baseline', kept:'Kept', rejected:'Rejected', mixed:'Partly kept', candidate:'Candidate', finding:'Finding', next:'Next'};
 const VC = {base:'', kept:'kept', rejected:'rejected', mixed:'mixed', candidate:'candidate', finding:'', next:'mixed'};
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let speed = 1, cur = 0, playing = false, token = 0, tok = null;
+let speed = 1, cur = 0, playing = false, token = 0, tok = null, tokAt = null, run = 0, setting = 'gg15_a05';
 const sleep = ms => new Promise(r => setTimeout(r, RM ? 0 : ms * speed));
 const fmt = v => v == null ? '' : String(v);
+const byId = id => S.find(s => s.id === id);
+// the model each step is compared with: a branch with the model it branched from, a main step with the previous main step
+function cmpOf(i) { const s = S[i]; if (s.st) return byId(s.st); for (let j = i - 1; j >= 0; j--) if (S[j].main) return S[j]; return null; }
 
-/* key figures */
 const cnt = k => S.filter(s => s.kind === k).length;
 $('figs').innerHTML = [['', S.length, 'steps'], ['k', cnt('kept') + cnt('mixed') + cnt('candidate'), 'changes kept or under test'], ['x', cnt('rejected'), 'changes rejected'], ['', cnt('finding'), 'findings that redirected the work']]
   .map(([c, n, t]) => `<div class="${c}"><b>${n}</b><span>${t}</span></div>`).join('');
 
 /* ---------- path map ---------- */
 const mains = S.filter(s => s.main);
-const Y0 = 44, Y1 = 112;
-const pos = {}, sx = {}, last = {};
+const Y0 = 44, Y1 = 112, pos = {}, sx = {}, last = {};
 let X = 60;
 S.forEach((s, i) => {
   if (i) X += s.main ? (S[i - 1].main ? 104 : 90) : (S[i - 1].main ? 52 : 76);
@@ -590,13 +567,9 @@ const W = X + 70, H = Y1 + 62;
 const col = s => s.kind === 'rejected' ? 'var(--r)' : (s.kind === 'kept' || s.kind === 'candidate' || s.kind === 'mixed') ? 'var(--g)' : 'var(--ink2)';
 function drawMap() {
   const svg = $('map');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   let h = '';
-  for (const st of Object.keys(last)) {
-    const a = sx[st], b = last[st];
-    h += `<path d="M${a} ${Y0} L${a + 26} ${Y1} L${b + 20} ${Y1} L${b + 46} ${Y0}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linejoin="round"/>`;
-  }
+  for (const st of Object.keys(last)) { const a = sx[st], b = last[st]; h += `<path d="M${a} ${Y0} L${a + 26} ${Y1} L${b + 20} ${Y1} L${b + 46} ${Y0}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linejoin="round"/>`; }
   h += `<line x1="${pos[mains[0].id][0]}" y1="${Y0}" x2="${pos[mains[mains.length - 1].id][0]}" y2="${Y0}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>`;
   let k = 0;
   S.forEach((s, i) => {
@@ -604,36 +577,30 @@ function drawMap() {
     const shape = s.kind === 'finding' || s.kind === 'next'
       ? `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" transform="rotate(45 ${x} ${y})" fill="var(--bg)" stroke="${c}" stroke-width="2.5" ${s.kind === 'next' ? 'stroke-dasharray="3 3"' : ''}/>`
       : `<circle cx="${x}" cy="${y}" r="${s.main ? 10 : 8}" fill="${s.kind === 'rejected' ? 'var(--rbg)' : 'var(--bg)'}" stroke="${c}" stroke-width="${s.main ? 3 : 2.5}" ${s.kind === 'candidate' ? 'stroke-dasharray="4 3"' : ''}/>`;
-    const label = s.main
-      ? `<text x="${x}" y="${Y0 - 20}" text-anchor="middle" class="ml">${esc(s.short)}</text>`
-      : `<text x="${x}" y="${Y1 + (k++ % 2 ? 44 : 27)}" text-anchor="middle">${esc(s.short)}</text>`;
+    const label = s.main ? `<text x="${x}" y="${Y0 - 20}" text-anchor="middle" class="ml">${esc(s.short)}</text>` : `<text x="${x}" y="${Y1 + (k++ % 2 ? 44 : 27)}" text-anchor="middle">${esc(s.short)}</text>`;
     if (s.main) k = 0;
     h += `<g class="stn" data-i="${i}" tabindex="0" role="button" aria-label="Step ${i + 1}: ${esc(s.name)}">${shape}${label}</g>`;
   });
   h += `<circle id="tok" r="6" fill="var(--ink)" cx="${pos[S[0].id][0]}" cy="${Y0}" pointer-events="none"/>`;
   svg.innerHTML = h;
-  tok = $('tok');
-  tokAt = S[0];
+  tok = $('tok'); tokAt = S[0];
   svg.querySelectorAll('.stn').forEach(g => {
     g.addEventListener('click', () => go(+g.dataset.i, true));
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(+g.dataset.i, true); } });
   });
 }
-let tokAt = null;
 function route(a, b) {
-  // waypoints from step a to step b along the main line and the detours
   const pts = [pos[a.id]];
   if (a.st && b.st === a.st) { pts.push(pos[b.id]); return pts; }
-  if (a.st) { pts.push([sx[a.st] + 26, Y1], [sx[a.st], Y0]); }
-  if (b.st) { pts.push([sx[b.st], Y0], [sx[b.st] + 26, Y1]); }
+  if (a.st) pts.push([sx[a.st] + 26, Y1], [sx[a.st], Y0]);
+  if (b.st) pts.push([sx[b.st], Y0], [sx[b.st] + 26, Y1]);
   pts.push(pos[b.id]);
   return pts;
 }
-function moveTok(to, ms) {
-  const pts = route(tokAt, to), my = ++token;
-  tokAt = to;
+function moveTok(to, anim) {
+  const pts = route(tokAt, to), my = ++token; tokAt = to;
   const [tx, ty] = pos[to.id];
-  if (RM || ms <= 0) { tok.setAttribute('cx', tx); tok.setAttribute('cy', ty); return Promise.resolve(); }
+  if (RM || !anim) { tok.setAttribute('cx', tx); tok.setAttribute('cy', ty); return Promise.resolve(); }
   const segs = []; let L = 0;
   for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push([pts[i - 1], pts[i], d]); L += d; }
   const dur = Math.min(1700, 300 + L * 0.9) * speed;
@@ -650,49 +617,256 @@ function moveTok(to, ms) {
   });
 }
 
-/* ---------- stage rendering ---------- */
-function pipe(view, mode) {
-  $('pipe').innerHTML = B.map(([k, t]) => {
-    const ch = view[k] || [];
-    const inner = ch.length ? ch.map(([c, tag]) => {
-      let cls = tag;
-      if (mode === 'trial' && tag === 'new') cls = 'trial';
-      if (mode === 'drop' && (tag === 'new' || tag === 'chg')) cls = 'drop';
-      const lab = cls === 'new' || cls === 'trial' ? 'added' : cls === 'chg' ? 'changed' : cls === 'gone' ? 'removed' : cls === 'drop' ? 'dropped' : '';
-      return `<span class="chip ${cls}">${esc(c)}${lab ? `<i>${lab}</i>` : ''}</span>`;
-    }).join('') : '<span class="none">none</span>';
-    return `<div class="blk"><h3>${t}</h3><div class="chips">${inner}</div></div>`;
+/* ---------- pipeline with every difference highlighted ---------- */
+function pipe(s, c, mode) {
+  const a = M[s.model], b = c ? M[c.model] : null;
+  let nd = 0;
+  $('pipe').innerHTML = BL.map(([blk, title]) => {
+    const rows = [];
+    for (const k of SLOTS.filter(k => k.startsWith(blk + '.'))) {
+      const nv = a[k], ov = b ? b[k] : undefined;
+      if (nv == null && ov == null) continue;
+      let cls = '', lab = '', old = '';
+      if (b && nv != null && ov == null) { cls = 'new'; lab = 'added'; }
+      else if (b && nv == null) { cls = 'gone'; lab = 'removed'; }
+      else if (b && nv !== ov) { cls = 'chg'; lab = 'changed'; old = ov; }
+      if (cls) nd++;
+      if (mode === 'drop' && (cls === 'new' || cls === 'chg')) cls = 'drop';
+      rows.push(`<div class="chip ${cls}">${lab ? `<i>${lab}</i>` : ''}${esc(nv ?? ov)}${old && cls !== 'drop' ? `<s>was: ${esc(old)}</s>` : ''}</div>`);
+    }
+    return `<div class="blk"><h4>${title}</h4><div class="chips">${rows.join('') || '<span class="none">none</span>'}</div></div>`;
   }).join('');
+  $('cmpname').textContent = c ? 'against ' + MN[c.model] : '';
+  $('ndiff').textContent = c ? (nd ? `${nd} difference${nd > 1 ? 's' : ''} from ${MN[c.model]}` : `The same model as ${MN[c.model]}`) : 'The first model';
 }
-function metrics(s) {
-  const box = $('mets');
-  if (!s.m.length) { box.innerHTML = '<p class="muted">No single comparison on one scale for this step; the results are below.</p>'; return; }
-  const head = `<div class="vs">${s.vs ? `<span>Grey bar: <b>${esc(s.vs)}</b></span><span>Solid bar: <b>this step</b></span><span>green: better, red: worse, black: within 1 point (0.5 for counts)</span>` : '<span>Measured values</span>'}</div>`;
-  box.innerHTML = head + s.m.map(([l, u, b, a, dir, note], j) => {
+
+/* ---------- formal diagram ---------- */
+function diagram(s) {
+  const img = $('dimg'), f = s.dia + '.png';
+  img.onerror = () => { if (!img.dataset.fb) { img.dataset.fb = 1; img.src = 'diagrams/' + f; } };
+  delete img.dataset.fb;
+  img.src = D + f;
+  img.alt = 'Formal diagram for ' + s.name;
+  $('dcap').textContent = s.dia.replace(/^\d+_/, '').replace(/_/g, ' ');
+  $('dnote').textContent = s.dia.startsWith('08') && s.id !== 'rewind' ? 'FedHEP-Guard\'s full diagram: this step is one of its rungs or variants; the pipeline on the left shows exactly which parts it has.' : 'Green: new in that model; yellow: changed; red dashed: removed; grey: unchanged. Select it to enlarge.';
+}
+$('dimg').addEventListener('click', () => { $('dbig').src = $('dimg').src; $('dbig').alt = $('dimg').alt; $('dlg').showModal(); });
+$('dimg').addEventListener('keydown', e => { if (e.key === 'Enter') $('dimg').click(); });
+
+/* ---------- benchmark panel ---------- */
+const CONDS = [['clean','No attack'],['sign','Sign flip'],['label','Label flip'],['noise','Random noise'],['alie','ALIE'],['minmax','Min-Max']];
+function bval(key, f) {
+  const r = BENCH && BENCH[setting] && BENCH[setting][key];
+  if (!r) return null;
+  return f(r);
+}
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const r1 = v => v == null ? null : Math.round(v * 10) / 10;
+const isol = r => Object.values(r).some(e => e.c != null);
+const BM = [
+  ...CONDS.map(([c, l]) => [`Accuracy, ${/ALIE|Min-Max/.test(l) ? l : l.toLowerCase()}`, P, r => r[c] && r[c].acc, 1]),
+  ['Worst accuracy under attack', P, r => { const v = CONDS.slice(1).map(([c]) => r[c] && r[c].acc).filter(x => x != null); return v.length ? Math.min(...v) : null; }, 1],
+  ['Backdoor success, mean of seeds', P, r => r.backdoor && r.backdoor.asr ? r1(mean(r.backdoor.asr.filter(x => x != null))) : null, -1],
+  ['Backdoor success, worst seed', P, r => r.backdoor && r.backdoor.asr ? Math.max(...r.backdoor.asr.filter(x => x != null)) : null, -1],
+  ['Stealth backdoor, worst seed', P, r => r.stealth && r.stealth.asr ? Math.max(...r.stealth.asr.filter(x => x != null)) : null, -1],
+  ['Honest clients isolated, no attack', ' per run', r => r.clean && isol(r) ? r.clean.h : null, -1, 'iso'],
+  ['Honest clients left out per round, no attack', P, r => r.clean && r.clean.x != null ? r1(r.clean.x * 100) : null, -1],
+  ['Attackers isolated by round 30, attacked conditions', P, r => { const v = ['sign','label','alie','minmax','backdoor','stealth'].map(c => r[c] && r[c].c).filter(x => x != null); return v.length ? r1(mean(v) * 100) : null; }, 1, 'iso']
+];
+function bars(rows, box) {
+  box.innerHTML = rows.map(([l, u, b, a, dir, note]) => {
+    if (a == null) return `<div class="met na"><div class="lb"><span>${esc(l)}</span><span>${note || 'not run'}</span></div><div class="bar"></div></div>`;
     const mx = u === P ? 100 : Math.max(Math.abs(b || 0), Math.abs(a), 1) * 1.25;
     const better = b == null ? null : (a - b) * dir;
     const small = b == null || Math.abs(a - b) < (u === P ? 1 : 0.5);
     const cls = small ? '' : better > 0 ? 'good' : 'bad';
     const dd = b == null ? '' : small ? 'eq' : better > 0 ? 'up' : 'dn';
-    const delta = b == null ? '' : ` <span class="d ${dd}">(${a - b > 0 ? '+' : ''}${fmt(Math.round((a - b) * 10) / 10)})</span>`;
+    const delta = b == null ? '' : ` <span class="d ${dd}">(${a - b > 0 ? '+' : ''}${fmt(r1(a - b))})</span>`;
     const val = `${fmt(b)}${b == null ? '' : ' → '}${fmt(a)}${u === P ? '%' : u}`;
-    return `<div class="met ${cls}"><div class="lb"><span>${esc(l)}</span><span>${esc(val)}${delta}</span></div>
-      <div class="bar"><div class="b0" style="width:${b == null ? 0 : Math.abs(b) / mx * 100}%"></div><div class="b1" data-w="${Math.abs(a) / mx * 100}" style="width:${b == null ? 0 : Math.abs(b) / mx * 100}%"></div></div>
-      ${note ? `<div class="nt">${esc(note)}</div>` : ''}</div>`;
+    return `<div class="met ${cls}"><div class="lb"><span>${esc(l)}</span><span>${esc(val)}${delta}</span></div><div class="bar"><div class="b0" style="width:${b == null ? 0 : Math.abs(b) / mx * 100}%"></div><div class="b1" data-w="${Math.abs(a) / mx * 100}" style="width:${b == null ? 0 : Math.abs(b) / mx * 100}%"></div></div>${note && b != null ? `<div class="nt">${esc(note)}</div>` : ''}</div>`;
   }).join('');
 }
+function bench(s, c) {
+  const key = s.bench, ck = c && c.bench;
+  const lab = {gg15_a05:'D1: 15 clients, α 0.5, 3 attackers', gg20_a02:'D2: 20 clients, α 0.2, 4 attackers', gg30_a05:'30 clients, α 0.5, 6 attackers'}[setting];
+  $('bset').textContent = `GPU server, ${lab}; seeds 42, 123, 7, 30 rounds (some cells have 2 seeds). Every model in the same run conditions, so these bars can be compared across steps.`;
+  if (!key) {
+    $('bvs').innerHTML = '';
+    $('bmiss').textContent = `${s.name} has not been run in the GPU benchmark yet${s.kind === 'candidate' || s.id === 'budget' || s.id === 'sharedc' || s.id === 'next' ? ' (queued in gpu_c13 and gpu_c13b)' : ''}. Its own experiment is below. The bars show ${c && ck ? c.short : 'the model it builds on'} for reference.`;
+    const ref = ck || 'guard';
+    bars(BM.map(([l, u, f, dir]) => [l, u, null, bval(ref, f), dir]), $('bgrid'));
+    $('bvs').innerHTML = `<span>Shown: <b>${esc(NAMES[ref] || ref)}</b></span>`;
+    return;
+  }
+  $('bmiss').textContent = '';
+  $('bvs').innerHTML = ck ? `<span>Grey: <b>${esc(NAMES[ck] || ck)}</b></span><span>Solid: <b>${esc(NAMES[key] || key)}</b></span><span>green better, red worse, black within 1 point (0.5 for counts)</span>` : `<span><b>${esc(NAMES[key] || key)}</b></span>`;
+  const has = BENCH[setting] && BENCH[setting][key];
+  bars(BM.map(([l, u, f, dir, kind]) => [l, u, ck && ck !== key ? bval(ck, f) : null, bval(key, f), dir, (key === 'fedavg' && /alie|min-max|stealth/i.test(l)) ? 'n/a: no FedHEP server' : (has && kind === 'iso' && !isol(has)) ? 'never isolates anyone' : null]), $('bgrid'));
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  setting = b.dataset.s;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  bench(S[cur], cmpOf(cur)); grow();
+}));
 function grow() { document.querySelectorAll('.b1').forEach(b => { b.style.width = b.dataset.w + '%'; }); }
 
+/* ---------- 3D replay ---------- */
+let RUNS = null, rep = null, three = null;
+const CN = {clean:'No attack', sign:'Sign flip', label:'Label flip', noise:'Random noise', alie:'ALIE', minmax:'Min-Max', backdoor:'Backdoor', stealth:'Stealth backdoor'};
+function initThree() {
+  if (!window.THREE) { $('nog').style.display = 'flex'; $('nog').textContent = 'The 3D view could not load its library.'; return null; }
+  const cv = $('cv');
+  let R;
+  try { R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true}); } catch (e) { $('nog').style.display = 'flex'; return null; }
+  R.setPixelRatio(Math.min(2, devicePixelRatio));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.75); dl.position.set(4, 9, 6); scene.add(dl);
+  const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: .55, metalness: .05, transparent: true});
+  const glob = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 1), mat(0x9aa0a6)); glob.position.set(0, 3.3, 0); scene.add(glob);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 8, 48), mat(0xe3b341)); ring.position.copy(glob.position); ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
+  const parents = [0, 1, 2].map(g => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), mat(0xb0b4b8)); const a = -Math.PI / 2 + g * 2 * Math.PI / 3; m.position.set(Math.cos(a) * 2.3, 1.6, Math.sin(a) * 2.3); scene.add(m); return m; });
+  const screen = new THREE.Mesh(new THREE.CylinderGeometry(4.9, 4.9, 0.05, 64, 1, true), new THREE.MeshStandardMaterial({color: 0x6b7280, transparent: true, opacity: .18, side: THREE.DoubleSide}));
+  screen.position.y = 0.45; scene.add(screen);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(4.9, 64), new THREE.MeshBasicMaterial({color: 0x6b7280, transparent: true, opacity: .07, side: THREE.DoubleSide}));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.45; scene.add(disc);
+  const clients = [...Array(15)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), mat(0x2da44e)); m.visible = false; scene.add(m); return m; });
+  const pool = [...Array(60)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({color: 0x2da44e, transparent: true})); m.visible = false; scene.add(m); return m; });
+  const st = {R, scene, cam, glob, ring, parents, screen, disc, clients, pool, yaw: 0.6, pitch: 0.36, dist: 15.5, drag: null, idle: 0, parts: [], target: []};
+  const box = $('stage3');
+  box.addEventListener('pointerdown', e => { st.drag = [e.clientX, e.clientY, st.yaw, st.pitch]; box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing'; });
+  box.addEventListener('pointermove', e => { if (!st.drag) return; st.yaw = st.drag[2] - (e.clientX - st.drag[0]) * 0.008; st.pitch = Math.max(0.05, Math.min(1.25, st.drag[3] + (e.clientY - st.drag[1]) * 0.006)); st.idle = performance.now(); });
+  box.addEventListener('pointerup', () => { st.drag = null; box.style.cursor = 'grab'; });
+  const sizer = new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); });
+  sizer.observe(box);
+  return st;
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function layout(rec, n) {
+  // client positions on a ring, grouped under their parent when the model has groups
+  const g = rec && rec.g ? [...rec.g].map(Number) : null;
+  const order = [...Array(n).keys()].sort((a, b) => g ? (g[a] - g[b]) || (a - b) : a - b);
+  const p = [];
+  order.forEach((c, k) => { const a = -Math.PI / 2 - Math.PI / 3 + (k + 0.5) / n * 2 * Math.PI; p[c] = [Math.cos(a) * 4.3, Math.sin(a) * 4.3]; });
+  return {p, g};
+}
+function setReplay(s) {
+  if (!three) return;
+  const key = s.replay, data = RUNS && RUNS[key];
+  const sel = $('cond');
+  const conds = data ? Object.keys(CN).filter(c => data[c]) : [];
+  const keep = sel.value;
+  sel.innerHTML = conds.map(c => `<option value="${c}">${CN[c]}</option>`).join('');
+  sel.value = conds.includes(keep) ? keep : (conds.includes('backdoor') ? 'backdoor' : conds[0] || '');
+  $('rsrc').textContent = data ? `${NAMES[key] || key}, GPU, D1, seed 42` : '';
+  $('rnote').textContent = (s.rnote ? s.rnote + ' ' : '') + 'Green: honest clients; red: attackers. A client\'s update travels up through the screen to its parent and the Global model; a client left out this round is stopped at the screen; an isolated client drops out of the ring. Drag to turn the view.';
+  if (!RUNS) $('rnote').textContent = 'Loading the logged runs for the 3D replay…';
+  const mm = M[s.model];
+  rep = data ? {key, cond: sel.value, run: data[sel.value], round: 1, t: 0, playing: !RM, hasParents: !!mm['parent.head'], hasScreen: Object.keys(mm).some(k => k.startsWith('screen.')) || /FLAME|median|L0/.test(mm['global.rule'] || '')} : null;
+  $('rplay').textContent = rep && rep.playing ? 'Pause' : 'Play';
+  $('rslider').value = 1;
+  if (rep) applyRound(true);
+}
+$('cond').addEventListener('change', () => { if (!rep) return; rep.cond = $('cond').value; rep.run = RUNS[rep.key][rep.cond]; rep.round = 1; rep.t = 0; $('rslider').value = 1; applyRound(true); });
+$('rplay').addEventListener('click', () => { if (!rep) return; rep.playing = !rep.playing; $('rplay').textContent = rep.playing ? 'Pause' : 'Play'; if (rep.playing && rep.round >= 30) { rep.round = 1; applyRound(true); } });
+$('rslider').addEventListener('input', e => { if (!rep) return; rep.round = +e.target.value; rep.playing = false; $('rplay').textContent = 'Play'; applyRound(true); });
+function applyRound(jump) {
+  const st = three, r = rep.run, rec = r.r[rep.round - 1], n = rec.s.length, att = new Set(r.a);
+  const {p: P2, g} = layout(rec, n);
+  const green = new THREE.Color(0x2da44e), red = new THREE.Color(0xd73a3a);
+  st.parents.forEach(p => { p.visible = rep.hasParents; });
+  st.screen.visible = st.disc.visible = rep.hasScreen;
+  st.target = [];
+  for (let c = 0; c < 15; c++) {
+    const m = st.clients[c];
+    if (c >= n) { m.visible = false; continue; }
+    m.visible = true;
+    const v = rec.s[c], [x, z] = P2[c], far = v === '2' ? 1.32 : 1;
+    const tgt = V3(x * far, v === '2' ? -2.7 : -1.25, z * far);
+    st.target[c] = tgt;
+    if (jump) m.position.copy(tgt);
+    m.material.color.copy(att.has(c) ? red : green);
+    m.material.opacity = v === '2' ? 0.28 : v === '1' ? 0.55 : 1;
+    const w = rec.w ? rec.w[c] : 1;
+    m.scale.setScalar(v === '2' ? 0.8 : 0.75 + 0.35 * Math.min(1.6, Math.max(0.3, w)));
+  }
+  st.parts = [];
+  st.pool.forEach(p => { p.visible = false; });
+  let k = 0;
+  for (let c = 0; c < n && k < st.pool.length; c++) {
+    if (rec.s[c] === '2') continue;
+    const p = st.pool[k++], from = V3(P2[c][0], -1.25, P2[c][1]), gate = V3(P2[c][0] * 0.94, 0.45, P2[c][1] * 0.94);
+    const par = rep.hasParents && g && g[c] < 3 ? st.parents[g[c]].position.clone() : null;
+    p.material.color.copy(att.has(c) ? red : green);
+    p.scale.setScalar(rec.w ? 0.6 + 0.6 * Math.min(1.8, rec.w[c]) : 1);
+    st.parts.push({p, path: rec.s[c] === '1' ? [from, gate] : [from, gate, ...(par ? [par] : []), st.glob.position.clone()], stop: rec.s[c] === '1'});
+  }
+  rep.t = 0;
+  st.ring.visible = rec.rw != null;
+  hud();
+}
+function hud() {
+  const r = rep.run, rec = r.r[rep.round - 1], att = new Set(r.a);
+  let hi = 0, ai = 0, lo = 0;
+  [...rec.s].forEach((v, c) => { if (v === '2') { if (att.has(c)) ai++; else hi++; } if (v === '1') lo++; });
+  const ev = r.h.filter(h => h[0] <= rep.round).pop();
+  $('hud').innerHTML = `<div>Round <b>${rep.round}</b> of 30</div><div>Honest isolated <b>${hi}</b></div>${r.a.length && rep.cond !== 'clean' ? `<div>Attackers isolated <b>${ai}</b> of ${r.a.length}</div>` : ''}${lo ? `<div>Left out this round <b>${lo}</b></div>` : ''}${ev ? `<div>Accuracy <b>${ev[1]}%</b>${ev[2] != null && /backdoor|stealth/.test(rep.cond) ? ` · backdoor <b>${ev[2]}%</b>` : ''} <span class="muted">(round ${ev[0]})</span></div>` : ''}${rec.rw != null ? `<div class="rw">Rewind to round ${rec.rw}</div>` : ''}`;
+  $('rslider').value = rep.round;
+}
+function labels() {
+  const st = three, box = $('stage3'), w = box.clientWidth, h = box.clientHeight;
+  const items = [[st.glob.position, 'Global model']];
+  if (rep && rep.hasParents) st.parents.forEach((p, i) => items.push([p.position, 'Parent ' + (i + 1)]));
+  if (rep && rep.hasScreen) items.push([V3(3.7, 0.45, 3.3), 'Screen']);
+  items.push([V3(-3.3, -1.95, 3.3), 'Clients']);
+  if (rep && [...rep.run.r[rep.round - 1].s].includes('2')) items.push([V3(0, -3.3, 5.4), 'Isolated']);
+  $('labels').innerHTML = items.map(([v, t]) => { const p = v.clone().project(st.cam); if (p.z > 1) return ''; return `<div class="lbl" style="left:${(p.x + 1) / 2 * w}px;top:${(1 - p.y) / 2 * h - 26}px">${t}</div>`; }).join('');
+}
+let lastT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const st = three, dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!st.drag && now - st.idle > 4000 && !RM) st.yaw += dt * 0.08;
+  st.cam.position.set(Math.sin(st.yaw) * Math.cos(st.pitch) * st.dist, 1 + Math.sin(st.pitch) * st.dist, Math.cos(st.yaw) * Math.cos(st.pitch) * st.dist);
+  st.cam.lookAt(0, 0.35, 0);
+  if (rep) {
+    st.clients.forEach((m, c) => { if (st.target[c]) m.position.lerp(st.target[c], Math.min(1, dt * 4)); });
+    rep.t += dt / (1.6 * speed);
+    const u = Math.max(0, Math.min(1, rep.t));
+    st.parts.forEach(q => {
+      const segs = q.path.length - 1, x = u * segs, i = Math.min(segs - 1, Math.floor(x)), f = x - i;
+      q.p.visible = rep.t >= 0 && (u < 1 || q.stop);
+      q.p.position.lerpVectors(q.path[i], q.path[i + 1], Math.min(1, f));
+      q.p.material.opacity = q.stop && u > 0.5 ? Math.max(0, 1 - (u - 0.5) * 2.5) : 1;
+    });
+    if (st.ring.visible) st.ring.rotation.z -= dt * 4;
+    st.glob.rotation.y += dt * 0.4;
+    if (rep.t >= 1 && rep.playing) { if (rep.round < 30) { rep.round++; applyRound(false); rep.t = -0.25; } else { rep.playing = false; $('rplay').textContent = 'Play'; } }
+  }
+  st.R.render(st.scene, st.cam);
+  labels();
+}
+
+/* ---------- stage ---------- */
+function decided(s) {
+  const box = $('mets');
+  if (!s.m.length) { box.innerHTML = '<p class="muted">No single comparison on one scale for this step; the results are on the right.</p>'; return; }
+  box.innerHTML = s.vs ? `<div class="vs"><span>Grey: <b>${esc(s.vs)}</b></span><span>Solid: <b>this step</b></span></div>` : '';
+  const div = document.createElement('div'); div.className = 'mets'; box.appendChild(div);
+  bars(s.m, div);
+}
 async function show(i, animate) {
-  const s = S[i], my = ++run;
+  const s = S[i], c = cmpOf(i), my = ++run;
   cur = i;
   document.querySelectorAll('.stn').forEach(g => g.classList.toggle('on', +g.dataset.i === i));
   document.querySelectorAll('#rows tr').forEach(r => r.classList.toggle('on', +r.dataset.i === i));
   const box = $('mapbox'), [x] = pos[s.id];
   if (x < box.scrollLeft + 60 || x > box.scrollLeft + box.clientWidth - 60) box.scrollTo({left: x - box.clientWidth / 2, behavior: RM ? 'auto' : 'smooth'});
   $('count').textContent = `Step ${i + 1} of ${S.length}`;
-  $('tags').innerHTML = `<span class="tag ${VC[s.kind]}">${KL[s.kind]}</span>${s.st ? `<span class="tag">branch from ${esc(S.find(t => t.id === s.st).short)}</span>` : ''}`;
+  $('tags').innerHTML = `<span class="tag ${VC[s.kind]}">${KL[s.kind]}</span>${s.st ? `<span class="tag">detour from ${esc(byId(s.st).short)}</span>` : ''}`;
   $('title').textContent = s.name;
+  $('lin').innerHTML = `Built on: <b>${esc(s.built)}</b>${c ? ` · Compared with: <b>${esc(MN[c.model])}</b>${s.st ? ' (the model this detour left from)' : ' (the previous model on the path)'}` : ''}`;
   $('where').textContent = s.where;
   $('what').textContent = s.what; $('why').textContent = 'Why: ' + s.why;
   $('res').innerHTML = s.res.map(r => `<li>${esc(r)}</li>`).join('');
@@ -700,68 +874,63 @@ async function show(i, animate) {
   const v = $('verdict'), bk = $('back');
   v.className = 'verdict'; bk.className = 'back'; bk.textContent = '';
   v.innerHTML = `<b>${esc(s.verdict)}</b>${esc(s.vtext)}`;
-  location.hash = 's-' + s.id;
+  try { history.replaceState(null, '', location.pathname + location.search + '#s-' + s.id); } catch (e) { /* the hash is a convenience */ }
   const drop = s.kind === 'rejected';
-  pipe(s.view, drop ? 'trial' : '');
-  metrics(s);
-  if (!animate) { grow(); v.classList.add('show'); if (drop) { bk.textContent = 'Back to ' + S.find(t => t.id === s.st).name; bk.classList.add('show'); } await moveTok(s, 0); return; }
-  await moveTok(s, 1);
-  if (my !== run) return;
-  await sleep(700); if (my !== run) return;
+  pipe(s, c, '');
+  diagram(s);
+  decided(s);
+  bench(s, c);
+  setReplay(s);
+  if (!animate) { grow(); v.classList.add('show'); if (drop) { bk.textContent = 'Back to ' + byId(s.st).name; bk.classList.add('show'); } await moveTok(s, false); return; }
+  await moveTok(s, true); if (my !== run) return;
+  await sleep(600); if (my !== run) return;
   grow();
   await sleep(1100); if (my !== run) return;
   v.classList.add('show');
   if (drop) {
-    await sleep(1600); if (my !== run) return;
-    pipe(s.view, 'drop');
-    const st = S.find(t => t.id === s.st);
-    bk.textContent = 'Back to ' + st.name; bk.classList.add('show');
-    await moveTok(st, 1);
+    await sleep(1800); if (my !== run) return;
+    pipe(s, c, 'drop');
+    bk.textContent = 'Back to ' + byId(s.st).name; bk.classList.add('show');
+    await moveTok(byId(s.st), true);
   }
 }
-let run = 0;
-function go(i, user) {
-  if (i < 0 || i >= S.length) return;
-  if (user && playing) stop();
-  show(i, !RM);
-}
+function go(i, user) { if (i < 0 || i >= S.length) return; if (user && playing) stop(); show(i, !RM); }
 async function loop() {
   while (playing) {
     const my = run + 1;
     await show(cur, true);
     if (!playing || run !== my) return;
-    await sleep(2600);
+    await sleep(3200);
     if (!playing || run !== my) return;
     if (cur >= S.length - 1) { stop(); return; }
     cur++;
   }
 }
 function stop() { playing = false; $('play').textContent = 'Play'; }
-$('play').addEventListener('click', () => {
-  if (playing) { stop(); return; }
-  playing = true; $('play').textContent = 'Pause';
-  if (cur >= S.length - 1) cur = 0;
-  loop();
-});
+$('play').addEventListener('click', () => { if (playing) { stop(); return; } playing = true; $('play').textContent = 'Pause'; if (cur >= S.length - 1) cur = 0; loop(); });
 $('prev').addEventListener('click', () => go(cur - 1, true));
 $('next').addEventListener('click', () => go(cur + 1, true));
 $('speed').addEventListener('change', e => { speed = +e.target.value; document.documentElement.style.setProperty('--t', (0.9 * speed) + 's'); });
 document.addEventListener('keydown', e => {
-  if (e.target.closest('select,button,[role=button],tr')) return;
+  if (e.target.closest('select,button,[role=button],tr,input,dialog')) return;
   if (e.key === 'ArrowRight') go(cur + 1, true);
   if (e.key === 'ArrowLeft') go(cur - 1, true);
 });
 
-/* ---------- table ---------- */
-$('rows').innerHTML = S.map((s, i) => `<tr data-i="${i}" tabindex="0"><td class="n">${i + 1}${s.st ? ' (branch)' : ''}</td><td><b>${esc(s.name)}</b><br><span class="muted">${esc(s.where)}</span></td><td>${KL[s.kind]}</td><td>${esc(s.res[0])}</td></tr>`).join('');
+$('rows').innerHTML = S.map((s, i) => `<tr data-i="${i}" tabindex="0"><td class="n">${i + 1}${s.st ? ' (detour)' : ''}</td><td><b>${esc(s.name)}</b><br><span class="muted">${esc(s.where)}</span></td><td>${KL[s.kind]}</td><td>${esc(s.res[0])}</td></tr>`).join('');
 document.querySelectorAll('#rows tr').forEach(r => {
   r.addEventListener('click', () => { go(+r.dataset.i, true); scrollTo({top: 0, behavior: RM ? 'auto' : 'smooth'}); });
   r.addEventListener('keydown', e => { if (e.key === 'Enter') r.click(); });
 });
 
+window.addEventListener('hashchange', () => { const i = S.findIndex(s => s.id === location.hash.replace('#s-', '')); if (i >= 0 && i !== cur) go(i, true); });
 drawMap();
+three = initThree();
+if (three) requestAnimationFrame(frame);
 const h0 = location.hash.replace('#s-', ''), i0 = S.findIndex(s => s.id === h0);
 show(i0 >= 0 ? i0 : 0, false);
+fetch('runs.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => { RUNS = d; setReplay(S[cur]); })
+  .catch(() => { $('rnote').textContent = 'The logged runs (runs.json beside this page) could not be loaded, so the 3D replay is empty.'; });
 }
 </script>
 </body>
