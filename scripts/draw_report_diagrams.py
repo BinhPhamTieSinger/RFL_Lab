@@ -1,6 +1,7 @@
 """Flow diagrams of the report (docs/report/figures/diagrams/*.png), with every label typeset in LaTeX.
 
   python scripts/draw_report_diagrams.py            # writes docs/report/diagrams/*.mmd and renders them (mmdc)
+  python scripts/draw_report_diagrams.py 22_l0_round 23_r2_round   # only these
 
 Labels are lists of lines. In a line, $...$ is inline math and everything else is text; a line that starts with
 $$ is a displayed formula. Mermaid typesets the whole label with KaTeX (mermaid 11; `<` must be written \\lt).
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -240,7 +242,8 @@ def guard_round() -> str:
         node("U", ["[1c] union of the two screens",
                    "$$z_i = \\min\\big(z_i^{\\mathrm{w}},\\ z_i^{\\mathrm{c}}\\big)$$"], "new"),
         node("EX", ["[4] $z_i < -2.5$", "in 3 rounds in a row?"], "changed", "decision"),
-        node("OUT", ["left out this round"], "same"),
+        node("OUT", ["left out this round", "never observed: the isolation test passes", "in the same round"],
+             "same"),
         node("KEEP", ["kept clients"], "same"),
         node("EV", ["evidence", "$$E_i \\leftarrow 0.7\\,E_i + 0.3\\,z_i$$"], "same"),
         node("ISO", ["[4] $E_i < -1.5$ and $z_i < -1.5$", "in 3 rounds in a row?"], "changed", "decision"),
@@ -416,6 +419,335 @@ def research_path() -> str:
         STYLE])
 
 
+
+# ---- One diagram per step of the research path (docs/journey). Colours compare each model with the model the step
+# is measured against on the path: green new, yellow changed, red dashed removed, grey unchanged.
+Z_FORMULA = ("$$z_i = \\frac{s_i - \\mathrm{med}(s)}{\\max\\big(1.4826\\,\\mathrm{MAD}(s),\\ "
+             "0.1\\,|\\mathrm{med}(s)|\\big)}$$")
+EV_FORMULA = "$$E_i \\leftarrow 0.7\\,E_i + 0.3\\,z_i$$"
+L0_FORMULA = ("$$\\Delta = \\mathrm{TM}_f\\Big(\\mathrm{NNM}_f\\big(\\mathrm{ARC}_f(\\Delta_1, \\dots, "
+              "\\Delta_n)\\big)\\Big)$$")
+GAP_FORMULA = "$$g = \\frac{\\max_k \\delta_k}{\\mathrm{med}_k\\,\\delta_k}$$"
+FINDING_LEGEND = legend(("measured", "k"), ("cause or failure", "x"), ("what it points to", "w"))
+
+
+def plus_screen(cls: str = "same") -> list[str]:
+    """FedHEP+'s screen as the shared start of the variant diagrams."""
+    return [
+        node("UP", ["updates $\\Delta_i$ of clients not isolated"], "same"),
+        node("S", ["score against the coordinate-wise median", "$$s_i = \\cos(v_i, \\tilde r)$$"], cls),
+        node("Z", ["robust z-score", Z_FORMULA], cls),
+        node("EV", ["evidence", EV_FORMULA], cls),
+    ]
+
+
+def readmission() -> str:
+    return "\n".join([
+        "flowchart TD", *plus_screen(),
+        node("ISO", ["$$E_i < -1.5\\ ?$$"], "same", "decision"),
+        node("PERM", ["isolated, but still scored every round", "against the kept clients' median and MAD"],
+             "changed"),
+        node("RA", ["$$E_i > -0.75\\ ?$$"], "new", "decision"),
+        node("BACK", ["readmitted: in the next aggregation again"], "new"),
+        node("AG", ["regroup, then parents and Global: SCCF over kept clients"], "same"),
+        edge("UP", "S"), edge("S", "Z"), edge("Z", "EV"), edge("EV", "ISO"), edge("ISO", "PERM", "yes"),
+        edge("PERM", "RA"), edge("RA", "BACK", "yes"), edge("RA", "PERM", "no"), edge("BACK", "AG"),
+        CHANGE_LEGEND, STYLE])
+
+
+def cap() -> str:
+    return "\n".join([
+        "flowchart TD", *plus_screen(),
+        node("OUT", ["left out ($z_i < -2.5$) or isolated ($E_i < -1.5$)"], "same"),
+        node("RA", ["readmission when $E_i > -0.75$"], "new"),
+        node("CAP", ["more than $\\lfloor 0.34\\, n \\rfloor$ out?"], "new", "decision"),
+        node("KEEP", ["keep out only the $\\lfloor 0.34\\, n \\rfloor$ lowest evidence", "the rest are put back"],
+             "new"),
+        node("AG", ["regroup, then parents and Global: SCCF over kept clients"], "same"),
+        edge("UP", "S"), edge("S", "Z"), edge("Z", "EV"), edge("EV", "OUT"), edge("OUT", "RA"),
+        edge("RA", "CAP"), edge("CAP", "KEEP", "yes"), edge("CAP", "AG", "no"), edge("KEEP", "AG"),
+        CHANGE_LEGEND, STYLE])
+
+
+def full_population() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["updates of every client not banned", "isolated ones included"], "changed"),
+        node("S", ["score against the median over $\\mathcal{A}$",
+                   "$$s_i = \\cos\\big(v_i,\\ \\mathrm{med}_{k \\in \\mathcal{A}}\\, v_k\\big)$$"], "changed"),
+        node("Z", ["robust z over the same population",
+                   "$$z_i = \\frac{s_i - \\mathrm{med}_{\\mathcal{A}}(s)}{\\max\\big(1.4826\\,"
+                   "\\mathrm{MAD}_{\\mathcal{A}}(s),\\ 0.1\\,|\\mathrm{med}_{\\mathcal{A}}(s)|\\big)}$$",
+                   "$\\mathcal{A}$: every client not banned, so the yardstick never shrinks"], "changed"),
+        node("EV", ["evidence", EV_FORMULA], "same"),
+        node("ISO", ["$$E_i < -1.5\\ ?$$"], "same", "decision"),
+        node("PERM", ["isolated for good"], "same"),
+        node("AG", ["parents and Global: SCCF over kept clients"], "same"),
+        edge("UP", "S"), edge("S", "Z"), edge("Z", "EV"), edge("EV", "ISO"), edge("ISO", "PERM", "yes"),
+        edge("ISO", "AG", "no"),
+        CHANGE_LEGEND, STYLE])
+
+
+def l0_round() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["updates $\\Delta_i$ from clients trained as in FedHEP"], "same"),
+        node("PAR", ["parents: SCCF, norm bound $k = 2$"], "same"),
+        node("ARC", ["ARC: clip the $k$ largest updates to the $(k{+}1)$-th norm",
+                     "$$k = \\Big\\lfloor 2\\,\\frac{f}{n}\\,(n - f) \\Big\\rfloor$$"], "new"),
+        node("NNM", ["NNM: replace each update by the mean of its $n - f$ nearest",
+                     "$$\\tilde\\Delta_i = \\frac{1}{n - f}\\sum_{j \\in N_{n-f}(i)} \\Delta_j$$"], "new"),
+        node("TM", ["trimmed mean: drop $f$ values per side, per coordinate", L0_FORMULA], "new"),
+        node("G", ["Global model $w \\leftarrow w + \\Delta$"], "same"),
+        node("OLD", ["Global SCCF trust weights and the trust ledger"], "gone"),
+        node("NB", ["nobody is removed: every update is bounded instead"], "same"),
+        edge("UP", "PAR"), edge("UP", "ARC"), edge("ARC", "NNM"), edge("NNM", "TM"), edge("TM", "G"),
+        edge("OLD", "ARC", "replaced by", dotted=True), edge("TM", "NB", dotted=True),
+        CHANGE_LEGEND, STYLE])
+
+
+def r2_round() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["updates $\\Delta_i$ of clients not isolated"], "same"),
+        node("S", ["FedHEP+'s score: root-head rows against the median", "$$s_i = \\cos(v_i, \\tilde r)$$"],
+             "new"),
+        node("Z", ["robust z-score", Z_FORMULA], "new"),
+        node("TS", ["two-sided: a client far above the others counts too", "$$z_i \\leftarrow -|z_i|$$"], "new"),
+        node("EV", ["evidence", EV_FORMULA], "new"),
+        node("EX", ["$z_i < -2.5$ in 3 rounds in a row?"], "new", "decision"),
+        node("ISO", ["$E_i < -1.5$ and $z_i < -1.5$ in 3 rounds in a row?"], "new", "decision"),
+        node("OUT", ["left out this round", "never observed: with patience 3 the isolation test",
+                     "passes in the same round, so the client is isolated instead"], "new"),
+        node("PERM", ["isolated for good"], "new"),
+        node("RG", ["regroup kept clients by weight similarity"], "new"),
+        node("L0", ["Global step: L0 over kept clients", L0_FORMULA], "same"),
+        edge("UP", "S"), edge("S", "Z"), edge("Z", "TS"), edge("TS", "EV"), edge("TS", "EX"),
+        edge("EX", "OUT", "yes"), edge("EV", "ISO"), edge("ISO", "PERM", "yes"), edge("EX", "RG", "no"),
+        edge("RG", "L0"),
+        CHANGE_LEGEND, STYLE])
+
+
+def r3_round() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["updates $\\Delta_i$ of clients not isolated"], "same"),
+        node("Z", ["root-head score, robust z, two-sided", "$$z_i \\leftarrow -|z_i|$$"], "same"),
+        node("D", ["sorted scores $s_{(1)} \\le \\dots \\le s_{(m)}$",
+                   "neighbour gaps $\\delta_k = s_{(k+1)} - s_{(k)}$"], "new"),
+        node("G", ["gap gate", GAP_FORMULA, "$$g \\ge 8\\ ?$$"], "new", "decision"),
+        node("ON", ["the scores split: z counts this round"], "new"),
+        node("OFF", ["one group only: nobody collects bad evidence", "$$z_i \\leftarrow \\max(z_i, 0)$$"], "new"),
+        node("P", ["patience, evidence, isolation, L0: as in R2"], "same"),
+        edge("UP", "Z"), edge("Z", "D"), edge("D", "G"), edge("G", "ON", "yes"), edge("G", "OFF", "no"),
+        edge("ON", "P"), edge("OFF", "P"),
+        CHANGE_LEGEND, STYLE])
+
+
+def whole_update() -> str:
+    return "\n".join([
+        "flowchart LR",
+        node("UP", ["client $i$'s update $\\Delta_i$"], "same"),
+        node("RH", ["root-head rows of the client's classes", "1.5% of the weights"], "gone"),
+        node("W", ["the whole weight update, BatchNorm buffers left out",
+                   "$$s_i = \\cos\\big(\\Delta_i^{\\setminus \\mathrm{BN}},\\ "
+                   "\\mathrm{med}_k\\,\\Delta_k^{\\setminus \\mathrm{BN}}\\big)$$"], "changed"),
+        node("R", ["robust z, two-sided, gap gate 8, patience, evidence, L0", "unchanged (R3)"], "same"),
+        edge("UP", "RH"), edge("UP", "W"), edge("W", "R"), edge("RH", "R", "before", dotted=True),
+        CHANGE_LEGEND, STYLE])
+
+
+def union_screen() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["updates $\\Delta_i$ of clients not isolated"], "same"),
+        node("SW", ["whole-update signal $s_i^{\\mathrm{w}}$", "robust z, two-sided, gap gate 8"], "same"),
+        node("SC", ["critical-layer signal",
+                    "$$s_i^{\\mathrm{c}} = \\frac{1}{5}\\sum_{\\ell \\in L^\\star} "
+                    "\\cos\\big(\\Delta_i^{(\\ell)}, \\mathrm{med}_k\\,\\Delta_k^{(\\ell)}\\big)$$",
+                    "$L^\\star$: the 5 shared layers where clients disagree most this round",
+                    "robust z, two-sided, its own gap gate"], "new"),
+        node("U", ["union: either signal can flag the client",
+                   "$$z_i = \\min\\big(z_i^{\\mathrm{w}},\\ z_i^{\\mathrm{c}}\\big)$$"], "new"),
+        node("P", ["patience, evidence, isolation, regroup, L0", "unchanged"], "same"),
+        edge("UP", "SW"), edge("UP", "SC"), edge("SW", "U"), edge("SC", "U"), edge("U", "P"),
+        CHANGE_LEGEND, STYLE])
+
+
+def rewind() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("U", ["union screen: client $i$ isolated in round $t$"], "same"),
+        node("B", ["the server keeps the Global model of the last 10 rounds"], "new"),
+        node("T", ["target round $t^\\star$: the first round of the unbroken run of",
+                   "$z_i < -2.5$ that ends now (at most 10 rounds back)"], "new"),
+        node("M", ["restore the trunk and the root head of the Global model and of every parent",
+                   "$$w \\leftarrow M \\odot w_{t^\\star} + (1 - M) \\odot w$$",
+                   "$M = 1$ on trunk and $W_r$, $0$ on $W_p$ and $W_l$"], "new"),
+        node("C", ["training continues without the isolated client"], "same"),
+        node("NOTE", ["fires after every isolation, honest ones too"], "new"),
+        edge("U", "T"), edge("B", "T"), edge("T", "M"), edge("M", "C"), edge("M", "NOTE", dotted=True),
+        CHANGE_LEGEND, STYLE])
+
+
+def exit_guard() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("X", ["test input $x$ of client $i$ (prediction time only)"], "same"),
+        node("E", ["FedHEP ensemble prediction $\\hat y$"], "same"),
+        node("D", ["linear exits on early trunk layers $d = 1, 2, 3$",
+                   "trained on the client's own clean data"], "new"),
+        node("S", ["disagreement of the exits with $\\hat y$",
+                   "$$s(x) = 1 - \\frac{1}{3}\\sum_d e_d[\\hat y]$$"], "new"),
+        node("Q", ["$$s(x) > \\tau_i\\ ?$$", "$\\tau_i$ from the client's held-out split"], "new", "decision"),
+        node("V", ["the exits vote"], "new"),
+        node("K", ["keep $\\hat y$"], "same"),
+        edge("X", "E"), edge("X", "D"), edge("E", "S"), edge("D", "S"), edge("S", "Q"), edge("Q", "V", "yes"),
+        edge("Q", "K", "no"),
+        CHANGE_LEGEND, STYLE])
+
+
+def honest_isolation_causes() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("M", ["honest clients isolated per run, no attack (GPU)",
+                   "15 clients: 4.3; 30 clients: 14.7; 50 clients: 22.0"], "k"),
+        node("C1", ["cause 1: the gap gate opens by chance",
+                    "chance that $g \\ge 8$ with no attacker:", "13% at 12 clients, 51% at 30, 81% at 50"], "x"),
+        node("C2", ["cause 2: the smaller parent groups drift away together",
+                    "the whole-update signal includes the parent head $W_p$",
+                    "parent membership explains about 64% of the z variance (Acer)"], "x"),
+        node("F1", ["a threshold that grows with the number of clients;",
+                    "calibrated per client count"], "w"),
+        node("F2", ["shared signal (heads left out): removes cause 2,", "but misses backdoor attackers"], "w"),
+        edge("M", "C1"), edge("M", "C2"), edge("C1", "F1"), edge("C2", "F2"),
+        FINDING_LEGEND, STYLE])
+
+
+def plus_failures() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("P", ["FedHEP+: one-sided root-head screen, permanent isolation"], "k"),
+        node("F1", ["1. honest but unusual clients isolated", "27 in 3 runs at D2 with no attack (Mac)"], "x"),
+        node("F2", ["2. adaptive attackers not seen",
+                    "ALIE and Min-Max sit closer to the median than honest clients", "0 of 9 caught (GPU, D1)"],
+             "x"),
+        node("F3", ["3. a backdoor that got in stays", "13.9% after 100 rounds, attackers isolated (GPU)"], "x"),
+        node("G1", ["gap gate: act only when scores split"], "w"),
+        node("G2", ["two-sided screen, whole-update and critical-layer signals"], "w"),
+        node("G3", ["rewind on isolation"], "w"),
+        edge("P", "F1"), edge("P", "F2"), edge("P", "F3"), edge("F1", "G1"), edge("F2", "G2"), edge("F3", "G3"),
+        legend(("the model", "k"), ("failure", "x"), ("FedHEP-Guard's answer", "w")), STYLE])
+
+
+def peer_reference() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("Y", ["class set $Y_i$ of each client (its class mask)"], "same"),
+        node("J", ["Jaccard similarity of class sets",
+                   "$$J_{ij} = \\frac{|Y_i \\cap Y_j|}{|Y_i \\cup Y_j|}$$"], "new"),
+        node("P", ["peers $P_i$: the $\\lceil \\kappa\\,(m - 1) \\rceil$ others with the largest $J_{ij}$",
+                   "$\\kappa = 1/3$"], "new"),
+        node("R", ["each client's own reference",
+                   "$$\\tilde r_i = \\mathrm{med}_{j \\in P_i}\\, v_j, \\qquad s_i = \\cos(v_i, \\tilde r_i)$$"],
+             "changed"),
+        node("G", ["one global median reference $\\tilde r$"], "gone"),
+        node("Z", ["robust z, two-sided, gap gates, union, patience, evidence", "unchanged"], "same"),
+        edge("Y", "J"), edge("J", "P"), edge("P", "R"), edge("R", "Z"), edge("G", "R", "replaced by", dotted=True),
+        CHANGE_LEGEND, STYLE])
+
+
+def two_gates(low: str, cls_low: str) -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("Z", ["two-sided z per signal (whole update, critical layers)"], "same"),
+        node("G", ["gap ratio of the round", GAP_FORMULA], "same"),
+        node("LO", [f"low side ($z_i < 0$): counts if $g \\ge {low}$"], cls_low, "decision"),
+        node("HI", ["high side ($z_i > 0$, folded to $-|z_i|$):", "counts only if $g \\ge 20$"], "new",
+             "decision"),
+        node("U", ["union, patience, evidence, isolation", "unchanged"], "same"),
+        edge("Z", "G"), edge("G", "LO"), edge("G", "HI"), edge("LO", "U"), edge("HI", "U"),
+        CHANGE_LEGEND, STYLE])
+
+
+def high_gate() -> str:
+    return two_gates("8", "same")
+
+
+def low_gate() -> str:
+    return two_gates("6", "changed")
+
+
+def sentence() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("I", ["union screen isolates client $i$"], "same"),
+        node("S", ["sentence: out for 5 rounds"], "new"),
+        node("B", ["comes back with its evidence reset", "$$E_i \\leftarrow 0$$"], "new"),
+        node("P", ["probation (variant): isolated again", "after 1 bad round instead of 3"], "new"),
+        node("Q", ["isolated a second time?"], "new", "decision"),
+        node("PERM", ["isolated for good"], "changed"),
+        node("OLD", ["permanent at the first isolation"], "gone"),
+        edge("I", "S"), edge("S", "B"), edge("B", "P", dotted=True), edge("B", "Q"), edge("Q", "PERM", "yes"),
+        edge("OLD", "I", "before", dotted=True),
+        CHANGE_LEGEND, STYLE])
+
+
+def single_signal_sentence() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("I", ["union screen isolates client $i$"], "same"),
+        node("T", ["two-signal: both signals' gated $z < -1.5$", "in one of its last 5 scored rounds?"], "new",
+             "decision"),
+        node("PERM", ["isolated for good"], "same"),
+        node("S", ["sentence: back after 5 rounds, evidence reset;", "second isolation permanent"], "new"),
+        edge("I", "T"), edge("T", "PERM", "yes"), edge("T", "S", "no: one signal only"),
+        CHANGE_LEGEND, STYLE])
+
+
+def candidate() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("U", ["union screen: two signals, two-sided"], "same"),
+        node("G", ["gap gate: low side 6, high side 20", "(FedHEP-Guard: 8 on both sides)"], "changed"),
+        node("B", ["bad round: $b_i(t) = 1$ when the gated $z_i < -1.5$"], "same"),
+        node("W", ["window: 3 bad rounds among the last 5 scored rounds",
+                   "$$\\sum_{t' \\in T_i} b_i(t') \\ge 3 \\ \\text{and}\\ E_i < -1.5$$",
+                   "(FedHEP-Guard: 3 in a row; a clean round resets the count)"], "changed"),
+        node("PERM", ["isolated for good"], "same"),
+        node("RW", ["rewind trunk and root head; L0 Global step"], "same"),
+        edge("U", "G"), edge("G", "B"), edge("B", "W"), edge("W", "PERM", "yes"), edge("PERM", "RW"),
+        CHANGE_LEGEND, STYLE])
+
+
+def budget() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("D", ["clients due for isolation this round", "(the candidate's window rule)"], "same"),
+        node("O", ["sorted by evidence, lowest first"], "new"),
+        node("Q", ["isolated so far $< \\lceil 1.5\\, f_0 \\rceil$ ?"], "new", "decision"),
+        node("I", ["isolated for good; rewind"], "same"),
+        node("K", ["stays in this round", "(the budget is spent)"], "new"),
+        edge("D", "O"), edge("O", "Q"), edge("Q", "I", "yes"), edge("Q", "K", "no"),
+        CHANGE_LEGEND, STYLE])
+
+
+def backdoor_growth() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("A", ["rounds 1-15: 3 attackers train the backdoor", "rounds 16-30: they train honestly"], "k"),
+        node("FA", ["FedAvg: one shared model",
+                    "lower at round 30 in 5 of 6 runs", "e.g. 68.6% to 58.7%"], "k"),
+        node("FH", ["FedHEP and Defended FedHEP: three heads",
+                    "higher at round 30 in all 12 runs", "22-33% at the stop to 54-75%", "most in the root head"],
+             "x"),
+        node("H", ["candidate causes, not yet tested:",
+                   "the root head is trained by every client and clean data never contain the trigger;",
+                   "5 local epochs instead of 3 (tested next: Acer c24)"], "w"),
+        edge("A", "FA"), edge("A", "FH"), edge("FH", "H"),
+        legend(("measured (Acer c20)", "k"), ("the surprise", "x"), ("open question", "w")), STYLE])
+
+
 DIAGRAMS = {
     "01_fedavg_round": fedavg, "02_fedhep_model": fedhep_model, "03_fedhep_round": fedhep_round,
     "04_defended_round": defended_round, "05_fedhep_plus_round": plus_round, "06_drill_down": drill_down,
@@ -424,13 +756,23 @@ DIAGRAMS = {
     "13_dropped_sign_align": dropped_sign_align, "14_dropped_critical": dropped_critical,
     "15_dropped_head_agreement": dropped_head_agreement, "16_dropped_f_fixed": dropped_f_fixed,
     "17_dropped_rewind_all": dropped_rewind_all, "18_shared_signal": shared_signal,
+    "19_readmission": readmission, "20_cap": cap, "21_full_population": full_population, "22_l0_round": l0_round,
+    "23_r2_round": r2_round, "24_r3_gap_gate": r3_round, "25_whole_update": whole_update,
+    "26_union_screen": union_screen, "27_rewind": rewind, "28_exit_guard": exit_guard,
+    "29_honest_isolation_causes": honest_isolation_causes, "30_fedhep_plus_failures": plus_failures,
+    "31_peer_reference": peer_reference, "32_high_gate": high_gate, "33_low_gate": low_gate,
+    "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
+    "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 
 
 def main() -> None:
     SRC.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
+    only = set(sys.argv[1:])
     for name, build in DIAGRAMS.items():
+        if only and name not in only:
+            continue
         source = SRC / f"{name}.mmd"
         source.write_text(build() + "\n")
         subprocess.run(["mmdc", "-i", str(source), "-o", str(OUT / f"{name}.png"), "-b", "#fcfcfb", "-s", "3",

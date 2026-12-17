@@ -132,6 +132,7 @@ if (fs.existsSync(captureRoot)) {
     captures.push({
       id: capture.id,
       method: capture.config.method,
+      label: capture.label,
       attack: capture.config.overrides["attack.kind"],
       config: capture.config,
     });

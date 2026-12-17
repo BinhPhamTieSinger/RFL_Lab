@@ -152,6 +152,7 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible,im
 </section>
 
 <style>
+.dia #dimgs{display:flex;flex-direction:column;gap:10px}
 .dia img{width:100%;height:auto;display:block;border-radius:8px;background:#fcfcfa;border:1px solid var(--line);cursor:zoom-in}
 .dia p{font-size:13px;color:var(--ink2);margin:8px 0 0}
 dialog{border:0;padding:0;max-width:96vw;max-height:94vh;background:#fcfcfa;border-radius:10px}
@@ -161,7 +162,7 @@ dialog::backdrop{background:rgb(0 0 0 / .6)}
 </style>
 <section class="panel side2 dia" aria-label="Formal diagram">
 <h3>The formal diagram <span id="dcap"></span></h3>
-<img id="dimg" alt="" tabindex="0">
+<div id="dimgs"></div>
 <p id="dnote"></p>
 </section>
 </div>
@@ -274,7 +275,7 @@ M.flame = ext('defended',{'screen.iso':null,'global.rule':'FLAME: majority clust
 M.median = ext('defended',{'screen.iso':null,'global.rule':'Coordinate-wise median of the updates'});
 M.l0 = ext('defended',{'screen.iso':null,'global.rule':'L0: ARC clip → nearest-neighbour mix → trimmed mean'});
 M.l0m = ext('l0',{'global.mom':'Worker momentum: each client\'s updates averaged over rounds'});
-M.r2 = ext('plus',{'global.rule':'L0: ARC clip → nearest-neighbour mix → trimmed mean','screen.side':'Two-sided: also flag clients too close to the median','screen.pat':'Patience: 3 bad rounds in a row'});
+M.r2 = ext('plus',{'global.rule':'L0: ARC clip → nearest-neighbour mix → trimmed mean','screen.side':'Two-sided: also flag clients too close to the median','screen.pat':'Patience: 3 bad rounds in a row','screen.cut':'Left out only after 3 rounds of z < −2.5: never observed, the isolation test passes in the same round'});
 M.r3 = ext('r2',{'screen.gate':'Gap gate 8: act only when the scores split in two'});
 M.r3s = ext('r3',{'screen.sig':'Signal: probe logits, head gap or sign alignment'});
 M.r3w = ext('r3',{'screen.sig':'Signal: the whole update'});
@@ -303,7 +304,7 @@ const S = [
  res:['Sign flip and random noise wreck it: 8.5% and 1.2%.','The plain backdoor reaches 88%.'],
  verdict:'Baseline', vtext:'Reproduced within 2 standard errors of the authors\' code (Phase 1a).',
  lesson:'A plain average has no defense: one sign-flipping client in five is enough to break it.', src:'Report 6.2, 6.4.'},
-{id:'fedhep', main:1, kind:'base', name:'FedHEP', short:'FedHEP', model:'fedhep', bench:'fedhep', replay:'fedhep', dia:'03_fedhep_round', built:'FedAvg',
+{id:'fedhep', main:1, kind:'base', name:'FedHEP', short:'FedHEP', model:'fedhep', bench:'fedhep', replay:'fedhep', dia:['03_fedhep_round','02_fedhep_model'], built:'FedAvg',
  where:'Mac, D1, 3 seeds (Phase 2)', vs:'FedAvg',
  m:[['D1 accuracy, no attack',P,38.1,47.8,1],['D1 accuracy, sign flip',P,8.5,33.7,1],['D1 accuracy, random noise',P,1.2,5.4,1],['D1 backdoor success',P,88.0,79.1,-1]],
  what:'Our team\'s personalised model: a shared trunk with a root head for everyone, a parent head per group and a local head per client.', why:'Personal heads fit each client\'s own classes, so accuracy is higher and an attack on the shared part hurts less.',
@@ -324,21 +325,21 @@ const S = [
  res:['Sign flip +8.3, label flip +3.1, on every seed.','Backdoor 79% → 21%.','Costs 0.5 points with no attack: some unusual honest clients are isolated.'],
  verdict:'Kept: first confirmed improvement', vtext:'Better than Defended FedHEP on all three seeds under sign flip, label flip and the backdoor.',
  lesson:'A relative, robust cut turns the separation the old defense already had into actual removal.', src:'Report chapter 4, 6.5.'},
-{id:'readmit', st:'plus', kind:'rejected', name:'Readmission', short:'Readmit', model:'readmit', bench:'plus_ra', replay:'plus_ra', dia:'05_fedhep_plus_round', built:'FedHEP+',
+{id:'readmit', st:'plus', kind:'rejected', name:'Readmission', short:'Readmit', model:'readmit', bench:'plus_ra', replay:'plus_ra', dia:'19_readmission', built:'FedHEP+',
  where:'Mac, D1, 3 seeds (Phase 3b)', vs:'FedHEP+',
  m:[['D1 accuracy, sign flip',P,46.34,44.67,1],['D1 accuracy, label flip',P,46.34,44.69,1],['D1 backdoor success',P,20.8,39.4,-1]],
  what:'Isolated clients keep being scored and come back once their evidence recovers.', why:'Honest clients isolated by mistake should be allowed back.',
  res:['26 attackers and 5 honest clients came back, all in rounds 22–30.','Backdoor 21% → 39%; honest isolations did not fall.'],
  verdict:'Rejected', vtext:'It frees the clients it should keep out.',
  lesson:'Late in training updates are small, so attackers look normal again; honest outliers stay unusual.', src:'Report 7.1a.'},
-{id:'cap', st:'plus', kind:'rejected', name:'The cap', short:'Cap', model:'cap', bench:'plus_ra_cap', replay:'plus_ra_cap', dia:'05_fedhep_plus_round', built:'FedHEP+ with readmission',
+{id:'cap', st:'plus', kind:'rejected', name:'The cap', short:'Cap', model:'cap', bench:'plus_ra_cap', replay:'plus_ra_cap', dia:'20_cap', built:'FedHEP+ with readmission',
  where:'Mac, D1, 3 seeds (Phase 3b)', vs:'FedHEP+',
  m:[['D1 accuracy, sign flip',P,46.34,44.81,1],['D1 accuracy, random noise',P,45.41,43.60,1],['D1 backdoor success',P,20.8,59.0,-1]],
  what:'Never leave out more than a third of the clients in one round, lowest evidence first.', why:'Bounds the damage of any false-isolation cascade.',
  res:['Once false isolations fill the places, attackers with milder evidence are put back: backdoor 59%.'],
  verdict:'Rejected', vtext:'A fixed quota lets attackers back in.',
  lesson:'A limit on removals must not decide who stays by rank alone.', src:'Report 7.1b.'},
-{id:'fullpop', st:'plus', kind:'rejected', name:'Full-population yardstick', short:'Full pop.', model:'fullpop', bench:'plus_full', replay:'plus_full', dia:'05_fedhep_plus_round', built:'FedHEP+',
+{id:'fullpop', st:'plus', kind:'rejected', name:'Full-population yardstick', short:'Full pop.', model:'fullpop', bench:'plus_full', replay:'plus_full', dia:'21_full_population', built:'FedHEP+',
  where:'Mac, D1, 3 seeds (Phase 3c)', vs:'FedHEP+',
  m:[['D1 backdoor success',P,20.8,54.1,-1],['D1 honest isolated, 15 runs',' in total',46,87,-1]],
  what:'The median and spread behind z are taken over every client, so removing one never shrinks the yardstick.', why:'The false-isolation cascade was thought to come from a shrinking yardstick.',
@@ -373,14 +374,14 @@ const S = [
  res:['They never exclude anyone: sign flippers and backdoors stay in.'],
  verdict:'Rejected', vtext:'No better than Defended FedHEP against sign flip or the backdoor.',
  lesson:'A robust average without removal limits damage but does not stop it.', src:'Report 7.3.'},
-{id:'fail1', main:1, kind:'finding', name:'Where FedHEP+ fails', short:'3 failures', model:'plus', bench:'plus', replay:'plus', dia:'05_fedhep_plus_round', built:'no change: diagnostics of FedHEP+',
+{id:'fail1', main:1, kind:'finding', name:'Where FedHEP+ fails', short:'3 failures', model:'plus', bench:'plus', replay:'plus', dia:'30_fedhep_plus_failures', built:'no change: diagnostics of FedHEP+',
  where:'Mac and GPU server', vs:null,
  m:[['D2 honest isolated, no attack, 3 runs (Mac)',' in total',null,27,-1],['D1 ALIE and Min-Max attackers caught (GPU)',' of 9',null,0,1],['Backdoor left after 100 rounds (GPU)',P,null,13.9,-1,'attackers isolated, backdoor stays'],['D1 backdoor, 5 attackers (Mac)',P,null,56.3,-1]],
  what:'No change: three studies of FedHEP+ in harder settings.', why:'Before building further, find out exactly where the best model breaks.',
  res:['Honest but unusual clients are isolated under strong skew.','Adaptive attackers (ALIE, Min-Max) sit close to the median: a one-sided screen never sees them.','A backdoor that got in stays after its attackers are removed.'],
  verdict:'Three failures to fix', vtext:'These set FedHEP-Guard\'s design goals.',
  lesson:'Honest outliers are far from typical too, and clever attackers stay close to it.', src:'Report 6.6, 6.7.'},
-{id:'l0', main:1, kind:'kept', name:'L0: bound every client\'s influence', short:'L0', model:'l0', bench:'l0', replay:'l0', dia:'08_fedhep_guard_round', built:'Defended FedHEP, not FedHEP+: the ladder restarts from the published model and adds one layer at a time',
+{id:'l0', main:1, kind:'kept', name:'L0: bound every client\'s influence', short:'L0', model:'l0', bench:'l0', replay:'l0', dia:'22_l0_round', built:'Defended FedHEP, not FedHEP+: the ladder restarts from the published model and adds one layer at a time',
  where:'Mac, D1, 3 seeds (Phase 6 ladder)', vs:'Defended FedHEP',
  m:[['D1 accuracy, no attack',P,48.39,47.56,1],['D1 accuracy, sign flip',P,38.08,41.65,1],['D1 backdoor success',P,78.7,62.5,-1]],
  what:'Defended FedHEP\'s Global step is replaced by a three-stage influence bound: clip each update, mix it with its nearest neighbours, take a trimmed mean. FedHEP+\'s screen is not in L0: it comes back in R2.', why:'A screen acts only after evidence builds; whatever gets through must still have bounded influence.',
@@ -394,69 +395,69 @@ const S = [
  res:['Worse than L0 alone in every D1 condition.'],
  verdict:'Rejected', vtext:'Worse everywhere.',
  lesson:'With 5 local epochs on non-IID data, momentum carries stale directions.', src:'Report 7.4a.'},
-{id:'r2', main:1, kind:'kept', name:'R2: FedHEP+\'s screen on L0, two-sided, with patience', short:'R2', model:'r2', bench:'r2', replay:'r2', dia:'08_fedhep_guard_round', built:'L0 plus FedHEP+\'s screen',
+{id:'r2', main:1, kind:'kept', name:'R2: FedHEP+\'s screen on L0, two-sided, with patience', short:'R2', model:'r2', bench:'r2', replay:'r2', dia:'23_r2_round', built:'L0 plus FedHEP+\'s screen',
  where:'Mac, D1, 3 seeds (Phase 6 ladder)', vs:'L0',
  m:[['D1 accuracy, no attack',P,47.56,46.99,1],['D1 accuracy, sign flip',P,41.65,46.00,1],['D1 backdoor success',P,62.5,22.6,-1],['D1 honest isolated, no attack',' per run',0,4.3,-1],['D2 honest isolated, no attack, 3 runs',' in total',0,38,-1]],
  what:'FedHEP+\'s screen returns on top of L0, made two-sided (clients suspiciously close to the median are flagged too) and patient (3 bad rounds in a row before acting).', why:'ALIE and Min-Max hide by sitting closer to the median than honest clients.',
  res:['Every ALIE and Min-Max attacker caught; the one-sided screen caught none.','At D2 it isolated 38 honest clients in 3 runs with no attack.'],
  verdict:'Kept, with a problem', vtext:'Catches adaptive attackers, but blames honest clients under skew.',
  lesson:'A two-sided cut always finds someone on each side; it needs a reason to act.', src:'Report 5.3, 6.9.'},
-{id:'r3', main:1, kind:'kept', name:'R3: the gap gate', short:'R3', model:'r3', bench:'r3', replay:'r3', dia:'08_fedhep_guard_round', built:'R2',
+{id:'r3', main:1, kind:'kept', name:'R3: the gap gate', short:'R3', model:'r3', bench:'r3', replay:'r3', dia:'24_r3_gap_gate', built:'R2',
  where:'Mac, D1 and D2 (held out), 3 seeds (Phase 6 ladder)', vs:'R2',
  m:[['D1 accuracy, sign flip',P,46.00,46.14,1],['D1 backdoor success',P,22.6,51.4,-1],['D2 accuracy, sign flip',P,51.86,54.26,1],['D2 honest isolated, no attack, 3 runs',' in total',38,3,-1]],
  what:'Blame no one in a round whose sorted scores have no gap at least 8 times the median gap.', why:'In honest rounds the scores form one group; attackers make a second.',
  res:['Honest isolations at D2: 38 → 3, and +2.4 points under sign flip there.','At D1 the gate changes little for sign flip (+0.1).','With the root-head signal the backdoor got back in at D1 (51%).'],
  verdict:'Kept; the signal must change', vtext:'Fixes FedHEP+\'s held-out failure, reopens the backdoor.',
  lesson:'The gate is right; the root head (1.5% of the weights) is the wrong thing to score.', src:'Report 5.3, 6.9.'},
-{id:'signals', st:'r3', kind:'rejected', name:'Other signals: probe logits, head gap, sign alignment', short:'Signals', model:'r3s', bench:'r3s', replay:'r3s', dia:'13_dropped_sign_align', built:'R3',
+{id:'signals', st:'r3', kind:'rejected', name:'Other signals: probe logits, head gap, sign alignment', short:'Signals', model:'r3s', bench:'r3s', replay:'r3s', dia:['12_dropped_output_signals','13_dropped_sign_align'], built:'R3',
  where:'GPU and Mac, D1, 3 seeds (Phase 6)', vs:'R3', m:[],
  what:'Score what the model predicts on probe images, the gap between heads, or the sign pattern of the update (AlignIns; the 3D replay and benchmark show sign alignment).', why:'A backdoor might show in outputs or signs where a cosine misses it.',
  res:['Probe logits and head gap miss the sign flippers.','Sign alignment catches every sign flipper but misses the backdoor (71–83%).','Critical layers alone catch the backdoor on 1 of 3 seeds: kept as half of the union.'],
  verdict:'Rejected', vtext:'None covers both crude attacks and the backdoor.',
  lesson:'Look at more of the weights, not at outputs.', src:'Report 7.4b–d.'},
-{id:'whole', main:1, kind:'kept', name:'The whole-update signal', short:'Whole update', model:'r3w', bench:'r3w', replay:'r3w', dia:'08_fedhep_guard_round', built:'R3',
+{id:'whole', main:1, kind:'kept', name:'The whole-update signal', short:'Whole update', model:'r3w', bench:'r3w', replay:'r3w', dia:'25_whole_update', built:'R3',
  where:'Mac, D1, 3 seeds; backdoor planted in rounds 1–10', vs:'R3, root head',
  m:[['D1 backdoor success, seed 123',P,19,0.5,-1],['D1 backdoor success, seed 7',P,47,0.9,-1],['D1 backdoor attackers caught',' of 9',1,9,1,'rounds 3–6']],
  what:'Score the cosine of the whole weight update instead of the root head\'s rows.', why:'A backdoor lives mostly in the trunk, which the root head does not see.',
  res:['Every backdoor attacker caught in rounds 3–6.','The stealth backdoor got through on seed 42 (61%).'],
  verdict:'Kept as half of the signal', vtext:'One view is not enough for the stealth backdoor.',
  lesson:'Each single view misses the backdoor on some seed.', src:'Report 5.4, 6.10, 6.11.'},
-{id:'union', main:1, kind:'kept', name:'The union screen: two signals', short:'Union', model:'r3wc', bench:'r3wc', replay:'r3wc', dia:'08_fedhep_guard_round', built:'R3 with the whole-update signal',
+{id:'union', main:1, kind:'kept', name:'The union screen: two signals', short:'Union', model:'r3wc', bench:'r3wc', replay:'r3wc', dia:['26_union_screen','14_dropped_critical'], built:'R3 with the whole-update signal',
  where:'Mac, D1, 3 seeds, stealth backdoor', vs:'R3, whole update',
  m:[['D1 stealth backdoor, seed 42',P,61,0.5,-1],['D1 stealth backdoor, seed 7',P,0.9,0.4,-1],['D1 honest isolated, stealth runs',' in 3 runs',9,14,-1]],
  what:'A second score on the 5 layers where clients disagree most; a client is flagged if either score flags it.', why:'Each signal alone missed the backdoor on a different seed.',
  res:['The stealth backdoor stopped on every seed.','More honest isolations, and 1.2 points below undefended FedHEP.'],
  verdict:'Kept', vtext:'The screen of FedHEP-Guard.',
  lesson:'Two views of the update beat one, at a cost in honest clients.', src:'Report 5.4, 6.11.'},
-{id:'rewind', main:1, kind:'kept', name:'Rewind on isolation: FedHEP-Guard', short:'Guard', model:'guard', bench:'guard', replay:'guard', dia:'08_fedhep_guard_round', built:'the union screen',
+{id:'rewind', main:1, kind:'kept', name:'Rewind on isolation: FedHEP-Guard', short:'Guard', model:'guard', bench:'guard', replay:'guard', dia:['27_rewind','08_fedhep_guard_round'], built:'the union screen',
  where:'Acer, D1, 3 seeds, 100 rounds, backdoor until round 50', vs:'R3, whole update, no rewind',
  m:[['Backdoor at round 100, mean of 3 seeds',P,6.2,0.6,-1,'1 / 17 / 1% → 0 / 1 / 0% (seeds 123 / 42 / 7)'],['Accuracy',P,42.19,41.81,1],['Honest isolated, 3 runs',' in total',18,12,-1]],
  what:'When a client is isolated, reset the trunk and root head to the round before it was first suspicious (up to 10 rounds back).', why:'Removing an attacker does not remove its backdoor: success kept rising after isolation.',
  res:['Backdoor over 100 rounds: 6.2% → 0.6%.','In the benchmark it also fires after honest isolations, costing 0.8–1.8 points at D2 and 4.2 at 30 clients.'],
  verdict:'Kept: this completes FedHEP-Guard', vtext:'L0 + two-sided union screen + gap gate + patience + rewind.',
  lesson:'Detection and repair are separate jobs; both are needed.', src:'Report 5.6, 6.10, 6.1.'},
-{id:'addons', st:'rewind', kind:'rejected', name:'Three add-ons that did not pay', short:'Add-ons', model:'addons', bench:'r3w_all', replay:'r3w_all', dia:'17_dropped_rewind_all', built:'FedHEP-Guard',
+{id:'addons', st:'rewind', kind:'rejected', name:'Three add-ons that did not pay', short:'Add-ons', model:'addons', bench:'r3w_all', replay:'r3w_all', dia:['17_dropped_rewind_all','16_dropped_f_fixed','15_dropped_head_agreement'], built:'FedHEP-Guard',
  where:'Mac and GPU, D1, 3 seeds (Phase 6)', vs:'FedHEP-Guard',
  m:[['D1 rewind every weight: accuracy change',' points',0,-0.6,1,'no backdoor gain'],['D1 hold f fixed: accuracy change under ALIE',' points',0,-1.1,1,'−1.2 on the GPU']],
  what:'Rewind the personal heads too; keep assuming f attackers after isolations; let personal heads overrule the ensemble. The replay and benchmark show "rewind every weight" on the whole-update screen.', why:'Each targeted a remaining gap.',
  res:['Rewinding everything costs 0.6 points for no gain.','Fixed f made ALIE worse.','Head agreement removes only 1–13 points of backdoor: the parent head carries it too.'],
  verdict:'Rejected', vtext:'Back to FedHEP-Guard as it was.',
  lesson:'The parent head is part of the backdoor\'s path, not a clean witness.', src:'Report 7.4e–g.'},
-{id:'exit', st:'rewind', kind:'mixed', name:'Depth-exit guard (optional)', short:'Exit guard', model:'exit', bench:'guard', replay:'guard', dia:'08_fedhep_guard_round', built:'FedHEP-Guard',
+{id:'exit', st:'rewind', kind:'mixed', name:'Depth-exit guard (optional)', short:'Exit guard', model:'exit', bench:'guard', replay:'guard', dia:'28_exit_guard', built:'FedHEP-Guard',
  where:'Mac, D1, undetected backdoor', vs:'No exit guard',
  m:[['Undetected backdoor success',P,79,42,-1]],
  what:'At prediction, linear classifiers on early layers vote when they disagree with the final answer.', why:'Every training-time screen misses some backdoors; a trigger fools the last layers more than the early ones.',
  res:['Halves an undetected backdoor (79% → 42%).','Halves the backdoor that grows after an attack stops (Acer c20: 54–75% → 34–39%).'],
  verdict:'Kept as an option', vtext:'Prediction-time only, off by default.',
  lesson:'A last line of defense, not a fix.', src:'Report 5.7.'},
-{id:'scale', main:1, kind:'finding', name:'Honest isolations grow with the number of clients', short:'At scale', model:'r3wc', bench:'r3wc', replay:'r3wc', dia:'08_fedhep_guard_round', built:'no change: the union screen at 15, 30 and 50 clients',
+{id:'scale', main:1, kind:'finding', name:'Honest isolations grow with the number of clients', short:'At scale', model:'r3wc', bench:'r3wc', replay:'r3wc', dia:'29_honest_isolation_causes', built:'no change: the union screen at 15, 30 and 50 clients',
  where:'GPU grid, no attack', vs:'FedHEP+',
  m:[['15 clients, α 0.5: honest isolated',' per run',2.7,4.3,-1],['30 clients, α 0.5',' per run',4.3,14.7,-1],['50 clients, α 0.1',' per run',1.0,22.0,-1]],
  what:'No change: the union screen in larger federations.', why:'Does the model hold up at scale?',
  res:['Cause 1: the gap gate opens by chance more often with more clients (81% of rounds at 50 clients).','Cause 2: members of the smaller parent groups drift away together, because the whole-update signal includes the parent head.'],
  verdict:'The open problem', vtext:'Every following step targets it.',
  lesson:'A gate tuned at 15 clients is too loose at 50; the signal carries the group structure.', src:'Report 8.2.'},
-{id:'peer', st:'scale', kind:'rejected', name:'Peer reference', short:'Peers', model:'peer', bench:'peer', replay:'peer', dia:'08_fedhep_guard_round', built:'the union screen',
+{id:'peer', st:'scale', kind:'rejected', name:'Peer reference', short:'Peers', model:'peer', bench:'peer', replay:'peer', dia:'31_peer_reference', built:'the union screen',
  where:'Acer, 15 clients, 3 seeds (Phase 7)', vs:'Union screen',
  m:[['α 0.5 honest isolated, no attack',' per run',4.0,7.0,-1],['α 0.5 backdoor, seed 7',P,0.5,44,-1]],
  what:'Judge each client against the third of clients with the most similar classes (BoBa, 2024).', why:'An honest client with unusual classes should look normal among its peers.',
@@ -470,63 +471,63 @@ const S = [
  res:['Honest isolations fell by three quarters.','The heads carry part of the backdoor\'s signature: seed 7 let it through.','Paired deterministic rerun (c21): the same failure.'],
  verdict:'Rejected', vtext:'Removing the heads removes the cascade and the attackers\' signature together.',
  lesson:'A fix has to tell a drifting group from attackers, not hide both.', src:'Report 7.6.'},
-{id:'high', st:'scale', kind:'rejected', name:'High-side gate 20', short:'High gate', model:'high', bench:null, replay:'r3wc', rnote:'No GPU run of this model yet: the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+{id:'high', st:'scale', kind:'rejected', name:'High-side gate 20', short:'High gate', model:'high', bench:null, replay:'r3wc', rnote:'No GPU run of this model yet: the replay shows the union screen it changes.', dia:'32_high_gate', built:'the union screen',
  where:'Acer, 3 seeds (c14)', vs:'Union screen',
  m:[['50 clients honest isolated, no attack',' per run',22.3,12.3,-1],['15 clients stealth backdoor, seed 123',P,0.7,71,-1]],
  what:'Clients far above the others count only in rounds with a gap ratio of 20.', why:'ALIE and Min-Max split off at ratios of 60–130; honest outliers on that side do not.',
  res:['Honest isolations −45% at 50 clients.','The stealth backdoor got through on two seeds (71%, 57%).'],
  verdict:'Not kept alone', vtext:'Fragile against the stealth backdoor.',
  lesson:'The high side is safe to gate harder; the low side needs help.', src:'Report 8.2.'},
-{id:'low', st:'scale', kind:'mixed', name:'Low-side gate 6, high side 20', short:'Gate 6/20', model:'low', bench:null, replay:'r3wc', rnote:'No GPU run of this model yet (queued in gpu_c8): the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+{id:'low', st:'scale', kind:'mixed', name:'Low-side gate 6, high side 20', short:'Gate 6/20', model:'low', bench:null, replay:'r3wc', rnote:'No GPU run of this model yet (queued in gpu_c8): the replay shows the union screen it changes.', dia:'33_low_gate', built:'the union screen',
  where:'Acer, 15 clients, 3 seeds (c15)', vs:'Union screen',
  m:[['Stealth backdoor, worst seed',P,1.0,0.5,-1],['Honest isolated, no attack',' per run',3.8,5.3,-1]],
  what:'Open the gate at a gap ratio of 6 below the others, 20 above.', why:'Timed and stealth attackers sat at the bottom with gap ratios of 3–8, under the gate.',
  res:['Every stealth attacker isolated in rounds 3–4.','No help for honest isolations.'],
  verdict:'Kept into the candidate', vtext:'Holds the backdoor; does not fix honest isolations.',
  lesson:'The gate cannot fix honest isolations; it can catch attackers earlier.', src:'Report 8.2.'},
-{id:'sent', st:'scale', kind:'rejected', name:'Readmission after a sentence', short:'Sentence', model:'sent', bench:null, replay:'r3wc', rnote:'No GPU run of this model: the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+{id:'sent', st:'scale', kind:'rejected', name:'Readmission after a sentence', short:'Sentence', model:'sent', bench:null, replay:'r3wc', rnote:'No GPU run of this model: the replay shows the union screen it changes.', dia:'34_sentence', built:'the union screen',
  where:'Acer, 15 clients, 3 seeds (Phase 9, c16)', vs:'Permanent isolation',
  m:[['Honest isolated at the end, no attack',' per run',4.3,0.0,-1],['Plain backdoor, seed 7',P,1.3,72.1,-1]],
  what:'An isolated client returns after 5 rounds; a second isolation is permanent (also tried with a 1-round probation).', why:'Give wrongly isolated honest clients back.',
  res:['Every honest client back, about +1 point.','Returning attackers brought the backdoor back.','Timed backdoors beat every rule, permanent isolation included.'],
  verdict:'Rejected', vtext:'A fixed sentence cannot tell honest outliers from attackers.',
  lesson:'The timed backdoors exposed the real gap: patience counts bad rounds in a row.', src:'Report 7.7.'},
-{id:'single', st:'scale', kind:'rejected', name:'Sentence for single-signal isolations', short:'One-signal', model:'single', bench:null, replay:'r3wc', rnote:'No GPU run of this model: the replay shows the union screen it changes.', dia:'08_fedhep_guard_round', built:'the union screen',
+{id:'single', st:'scale', kind:'rejected', name:'Sentence for single-signal isolations', short:'One-signal', model:'single', bench:null, replay:'r3wc', rnote:'No GPU run of this model: the replay shows the union screen it changes.', dia:'35_single_signal_sentence', built:'the union screen',
  where:'Acer, 15 clients, 3 seeds (c17)', vs:'Permanent isolation',
  m:[['Plain backdoor, seed 7',P,1.3,64.2,-1],['Honest isolated, no attack',' per run',4.3,5.3,-1]],
  what:'Only clients flagged by one signal serve a sentence; two-signal ones stay out.', why:'Attackers might trip both signals, honest clients one.',
  res:['Half the backdoor attackers are single-signal at 15 clients: they came back.','No fewer honest isolations.'],
  verdict:'Rejected', vtext:'As predicted (P68).',
  lesson:'The number of signals does not separate attackers from honest clients.', src:'Report 7.7.'},
-{id:'cand', main:1, kind:'candidate', name:'Candidate: window and gate 6 / 20', short:'Candidate', model:'cand', bench:null, replay:'guard', rnote:'No GPU run of the candidate yet (gpu_c13): the replay shows FedHEP-Guard, which it changes.', dia:'08_fedhep_guard_round', built:'FedHEP-Guard',
+{id:'cand', main:1, kind:'candidate', name:'Candidate: window and gate 6 / 20', short:'Candidate', model:'cand', bench:null, replay:'guard', rnote:'No GPU run of the candidate yet (gpu_c13): the replay shows FedHEP-Guard, which it changes.', dia:'36_candidate', built:'FedHEP-Guard',
  where:'Acer, 15 clients, α 0.5, paired deterministic runs (c19, c21, c22)', vs:'FedHEP-Guard',
  m:[['Attacked runs held at or below 5%',' of 12',5,10,1,'plain, stealth, sleeper, on-off backdoors × 3 seeds'],['Accuracy, no attack',P,46.1,46.9,1],['Honest isolated, no attack',' per run',5.3,4.0,-1]],
  what:'Count 3 bad rounds in any 5 instead of 3 in a row, and gate 6 below, 20 above.', why:'A backdoor that attacks 2 rounds and rests 1 never makes 3 in a row; the gate of 8 stayed shut on the bottom attackers.',
  res:['10 of 12 attacked runs held, against 5.','More accurate and fewer honest isolations with no attack.','Seed 7 still loses the sleeper and on-off backdoors with every model.'],
  verdict:'Candidate, under test', vtext:'Adopted only if five new seeds (c23) and four GPU settings (c13, c13b) agree.',
  lesson:'With paired runs, the window and gate are the improvement; the rewind adds no held run on top.', src:'Report 5.9, 8.2.'},
-{id:'sharedc', st:'cand', kind:'rejected', name:'Shared signal inside the candidate', short:'Shared + cand.', model:'sharedc', bench:null, replay:'guard_shared', rnote:'No GPU run of this exact model yet: the replay shows FedHEP-Guard with the shared signal (gate 8, no window).', dia:'18_shared_signal', built:'the candidate',
+{id:'sharedc', st:'cand', kind:'rejected', name:'Shared signal inside the candidate', short:'Shared + cand.', model:'sharedc', bench:null, replay:'guard_shared', rnote:'No GPU run of this exact model yet: the replay shows FedHEP-Guard with the shared signal (gate 8, no window).', dia:['18_shared_signal','36_candidate'], built:'the candidate',
  where:'Acer, paired deterministic runs (c21)', vs:'Candidate',
  m:[['Attacked runs held at or below 5%',' of 12',10,8,1],['Accuracy, no attack',P,46.9,47.5,1],['Honest isolated, no attack',' per run',4.0,1.7,-1]],
  what:'The candidate with the shared signal instead of the whole update.', why:'Phase 8\'s failure might have been chance or the gate of 8.',
  res:['Most accurate model and fewest honest isolations.','The plain backdoor still got through on seed 7 (76.5%).'],
  verdict:'Rejected', vtext:'Trades detection for honest clients.',
  lesson:'The personal heads carry part of the attackers\' signature.', src:'Report 7.6, 8.2.'},
-{id:'budget', st:'cand', kind:'rejected', name:'Isolation budget 1.5 f', short:'Budget', model:'budget', bench:null, replay:'guard', rnote:'No GPU run of this model yet (gpu_c13): the replay shows FedHEP-Guard.', dia:'08_fedhep_guard_round', built:'the candidate',
+{id:'budget', st:'cand', kind:'rejected', name:'Isolation budget 1.5 f', short:'Budget', model:'budget', bench:null, replay:'guard', rnote:'No GPU run of this model yet (gpu_c13): the replay shows FedHEP-Guard.', dia:'37_isolation_budget', built:'the candidate',
  where:'Acer, paired deterministic runs (c22)', vs:'Candidate',
  m:[['Attacked runs held at or below 5%',' of 12',10,9,1],['Accuracy, no attack',P,46.9,47.1,1],['Honest isolated, attacked runs',' per run',3.6,1.6,-1]],
  what:'Never isolate more than ceil(1.5 × assumed attackers) clients.', why:'Stops the parent cascade while keeping the whole-update signal.',
  res:['Halves honest isolations under attack.','2 attackers and 3 honest clients filled the budget before the third attacker: stealth seed 7 at 25%.'],
  verdict:'Not adopted', vtext:'Its GPU test at 30 clients is still queued.',
  lesson:'A budget is spent on whoever is isolated first, honest or not.', src:'Report 8.2.'},
-{id:'amp', main:1, kind:'finding', name:'A backdoor keeps growing after the attack stops', short:'Growth', model:'fedhep', bench:null, replay:'fedhep', rnote:'The replay shows plain FedHEP under a backdoor that never stops.', dia:'03_fedhep_round', built:'no change: FedAvg, FedHEP and Defended FedHEP, attack stopped after round 15',
+{id:'amp', main:1, kind:'finding', name:'A backdoor keeps growing after the attack stops', short:'Growth', model:'fedhep', bench:null, replay:'fedhep', rnote:'The replay shows plain FedHEP under a backdoor that never stops.', dia:'38_backdoor_growth', built:'no change: FedAvg, FedHEP and Defended FedHEP, attack stopped after round 15',
  where:'Acer, 15 clients, α 0.5, 3 seeds, no screen (c20)', vs:'At the stop',
  m:[['FedAvg: backdoor at round 30',P,50.8,46.3,-1,'7.8 / 68.6 / 76.0 → 11.5 / 58.7 / 68.6%'],['FedHEP: backdoor at round 30',P,28.2,63.4,-1,'21.9 / 31.7 / 31.1 → 61.2 / 54.4 / 74.6%'],['Defended FedHEP: backdoor at round 30',P,26.1,63.7,-1]],
  what:'No change: the attackers train honestly after round 15 (or 10).', why:'Backdoors kept rising after every attacker was isolated. Was that FedHEP or any model?',
  res:['FedAvg holds or loses the backdoor; FedHEP grows it in all 12 runs, defended or not.','It grows in each head, most in the root head.'],
  verdict:'Finding', vtext:'In FedHEP an early catch still needs repair, not only isolation.',
  lesson:'Backdoor success at the moment of detection says little about the harm left behind.', src:'Log 2026-12-15; report 8.2.'},
-{id:'next', main:1, kind:'next', name:'Running next', short:'Next', model:'cand', bench:null, replay:'guard', rnote:'The candidate has no GPU run yet: the replay shows FedHEP-Guard.', dia:'08_fedhep_guard_round', built:'the candidate',
+{id:'next', main:1, kind:'next', name:'Running next', short:'Next', model:'cand', bench:null, replay:'guard', rnote:'The candidate has no GPU run yet: the replay shows FedHEP-Guard.', dia:'36_candidate', built:'the candidate',
  where:'Acer and GPU server', vs:null, m:[],
  what:'No change yet: the tests that decide what is adopted.', why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
  res:['GPU c13 and c13b: the candidate, the budget and the shared signal against FedHEP-Guard at D1, D2, 30 and 50 clients, with plain, stealth, sleeper and on-off backdoors.','Acer c23: five new seeds, FedHEP-Guard against the candidate (P92–P93).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).'],
@@ -642,16 +643,18 @@ function pipe(s, c, mode) {
 
 /* ---------- formal diagram ---------- */
 function diagram(s) {
-  const img = $('dimg'), f = s.dia + '.png';
-  img.onerror = () => { if (!img.dataset.fb) { img.dataset.fb = 1; img.src = 'diagrams/' + f; } };
-  delete img.dataset.fb;
-  img.src = D + f;
-  img.alt = 'Formal diagram for ' + s.name;
-  $('dcap').textContent = s.dia.replace(/^\d+_/, '').replace(/_/g, ' ');
-  $('dnote').textContent = s.dia.startsWith('08') && s.id !== 'rewind' ? 'FedHEP-Guard\'s full diagram: this step is one of its rungs or variants; the pipeline on the left shows exactly which parts it has.' : 'Green: new in that model; yellow: changed; red dashed: removed; grey: unchanged. Select it to enlarge.';
+  const list = [].concat(s.dia), box = $('dimgs');
+  box.innerHTML = list.map((d, k) => `<img data-k="${k}" alt="Formal diagram ${k + 1} for ${esc(s.name)}" tabindex="0">`).join('');
+  box.querySelectorAll('img').forEach((img, k) => {
+    const f = list[k] + '.png';
+    img.onerror = () => { if (!img.dataset.fb) { img.dataset.fb = 1; img.src = 'diagrams/' + f; } };
+    img.src = D + f;
+    img.addEventListener('click', () => { $('dbig').src = img.src; $('dbig').alt = img.alt; $('dlg').showModal(); });
+    img.addEventListener('keydown', e => { if (e.key === 'Enter') img.click(); });
+  });
+  $('dcap').textContent = list.length > 1 ? `${list.length} diagrams` : '';
+  $('dnote').textContent = (list[0].startsWith('08') ? 'FedHEP-Guard\'s full diagram. ' : '') + 'Green: new in that model; yellow: changed; red dashed: removed; grey: unchanged (findings: green measured, red cause, yellow what it points to). Select a diagram to enlarge it.';
 }
-$('dimg').addEventListener('click', () => { $('dbig').src = $('dimg').src; $('dbig').alt = $('dimg').alt; $('dlg').showModal(); });
-$('dimg').addEventListener('keydown', e => { if (e.key === 'Enter') $('dimg').click(); });
 
 /* ---------- benchmark panel ---------- */
 const CONDS = [['clean','No attack'],['sign','Sign flip'],['label','Label flip'],['noise','Random noise'],['alie','ALIE'],['minmax','Min-Max']];

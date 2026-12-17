@@ -1,0 +1,29 @@
+flowchart TD
+  Y["$$\begin{array}{c}\text{class set }Y_i\text{ of each client (its class mask)}\end{array}$$"]:::same
+  J["$$\begin{array}{c}\text{Jaccard similarity of class sets} \cr \displaystyle J_{ij} = \frac{|Y_i \cap Y_j|}{|Y_i \cup Y_j|}\end{array}$$"]:::new
+  P["$$\begin{array}{c}\text{peers }P_i\text{: the }\lceil \kappa\,(m - 1) \rceil\text{ others with the largest }J_{ij} \cr \kappa = 1/3\end{array}$$"]:::new
+  R["$$\begin{array}{c}\text{each client's own reference} \cr \displaystyle \tilde r_i = \mathrm{med}_{j \in P_i}\, v_j, \qquad s_i = \cos(v_i, \tilde r_i)\end{array}$$"]:::changed
+  G["$$\begin{array}{c}\text{one global median reference }\tilde r\end{array}$$"]:::gone
+  Z["$$\begin{array}{c}\text{robust z, two-sided, gap gates, union, patience, evidence} \cr \text{unchanged}\end{array}$$"]:::same
+  Y --> J
+  J --> P
+  P --> R
+  R --> Z
+  G -.->|"$$\begin{array}{c}\text{replaced by}\end{array}$$"| R
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

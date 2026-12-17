@@ -1055,7 +1055,7 @@ export default function Workbench() {
                   >
                     {captures.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {titles[c.method]} · {c.attack ?? "clean"}
+                        {c.label ?? titles[c.method]} · {c.attack ?? "clean"}
                       </option>
                     ))}
                   </select>

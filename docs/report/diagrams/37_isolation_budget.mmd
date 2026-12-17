@@ -1,0 +1,27 @@
+flowchart TD
+  D["$$\begin{array}{c}\text{clients due for isolation this round} \cr \text{(the candidate's window rule)}\end{array}$$"]:::same
+  O["$$\begin{array}{c}\text{sorted by evidence, lowest first}\end{array}$$"]:::new
+  Q{"$$\begin{array}{c}\text{isolated so far }\lt  \lceil 1.5\, f_0 \rceil\text{ ?}\end{array}$$"}:::new
+  I["$$\begin{array}{c}\text{isolated for good; rewind}\end{array}$$"]:::same
+  K["$$\begin{array}{c}\text{stays in this round} \cr \text{(the budget is spent)}\end{array}$$"]:::new
+  D --> O
+  O --> Q
+  Q -->|"$$\begin{array}{c}\text{yes}\end{array}$$"| I
+  Q -->|"$$\begin{array}{c}\text{no}\end{array}$$"| K
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

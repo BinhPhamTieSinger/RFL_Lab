@@ -9,7 +9,7 @@ flowchart TD
   GC{"$$\begin{array}{c}\text{[3] gap gate} \cr \displaystyle g = \frac{\max_k \delta_k}{\mathrm{med}_k\,\delta_k} \ge 8\ ?\end{array}$$"}:::new
   U["$$\begin{array}{c}\text{[1c] union of the two screens} \cr \displaystyle z_i = \min\big(z_i^{\mathrm{w}},\ z_i^{\mathrm{c}}\big)\end{array}$$"]:::new
   EX{"$$\begin{array}{c}\text{[4] }z_i \lt  -2.5 \cr \text{in 3 rounds in a row?}\end{array}$$"}:::changed
-  OUT["$$\begin{array}{c}\text{left out this round}\end{array}$$"]:::same
+  OUT["$$\begin{array}{c}\text{left out this round} \cr \text{never observed: the isolation test passes} \cr \text{in the same round}\end{array}$$"]:::same
   KEEP["$$\begin{array}{c}\text{kept clients}\end{array}$$"]:::same
   EV["$$\begin{array}{c}\text{evidence} \cr \displaystyle E_i \leftarrow 0.7\,E_i + 0.3\,z_i\end{array}$$"]:::same
   ISO{"$$\begin{array}{c}\text{[4] }E_i \lt  -1.5\text{ and }z_i \lt  -1.5 \cr \text{in 3 rounds in a row?}\end{array}$$"}:::changed

@@ -1,0 +1,28 @@
+flowchart TD
+  UP["$$\begin{array}{c}\text{updates }\Delta_i\text{ of clients not isolated}\end{array}$$"]:::same
+  SW["$$\begin{array}{c}\text{whole-update signal }s_i^{\mathrm{w}} \cr \text{robust z, two-sided, gap gate 8}\end{array}$$"]:::same
+  SC["$$\begin{array}{c}\text{critical-layer signal} \cr \displaystyle s_i^{\mathrm{c}} = \frac{1}{5}\sum_{\ell \in L^\star} \cos\big(\Delta_i^{(\ell)}, \mathrm{med}_k\,\Delta_k^{(\ell)}\big) \cr L^\star\text{: the 5 shared layers where clients disagree most this round} \cr \text{robust z, two-sided, its own gap gate}\end{array}$$"]:::new
+  U["$$\begin{array}{c}\text{union: either signal can flag the client} \cr \displaystyle z_i = \min\big(z_i^{\mathrm{w}},\ z_i^{\mathrm{c}}\big)\end{array}$$"]:::new
+  P["$$\begin{array}{c}\text{patience, evidence, isolation, regroup, L0} \cr \text{unchanged}\end{array}$$"]:::same
+  UP --> SW
+  UP --> SC
+  SW --> U
+  SC --> U
+  U --> P
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

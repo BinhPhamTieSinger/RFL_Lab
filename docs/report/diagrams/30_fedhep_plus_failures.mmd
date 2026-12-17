@@ -1,0 +1,30 @@
+flowchart TD
+  P["$$\begin{array}{c}\text{FedHEP+: one-sided root-head screen, permanent isolation}\end{array}$$"]:::k
+  F1["$$\begin{array}{c}\text{1. honest but unusual clients isolated} \cr \text{27 in 3 runs at D2 with no attack (Mac)}\end{array}$$"]:::x
+  F2["$$\begin{array}{c}\text{2. adaptive attackers not seen} \cr \text{ALIE and Min-Max sit closer to the median than honest clients} \cr \text{0 of 9 caught (GPU, D1)}\end{array}$$"]:::x
+  F3["$$\begin{array}{c}\text{3. a backdoor that got in stays} \cr \text{13.9\% after 100 rounds, attackers isolated (GPU)}\end{array}$$"]:::x
+  G1["$$\begin{array}{c}\text{gap gate: act only when scores split}\end{array}$$"]:::w
+  G2["$$\begin{array}{c}\text{two-sided screen, whole-update and critical-layer signals}\end{array}$$"]:::w
+  G3["$$\begin{array}{c}\text{rewind on isolation}\end{array}$$"]:::w
+  P --> F1
+  P --> F2
+  P --> F3
+  F1 --> G1
+  F2 --> G2
+  F3 --> G3
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{the model}\end{array}$$"]:::k
+    l1["$$\begin{array}{c}\text{failure}\end{array}$$"]:::x
+    l2["$$\begin{array}{c}\text{FedHEP-Guard's answer}\end{array}$$"]:::w
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

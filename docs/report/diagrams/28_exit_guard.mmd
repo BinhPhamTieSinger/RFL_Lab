@@ -1,0 +1,32 @@
+flowchart TD
+  X["$$\begin{array}{c}\text{test input }x\text{ of client }i\text{ (prediction time only)}\end{array}$$"]:::same
+  E["$$\begin{array}{c}\text{FedHEP ensemble prediction }\hat y\end{array}$$"]:::same
+  D["$$\begin{array}{c}\text{linear exits on early trunk layers }d = 1, 2, 3 \cr \text{trained on the client's own clean data}\end{array}$$"]:::new
+  S["$$\begin{array}{c}\text{disagreement of the exits with }\hat y \cr \displaystyle s(x) = 1 - \frac{1}{3}\sum_d e_d[\hat y]\end{array}$$"]:::new
+  Q{"$$\begin{array}{c}\displaystyle s(x) \gt  \tau_i\ ? \cr \tau_i\text{ from the client's held-out split}\end{array}$$"}:::new
+  V["$$\begin{array}{c}\text{the exits vote}\end{array}$$"]:::new
+  K["$$\begin{array}{c}\text{keep }\hat y\end{array}$$"]:::same
+  X --> E
+  X --> D
+  E --> S
+  D --> S
+  S --> Q
+  Q -->|"$$\begin{array}{c}\text{yes}\end{array}$$"| V
+  Q -->|"$$\begin{array}{c}\text{no}\end{array}$$"| K
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

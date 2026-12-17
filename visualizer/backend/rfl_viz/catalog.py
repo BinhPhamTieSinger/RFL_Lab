@@ -27,13 +27,20 @@ OPTIONS = {
         "backdoor",
         "alie",
         "min_max",
+        "ipm",
+        "min_sum",
+        "fang_trim",
+        "poisonedfl",
+        "xfed",
         "stealth_backdoor",
     ],
+    "attack.perturbation": ["std", "unit", "sign"],
     "attack.placement": ["random", "concentrated", "spread"],
     "attack.knowledge": ["colluders", "omniscient"],
     "plus.signal": ["root_head", "weights", "critical", "sign_align", "probe_logits", "head_gap",
-                    "weights_critical"],
-    "plus.reference": ["mean_direction", "median"],
+                    "weights_critical", "shared", "shared_critical"],
+    "plus.reference": ["mean_direction", "median", "peer"],
+    "plus.shadow_reference": ["", "mean_direction", "median", "peer"],
     "plus.population": ["kept", "all"],
     "plus.drill_mode": ["exclude", "evidence"],
     "plus.global_rule": ["sccf", "arc_nnm_tm"],
@@ -42,6 +49,7 @@ OPTIONS = {
     "robust.rule": ["median", "trimmed_mean", "bulyan", "flame", "fltrust", "arc_nnm_tm"],
     "robust.flame_on": ["models", "updates"],
 }
+FEDHEP_ONLY_ATTACKS = {"alie", "min_max", "ipm", "min_sum", "fang_trim", "poisonedfl", "xfed", "stealth_backdoor"}
 BASELINES = {
     "fedprox": ["fedprox_mu"],
     "ditto": ["ditto_lambda"],
@@ -67,7 +75,7 @@ def schema(method):
     for section in sections:
         for key, value in cfg[section].items():
             path = f"{section}.{key}"
-            if path in ("data.root", "run.output_dir"):
+            if path in ("data.root", "run.output_dir", "attack.mix"):   # mix is a list of subgroups: sweep files only
                 continue
             if method == "scaffold" and path in ("train.momentum", "train.nesterov"):
                 continue
@@ -79,7 +87,7 @@ def schema(method):
                 continue
             opts = OPTIONS.get(path)
             if path == "attack.kind" and not method.startswith("fedhep"):
-                opts = opts[:-3]   # alie, min_max and stealth_backdoor need a FedHEP server
+                opts = [k for k in opts if k not in FEDHEP_ONLY_ATTACKS]   # these need a FedHEP server
             out.append(
                 {
                     "key": path,
@@ -513,3 +521,184 @@ FORMULAS.extend(
     ]
 )
 
+# Mechanisms added since 2026-11-26: isolation rules, gates, readmission, budgets, references, signals, attacks.
+FORMULAS.extend(
+    [
+        {
+            "name": "Exclusion, isolation, patience and the window",
+            "method": "fedhep_plus",
+            "latex": (
+                r"\text{left out at }t\iff z_{i,t'}<-z_{cut}\ \text{for the last }P_x\text{ rounds},\qquad "
+                r"\text{isolated}\iff E_i<-c\ \wedge\ \begin{cases}\text{streak}_i\ge P&W=0\\"
+                r"\sum_{t'\in T_i}\mathbb 1[z_{i,t'}<-c]\ge P&W>0\end{cases}"
+            ),
+            "explanation": (
+                "z_cut (2.5) and c = evidence_cut (1.5); P_x = exclusion_patience, P = isolation_patience, "
+                "W = isolation_window and T_i the client's last W scored rounds. With W = 0 a clean round resets the "
+                "count (patience: P bad rounds in a row); with W > 0 any P bad rounds among the last W count, so an "
+                "attack 2 rounds on and 1 off is still caught (the candidate uses P = 3, W = 5). The isolation test "
+                "runs first. With P_x = P = 3 (FedHEP-Guard) a client that reaches the exclusion test has also "
+                "passed the isolation test, since three rounds at z < -2.5 bring E to about -1.64: temporary "
+                "exclusion was never observed in FedHEP-Guard runs (report 5.5)."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "Separate gates for the low and the high side",
+            "method": "fedhep_plus",
+            "latex": (
+                r"\tilde z_i=\begin{cases}-|z_i|&z_i<0,\ g\ge\gamma\\-|z_i|&z_i>0,\ g\ge\gamma_{high}\\"
+                r"\max(z_i,0)\ \text{(no evidence)}&\text{otherwise}\end{cases}"
+            ),
+            "explanation": (
+                "plus.gap_gate (gamma) and plus.high_gate (gamma_high; 0 = the same as gap_gate) with two_sided. "
+                "g is the round's gap ratio. A client far above the others (ALIE, Min-Max) counts only when the "
+                "scores split very clearly; one far below (sign flip, backdoors) at the lower gate. The candidate "
+                "uses gamma = 6, gamma_high = 20 (report 5.9)."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "Isolation budget",
+            "method": "fedhep_plus",
+            "latex": r"|I_t|\le\lceil\beta f_0\rceil,\qquad \text{due clients isolated in increasing order of }E_i",
+            "explanation": (
+                "plus.isolation_budget (beta; 0 = off) with f_0 = plus.global_f. When more clients are due than the "
+                "budget allows, the lowest evidence go first and the rest stay in that round. Tested with beta = 1.5 "
+                "(report 8.2): halves honest isolations under attack, but honest clients isolated first can use up "
+                "the budget before the last attacker."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "Sentence, probation and strikes",
+            "method": "fedhep_plus",
+            "latex": (
+                r"r-r_i^{iso}\ge S\ \wedge\ \text{strikes}_i<K\Rightarrow i\text{ back},\ E_i\leftarrow0;"
+                r"\qquad \text{returned clients: }P\leftarrow P_{prob}"
+            ),
+            "explanation": (
+                "plus.sentence (S rounds; 0 = permanent isolation), plus.max_strikes (K: the isolation that reaches "
+                "K is permanent) and plus.probation_patience (P_prob, the patience for a client that came back). "
+                "With plus.sentence_single only clients isolated on one signal serve a sentence; two-signal clients "
+                "stay out. Rejected (report 7.7): returning attackers bring the backdoor back."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "Two-signal agreement (rewind_agree, sentence_single)",
+            "method": "fedhep_plus",
+            "latex": (
+                r"i\in\mathcal T\iff\exists\,t\in\text{last 5 scored rounds}:\ "
+                r"\tilde z^{\,w}_{i,t}<-c\ \wedge\ \tilde z^{\,c}_{i,t}<-c"
+            ),
+            "explanation": (
+                "With a union signal, a client is two-signal when both gated z-scores (whole update and critical "
+                "layers) were below -evidence_cut in the same round, in one of its last 5 scored rounds. "
+                "plus.rewind_agree rewinds only for newly isolated two-signal clients; plus.sentence_single gives "
+                "a sentence only to the others."
+            ),
+            "source": "server/fedhep_plus_server.py",
+        },
+        {
+            "name": "Assumed attackers in the Global step",
+            "method": "fedhep_plus",
+            "latex": (
+                r"f=\min\Bigl(\max\bigl(f_0-|X|,\ \lceil\phi f_0\rceil\bigr),\ \Bigl\lfloor\tfrac{n_{kept}-1}{2}"
+                r"\Bigr\rfloor\Bigr)"
+            ),
+            "explanation": (
+                "f_0 = plus.global_f, X the clients excluded this round, phi = plus.global_f_floor (0 = off). "
+                "plus.global_f_fixed keeps f = f_0. At 50 clients f fell to 0 within rounds 6-12 because honest "
+                "isolations count against it, turning the trimmed mean into a plain mean (report 8.2)."
+            ),
+            "source": "server/fedhep_plus_server.py",
+        },
+        {
+            "name": "Peer reference",
+            "method": "fedhep_plus",
+            "latex": (
+                r"J_{ij}=\frac{|Y_i\cap Y_j|}{|Y_i\cup Y_j|},\quad P_i=\operatorname{top}_{\lceil\kappa(m-1)\rceil}"
+                r"J_{i\cdot},\quad \tilde r_i=\operatorname{med}_{j\in P_i}v_j,\quad s_i=\cos(v_i,\tilde r_i)"
+            ),
+            "explanation": (
+                "plus.reference peer with plus.peer_share kappa (1/3). Each client is judged against the clients whose "
+                "class sets are most like its own (BoBa). plus.shadow_reference scores a second reference and logs "
+                "it without acting. Rejected (report 7.5): five peers give a noisier yardstick."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "Shared signal",
+            "method": "fedhep_plus",
+            "latex": r"v_i=\Delta_i\big|_{\text{trunk}\,\cup\,W_r},\qquad s_i=\cos(v_i,\operatorname{med}_k v_k)",
+            "explanation": (
+                "plus.signal shared (and shared_critical, its union with the critical layers): the whole update "
+                "without the parent and local heads, which carry the parent-group signature behind whole-group "
+                "honest isolations. Rejected (report 7.6): the heads also carry part of the backdoor signature."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "FedHEP+ variants: readmission, cap, full population",
+            "method": "fedhep_plus",
+            "latex": (
+                r"\text{readmit: }E_i>-\tfrac{c}{2};\quad \text{cap: }|X_t|\le\lfloor\text{max\_excluded}\cdot n"
+                r"\rfloor;\quad \text{population all: }\operatorname{med},\operatorname{MAD}\text{ over }\mathcal A"
+            ),
+            "explanation": (
+                "plus.readmit lets an isolated client back once its evidence recovers above half the cut; "
+                "plus.max_excluded keeps at most that share of clients out per round (lowest evidence first); "
+                "plus.population all takes the median reference, median and MAD over every client not banned. All "
+                "three were rejected in Phase 3 (report 7.1)."
+            ),
+            "source": "defense/screening.py",
+        },
+        {
+            "name": "Drill-down: groups first, then members",
+            "method": "fedhep_plus",
+            "latex": (
+                r"z_g=\frac{\cos(\bar v_g,\tilde r)-\operatorname{med}(\text{null})}{1.4826\,\operatorname{MAD}"
+                r"(\text{null})},\quad a_i=\cos\Bigl(u_i,\tfrac{1}{|g|-1}\sum_{j\ne i}u_j\Bigr),\ u_i=v_i-\tilde r"
+            ),
+            "explanation": (
+                "plus.drill_down. The null is 64 random groups of the same size. A parent with z_g < -group_cut is "
+                "flagged; drill_mode exclude (v1) cuts its members at z < -drill_cut for the round, evidence (v2) "
+                "feeds min(z_i, -alignment z_i) into their evidence. Both rejected (report 7.2)."
+            ),
+            "source": "server/fedhep_plus_server.py",
+        },
+        {
+            "name": "Timed attacks: sleeper, on-off, stop",
+            "method": "fedhep",
+            "latex": (
+                r"\text{attacks at }t\iff t\ge t_{start}\ \wedge\ (t_{stop}=0\vee t\le t_{stop})\ \wedge\ "
+                r"\bigl(\text{on}=0\vee (t-t_{start})\bmod(\text{on}+\text{off})<\text{on}\bigr)"
+            ),
+            "explanation": (
+                "attack.start_round (sleeper), attack.stop_round, attack.on_rounds and attack.off_rounds. Outside "
+                "its attack rounds an attacker trains honestly. The on-off schedule exploits patience: 2 rounds on and "
+                "1 off never makes 3 bad rounds in a row. Mixed attacker subgroups (attack.kind mixed, attack.mix) "
+                "are set in sweep files only."
+            ),
+            "source": "server/fedhep_server.py",
+        },
+        {
+            "name": "More coordinated attacks: IPM, Min-Sum, Fang, PoisonedFL, XFED",
+            "method": "fedhep",
+            "latex": (
+                r"\text{IPM: }-\epsilon\bar\Delta;\quad \text{Min-Sum: }\bar\Delta-\gamma p,\ "
+                r"\textstyle\sum_j\|\cdot-\Delta_j\|^2\le\min_i\sum_j\|\Delta_i-\Delta_j\|^2;\quad "
+                r"\text{PoisonedFL: }c\,|g|\odot s"
+            ),
+            "explanation": (
+                "IPM sends -epsilon times the observed mean (attack.ipm_epsilon). Min-Sum is Min-Max with a summed "
+                "distance bound. Fang's trimmed-mean attack samples just past the honest extreme opposite to the "
+                "honest direction. PoisonedFL sends c|g| s with g the last global update and s a fixed random sign "
+                "vector; XFED moves each attacker's update against its direction by the median plus 4 MAD of the last "
+                "8 global update norms. attack.perturbation sets Min-Max's direction (std, unit, sign)."
+            ),
+            "source": "attacks/adaptive.py",
+        },
+    ]
+)

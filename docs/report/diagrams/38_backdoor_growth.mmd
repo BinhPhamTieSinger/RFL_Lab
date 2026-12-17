@@ -1,0 +1,24 @@
+flowchart TD
+  A["$$\begin{array}{c}\text{rounds 1-15: 3 attackers train the backdoor} \cr \text{rounds 16-30: they train honestly}\end{array}$$"]:::k
+  FA["$$\begin{array}{c}\text{FedAvg: one shared model} \cr \text{lower at round 30 in 5 of 6 runs} \cr \text{e.g. 68.6\% to 58.7\%}\end{array}$$"]:::k
+  FH["$$\begin{array}{c}\text{FedHEP and Defended FedHEP: three heads} \cr \text{higher at round 30 in all 12 runs} \cr \text{22-33\% at the stop to 54-75\%} \cr \text{most in the root head}\end{array}$$"]:::x
+  H["$$\begin{array}{c}\text{candidate causes, not yet tested:} \cr \text{the root head is trained by every client and clean data never contain the trigger;} \cr \text{5 local epochs instead of 3 (tested next: Acer c24)}\end{array}$$"]:::w
+  A --> FA
+  A --> FH
+  FH --> H
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{measured (Acer c20)}\end{array}$$"]:::k
+    l1["$$\begin{array}{c}\text{the surprise}\end{array}$$"]:::x
+    l2["$$\begin{array}{c}\text{open question}\end{array}$$"]:::w
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

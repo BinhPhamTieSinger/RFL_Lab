@@ -1,0 +1,26 @@
+flowchart TD
+  M["$$\begin{array}{c}\text{honest clients isolated per run, no attack (GPU)} \cr \text{15 clients: 4.3; 30 clients: 14.7; 50 clients: 22.0}\end{array}$$"]:::k
+  C1["$$\begin{array}{c}\text{cause 1: the gap gate opens by chance} \cr \text{chance that }g \ge 8\text{ with no attacker:} \cr \text{13\% at 12 clients, 51\% at 30, 81\% at 50}\end{array}$$"]:::x
+  C2["$$\begin{array}{c}\text{cause 2: the smaller parent groups drift away together} \cr \text{the whole-update signal includes the parent head }W_p \cr \text{parent membership explains about 64\% of the z variance (Acer)}\end{array}$$"]:::x
+  F1["$$\begin{array}{c}\text{a threshold that grows with the number of clients;} \cr \text{calibrated per client count}\end{array}$$"]:::w
+  F2["$$\begin{array}{c}\text{shared signal (heads left out): removes cause 2,} \cr \text{but misses backdoor attackers}\end{array}$$"]:::w
+  M --> C1
+  M --> C2
+  C1 --> F1
+  C2 --> F2
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{measured}\end{array}$$"]:::k
+    l1["$$\begin{array}{c}\text{cause or failure}\end{array}$$"]:::x
+    l2["$$\begin{array}{c}\text{what it points to}\end{array}$$"]:::w
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

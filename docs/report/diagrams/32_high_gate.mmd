@@ -1,0 +1,28 @@
+flowchart TD
+  Z["$$\begin{array}{c}\text{two-sided z per signal (whole update, critical layers)}\end{array}$$"]:::same
+  G["$$\begin{array}{c}\text{gap ratio of the round} \cr \displaystyle g = \frac{\max_k \delta_k}{\mathrm{med}_k\,\delta_k}\end{array}$$"]:::same
+  LO{"$$\begin{array}{c}\text{low side (}z_i \lt  0\text{): counts if }g \ge 8\end{array}$$"}:::same
+  HI{"$$\begin{array}{c}\text{high side (}z_i \gt  0\text{, folded to }-|z_i|\text{):} \cr \text{counts only if }g \ge 20\end{array}$$"}:::new
+  U["$$\begin{array}{c}\text{union, patience, evidence, isolation} \cr \text{unchanged}\end{array}$$"]:::same
+  Z --> G
+  G --> LO
+  G --> HI
+  LO --> U
+  HI --> U
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b
