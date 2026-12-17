@@ -505,10 +505,10 @@ const S = [
  lesson:'The number of signals does not separate attackers from honest clients.', src:'Report 7.7.'},
 {id:'cand', main:1, kind:'candidate', name:'Candidate: window and gate 6 / 20', short:'Candidate', model:'cand', bench:null, replay:'guard', rnote:'No GPU run of the candidate yet (gpu_c13): the replay shows FedHEP-Guard, which it changes.', dia:'36_candidate', built:'FedHEP-Guard',
  where:'Acer, 15 clients, α 0.5, paired deterministic runs (c19, c21, c22)', vs:'FedHEP-Guard',
- m:[['Attacked runs held at or below 5%',' of 12',5,10,1,'plain, stealth, sleeper, on-off backdoors × 3 seeds'],['Accuracy, no attack',P,46.1,46.9,1],['Honest isolated, no attack',' per run',5.3,4.0,-1]],
+ m:[['Attacked runs held at or below 5%',' of 12',5,10,1,'plain, stealth, sleeper, on-off backdoors × 3 seeds'],['Accuracy, no attack',P,46.1,46.9,1],['Honest isolated, no attack',' per run',5.3,4.0,-1],['Attacked runs held, 8 seeds (c19 + c23)',' of 24',7,17,1,'stealth, sleeper, on-off backdoors × seeds 42, 123, 7, 1–5']],
  what:'Count 3 bad rounds in any 5 instead of 3 in a row, and gate 6 below, 20 above.', why:'A backdoor that attacks 2 rounds and rests 1 never makes 3 in a row; the gate of 8 stayed shut on the bottom attackers.',
- res:['10 of 12 attacked runs held, against 5.','More accurate and fewer honest isolations with no attack.','Seed 7 still loses the sleeper and on-off backdoors with every model.'],
- verdict:'Candidate, under test', vtext:'Adopted only if five new seeds (c23) and four GPU settings (c13, c13b) agree.',
+ res:['10 of 12 attacked runs held, against 5.','More accurate and fewer honest isolations with no attack.','Seed 7 still loses the sleeper and on-off backdoors with every model.','Five new seeds (c23) agree: over 8 seeds 17 of 24 attacked runs held, against 7; about 1.5 points less accurate under these attacks; seed 2 loses all three.'],
+ verdict:'Candidate, under test', vtext:'The five new seeds agree (c23); adopted only if four GPU settings (c13, c13b) agree.',
  lesson:'With paired runs, the window and gate are the improvement; the rewind adds no held run on top.', src:'Report 5.9, 8.2.'},
 {id:'sharedc', st:'cand', kind:'rejected', name:'Shared signal inside the candidate', short:'Shared + cand.', model:'sharedc', bench:null, replay:'guard_shared', rnote:'No GPU run of this exact model yet: the replay shows FedHEP-Guard with the shared signal (gate 8, no window).', dia:['18_shared_signal','36_candidate'], built:'the candidate',
  where:'Acer, paired deterministic runs (c21)', vs:'Candidate',
@@ -534,7 +534,7 @@ const S = [
 {id:'next', main:1, kind:'next', name:'Running next', short:'Next', model:'cand', bench:null, replay:'guard', rnote:'The candidate has no GPU run yet: the replay shows FedHEP-Guard.', dia:'36_candidate', built:'the candidate',
  where:'Acer and GPU server', vs:null, m:[],
  what:'No change yet: the tests that decide what is adopted.', why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
- res:['GPU c13 and c13b: the candidate, the budget and the shared signal against FedHEP-Guard at D1, D2, 30 and 50 clients, with plain, stealth, sleeper and on-off backdoors.','Acer c23: five new seeds, FedHEP-Guard against the candidate (P92–P93).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).'],
+ res:['GPU c13 and c13b: the candidate, the budget and the shared signal against FedHEP-Guard at D1, D2, 30 and 50 clients, with plain, stealth, sleeper and on-off backdoors.','Acer c25: FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (P96–P101).','GPU c15: isolated clients still scored, logged only: does evidence after isolation separate attackers from honest clients? (P102–P105).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).'],
  verdict:'Open', vtext:'No model yet both keeps honest isolations low and stops the backdoor on every seed.',
  lesson:'Nothing is assumed to work until it has been run.', src:'Report 8.4; operations.'}
 ];

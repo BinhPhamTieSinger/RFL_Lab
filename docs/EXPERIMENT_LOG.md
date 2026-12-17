@@ -2028,3 +2028,37 @@ AUC: the chance that a random attacker has lower evidence (or an earlier isolati
 
 **Run plan: `gpu_c15_shadow.yaml`** (GPU, 72 runs, about 1.5 hours; P102–P105). FedHEP-Guard with `plus.shadow_isolated: true`: every client isolated before a round is still scored that round as one extra row next to the kept clients, who alone form the reference and the spread; nothing it sends is used and no decision changes, so each run must equal its benchmark `guard` twin (P105). Logged per round: `shadow_z` (folded, under the round's gates, the lower of the two signals), `shadow_z_logged`, `shadow_z_signals` (each signal's raw z, so any gate or fold can be replayed offline) and `shadow_evidence` (carried on from the value at isolation). From these, any readmission rule can be evaluated offline before one is run live. A rule worth running live has to readmit at least half of the honest clients isolated by mistake and at most 5% of backdoor and stealth attackers.
 - Code: `FedHEPPlusServer._shadow`, `PlusConfig.shadow_isolated`; tests in `tests/test_handover.py` (a shadow run equals the plain run; every client isolated before the round is logged).
+
+## 2026-12-18 · Results: five new seeds for FedHEP-Guard and the candidate (`acer_c23_more_seeds`, 30 runs)
+
+Acer, deterministic, 15 clients, α 0.5, 3 attackers, seeds 1–5, with seeds 42 / 123 / 7 from `acer_c19`. Backdoor success at round 30 (%); "held" is at or below 5%. Chart: `figures/acer_c23_seeds.png` (`scripts/plot_c23.py`).
+
+| Seed | Stealth: Guard / candidate | Sleeper: Guard / candidate | 2 on, 1 off: Guard / candidate |
+|---|---|---|---|
+| 42 | 0.3 / 0.3 | 0.3 / 0.3 | 51.1 / **0.5** |
+| 123 | 0.2 / 0.2 | 67.8 / **0.4** | 69.6 / **0.5** |
+| 7 | 79.8 / **0.8** | 69.2 / 60.1 | 75.6 / 75.6 |
+| 1 | 0.4 / 0.4 | 65.8 / 14.9 | 63.5 / **0.4** |
+| 2 | 55.7 / 62.4 | 65.6 / 63.6 | 69.9 / 30.9 |
+| 3 | 0.3 / 0.4 | 58.4 / **0.3** | 5.9 / **0.6** |
+| 4 | 0.3 / 0.4 | 27.0 / **1.2** | 61.1 / **0.3** |
+| 5 | 0.5 / 0.5 | 17.7 / 23.9 | 71.0 / **0.3** |
+| **Held (of 8)** | 6 / **7** | 1 / **4** | 0 / **6** |
+
+| Over the 24 attacked runs | FedHEP-Guard | Candidate |
+|---|---|---|
+| Held at or below 5% | 7 | **17** |
+| Attackers isolated (of 72) | 45 | **64** |
+| Accuracy at round 30 (mean of the three backdoors) | **46.2%** | 44.7% |
+| Honest clients isolated per run | **1.9** | 3.3 |
+| Rewinds per run | **2.2** | 3.4 |
+
+![Five new seeds](figures/acer_c23_seeds.png)
+
+- **The candidate's advantage holds on the new seeds** (P93 held: 6 of 10 timed-backdoor runs against 0). Over 8 seeds it holds 17 of 24 attacked runs against FedHEP-Guard's 7; the gain is almost all in the timed backdoors (10 of 16 against 1). Against the stealth backdoor the two are nearly level (7 against 6; P92 refuted, because FedHEP-Guard also held 4 of the 5 new seeds).
+- **The cost is accuracy under attack, not with no attack.** Paired, the candidate is 1.45 points lower on average under these backdoors (lower in 18 of 24 runs), with 1.4 more honest isolations and 1.2 more rewinds per run. With no attack (seeds 42 / 123 / 7, `acer_c19`) it was not lower: 47.8 / 46.0 / 46.8% against 47.6 / 46.1 / 44.6%.
+- **Seed 2 defeats both models on all three backdoors** (stealth 62.4%, sleeper 63.6%, on-off 30.9% for the candidate). Stealth, seed 2: attacker 4 scored z ≈ −2.3 in each of rounds 1–4, but the gate (6) was open in only two of those rounds for each signal, so its evidence reached −1.4, just short of −1.5; one attacker was isolated in round 4. By round 8 the other two looked normal (z near 0): once the backdoor is in the global model, the stealth update no longer stands out. All three share parent group 0 after the first regrouping.
+- **Seed 7, 2 on 1 off: nobody is isolated by either model, and here the evidence cut decides, not the gate.** With gate 6 the whole-update gate was open in rounds 4, 6, 7, 9 and 10, and attacker 5 had 3 bad rounds within 5 by round 9 (z −2.9, −1.6, −2.6, −1.6 in rounds 4, 6, 7 and 9). But the attackers' evidence never fell below −1.4: the rest rounds and the rounds with z between −0.5 and −1.5 pull the 0.7-decay average back, and isolation also needs E < −1.5.
+- **Both seed failures stop at E ≈ −1.4, just above the cut of −1.5.** What a cut of −1.25 would catch, and what it would cost in honest isolations with no attack, can be replayed from the logs (logged raw z per signal and each round's gap ratios) before anything is run.
+- **Late catches leave part of the backdoor.** Sleeper, seed 1: the candidate isolated two attackers in rounds 11–12 and the third in round 29: 14.9%. Seed 5: rounds 13, 20, 21: 23.9%. The rewind goes back at most 10 rounds and only to the start of the isolated client's flag trail.
+- **Next:** the GPU settings (`gpu_c13`, `gpu_c13b`) still decide adoption. The candidate has passed the Acer test. The "always leave out the f lowest" replay already covered only 10–58% of the attackers' rounds on seed 7 (report 8.2).

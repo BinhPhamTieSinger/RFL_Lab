@@ -255,7 +255,8 @@ with $P = 3$ (`plus.isolation_patience`) and $W = 5$ (`plus.isolation_window`). 
 
 - The two changes are the improvement; with paired runs the rewind adds no held run on top of them, though with it fewer honest clients are isolated with no attack.
 - On seed 7 the sleeper and 2-on-1-off backdoors still get through (55–78%) with every model.
-- **Not adopted yet.** Five new seeds (`acer_c23_more_seeds.yaml`, P92–P93) and four GPU settings (`gpu_c13_fixes.yaml`, `gpu_c13b_schedules.yaml`, P70–P72) decide. The replay was optimistic once about the low gate (8.2), and 15 clients is the smallest setting.
+- **Five new seeds agree (2026-12-18, `acer_c23_more_seeds.yaml`).** Over 8 seeds the candidate holds 17 of 24 attacked runs (stealth 7, sleeper 4, 2-on-1-off 6 of 8) against FedHEP-Guard's 7 (6, 1, 0), at about 1.5 points of accuracy under these attacks and 1.4 more honest isolations per run; seed 2 defeats both on all three backdoors (P92 refuted because FedHEP-Guard also held the stealth backdoor on 4 new seeds; P93 held). Chart: `figures/acer_c23_seeds.png`.
+- **Not adopted yet.** Four GPU settings (`gpu_c13_fixes.yaml`, `gpu_c13b_schedules.yaml`, P70–P72) decide. The replay was optimistic once about the low gate (8.2), and 15 clients is the smallest setting.
 
 ```yaml
 # FedHEP-Guard (5.8) plus:
