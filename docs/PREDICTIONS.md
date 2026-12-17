@@ -173,6 +173,12 @@ The per-head numbers suggest a zero-cost defense: when the root head's predictio
 | P93 | (Same.) Over the sleeper and the 2-on-1-off backdoor (10 runs per model), the candidate holds at least 3 more runs at or below 5% than FedHEP-Guard (seeds 42 / 123 / 7: 4 against 1) | 0.5 | fewer than 3 more |
 | P94 | (Backdoor growth, Acer, `acer_c24_amplification_epochs`, deterministic, written 2026-12-15 before any run.) FedAvg with 5 local epochs still does not grow the backdoor: with the stop after round 15, success at round 30 is below its value at the stop on at least 2 of 3 seeds, as with 3 epochs; the epochs are not the cause | 0.65 | higher at round 30 on 2 seeds |
 | P95 | (Same.) Plain FedHEP with 3 local epochs still grows it: with the stop after round 15, success at round 30 is above its value at the stop on at least 2 of 3 seeds | 0.7 | lower on 2 seeds |
+| P96 | (Handover, Acer, `acer_c25_handover`, deterministic, written 2026-12-17 before any run; twins: the `acer_c19` `guard` runs.) With no attack, `guard_h10ex` (no new isolation after round 10) ends with higher accuracy than its `guard` twin on at least 2 of 3 seeds (twins: 46.1 / 47.6 / 44.6%, with 7 / 1 / 8 honest clients isolated, all after round 10) | 0.7 | lower or equal on 2 seeds |
+| P97 | (Same.) With no attack, `guard_h10plus` (FedHEP+ from round 11) isolates fewer honest clients per run than `guard` (5.3) | 0.55 | 5.3 or more |
+| P98 | (Same.) The sleeper (backdoor from round 10) gets through `guard_h10ex` on all three seeds: success above 30% at round 30 (twins: 0.3 / 67.8 / 69.2%; FedHEP-Guard caught it in round 12 on seed 42) | 0.8 | any seed at or below 30% |
+| P99 | (Same.) Under `guard_h10plus`, FedHEP+ catches the sleeper's attackers, but late and with no rewind: success above 5% at round 30 on at least 2 of 3 seeds | 0.65 | at or below 5% on 2 seeds |
+| P100 | (Same.) The plain and stealth backdoor on seeds 42 and 123, isolated in rounds 3-4 by FedHEP-Guard, stay at or below 1% at round 30 in both arms | 0.85 | any of those 8 runs above 1% |
+| P101 | (Same.) Pairing check: every run matches its `acer_c19` `guard` twin exactly through round 10 (isolations and evaluated accuracy); otherwise the arms are compared unpaired | 0.9 | any difference by round 10 |
 
 ## 3. The model we expect to publish
 

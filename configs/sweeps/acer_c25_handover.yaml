@@ -1,0 +1,33 @@
+# Acer (XPU), 2026-12-17 (P96-P101). FedHEP-Guard isolates most attackers in rounds 3-5, and most of its honest
+# isolations come after round 10: in the GPU benchmark 90% of them at D1 (64 of 71), 51% at D2 and 73% at 30
+# clients; in acer_c19 all 16 with no attack. The user's proposal: let FedHEP-Guard's screen do the early work, then
+# hand over. Two arms, both FedHEP-Guard for rounds 1-10:
+#   guard_h10plus  from round 11 FedHEP+'s screen and Global step (root head, one-sided, no gate, patience 1, SCCF)
+#   guard_h10ex    from round 11 the same screen, but nobody new is isolated; a flagged client sits out that round
+# Clients isolated by round 10 stay isolated; everyone else starts round 11 with zero evidence. Deterministic and
+# with the acer_c19 condition names, so each run is the twin of its acer_c19 guard run: rounds 1-10 must match it
+# exactly (P101), and the difference after round 10 is the handover alone. The sleeper (attack from round 10) and
+# the 2-on-1-off backdoor test the obvious weakness of a fixed handover: an attacker that waits.
+# 5 conditions x 2 arms x 3 seeds = 30 runs, about 10 hours; resumable.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
+    x19_a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                         attack.count: 3}
+    x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+  - guard_h10plus: &guard {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+                           plus.reference: median, plus.regroup: true, plus.two_sided: true,
+                           plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
+                           plus.gap_gate: 8, plus.signal: weights_critical, plus.rewind: trunk_root,
+                           plus.handover_round: 10, plus.handover_to: plus}
+    guard_h10ex: {<<: *guard, plus.handover_to: exclude_only}

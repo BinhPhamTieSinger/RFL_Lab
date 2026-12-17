@@ -351,6 +351,7 @@ class EvidenceTracker:
         self.decay, self.cut, self.readmit = decay, cut, readmit
         self.patience, self.window = patience, window
         self.limit = 0                    # > 0: at most this many clients isolated at once (set by the server)
+        self.frozen = False               # True: nobody new is isolated (the server's handover to "exclude_only")
         self.recent: dict[int, list[bool]] = {}   # with window: bad (z < -cut) or not, last `window` rounds
         self.sentence, self.max_strikes, self.probation_patience = sentence, max_strikes, probation_patience
         self.streak: dict[int, int] = {}
@@ -390,6 +391,8 @@ class EvidenceTracker:
         for c in sorted(due, key=lambda c: self.evidence[c]):   # lowest evidence first, for the limit
             if self.limit and c not in self.isolated and len(self.isolated) >= self.limit:
                 continue                    # the isolation budget is spent: the client stays in
+            if self.frozen and c not in self.isolated:
+                continue
             if self.sentence and c not in self.isolated:
                 self.since[c] = self.round
                 self.strikes[c] = self.max_strikes if c in permanent else self.strikes.get(c, 0) + 1

@@ -130,6 +130,12 @@ class PlusConfig:
                                        # "all" (every shared coordinate, personal heads included)
     rewind_window: int = 10            # Global models kept for the rewind (one per round)
     rewind_agree: bool = False         # union signals: rewind only for newly isolated two-signal clients (8.2)
+    handover_round: int = 0            # > 0: after this round the screen hands over (2026-12-17); clients isolated
+                                       # so far stay isolated, everyone else starts again with zero evidence
+    handover_to: str = "plus"          # "plus": FedHEP+'s screen and Global step from then on (root-head
+                                       # signal, one-sided, no gate, patience 1, SCCF, no rewind) | "exclude_only":
+                                       # the same screen, but nobody new is isolated; a client is left out of any
+                                       # round where its z < -z_cut
 
 
 

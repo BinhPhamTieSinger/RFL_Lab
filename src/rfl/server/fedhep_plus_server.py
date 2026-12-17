@@ -51,7 +51,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  global_rule: str = "sccf", global_f: int = 3, probe: torch.Tensor | None = None,
                  global_f_fixed: bool = False, rewind: str = "none", rewind_window: int = 10,
                  rewind_agree: bool = False, global_f_floor: float = 0.0,
-                 isolation_budget: float = 0.0) -> None:
+                 isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus") -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -94,6 +94,32 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         self.both_recent: dict[int, list[bool]] = {}
         self.exclusion_streak: dict[int, int] = {}
         self.banned: set[int] = set()  # non-finite uploads: out for good, even with readmission
+        if handover_to not in ("plus", "exclude_only"):
+            raise ValueError(f"unknown handover_to {handover_to!r}")
+        if handover_round and (screen.readmit or screen.sentence):
+            raise ValueError("the handover is not combined with readmission or a sentence")
+        self.handover_round, self.handover_to = handover_round, handover_to
+
+    def _hand_over(self) -> None:
+        """The strong screen has done the early work (2026-12-17: FedHEP-Guard isolates nearly every attacker
+        by round 5 and most honest clients after round 10). Clients isolated so far stay isolated; everyone else
+        starts again with zero evidence under the later screen."""
+        ev = self.evidence
+        for c in list(ev.evidence):
+            if c not in ev.isolated:
+                ev.evidence[c], ev.streak[c], ev.recent[c] = 0.0, 0, []
+        self.exclusion_streak = {}
+        if self.handover_to == "plus":
+            # FedHEP+ (report 5.4): root-head rows against the median, one-sided, every round counts, SCCF
+            self.screen = replace(self.screen, signal="root_head", two_sided=False, gap_gate=0.0, high_gate=0.0,
+                                  isolation_patience=1, exclusion_patience=1, isolation_window=0)
+            ev.patience, ev.window = 1, 0
+            self.global_rule, self.rewind, self.rewind_agree = "sccf", "none", False
+        else:
+            # the same screen and Global step; a flagged client is left out of that round, never isolated
+            self.screen = replace(self.screen, exclusion_patience=1)
+            ev.frozen = True
+            self.rewind = "none"
 
     def two_signal(self) -> set[int]:
         """Clients flagged by both signals in at least one of their last AGREE_ROUNDS scored rounds."""
@@ -134,6 +160,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             self.parents[g] = torch.where(self.rewind_mask, old, self.parents[g])
 
     def run_round(self, round_idx: int) -> None:
+        if self.handover_round and round_idx == self.handover_round + 1:
+            self._hand_over()
         start = self.global_vec.clone()
         if self.rewind != "none":
             self.stored[round_idx] = start.clone()

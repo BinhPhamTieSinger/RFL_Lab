@@ -1978,3 +1978,31 @@ Which part of FedHEP carries it at round 30 (stop 15, mean over seeds): root hea
 - **Last c22 run:** `guard_w5g6h20_b15`, 2-on-1-off, seed 7: 75.6%, identical to `guard` and `guard_w5g6h20` on that seed (one honest client isolated in round 9, no attacker ever isolated; the screens' evidence differs, their decisions do not). The budget model holds 9 of 12 attacked runs (candidate: 10), attacked-run accuracy 45.4% with 1.6 honest clients isolated per run (candidate: 44.5%, 3.6).
 - **Predictions:** P82 held (stop 15: lower on 2 of 3 seeds; stop 10: 3 of 3); P83 held (3 of 3); P84 held (23.2 / 28.2 / 49.3%, all three at 20% or more).
 - **Queued:** `acer_c23_more_seeds.yaml` (30 runs, about 10 hours, P92–P93), then `acer_c24_amplification_epochs.yaml` (12 runs, about 4 hours, P94–P95).
+
+## 2026-12-17 · Analysis and run plan: when FedHEP-Guard isolates, and a handover after round 10
+
+**The question (the user's, from watching the 3D replay).** FedHEP-Guard isolates attackers in the first rounds but later also isolates honest clients. Could its screen do the early work and FedHEP+ the rest?
+
+**Data: the round each client is first isolated** (GPU benchmark, every attack and no attack, seeds 42 / 123 / 7; `scripts/plot_isolation_timing.py`, `docs/results/isolation_timing.json`):
+
+| Model | Setting | Attackers isolated (of all attackers) | by round 5 | by round 10 | Honest isolations | after round 10 |
+|---|---|---|---|---|---|---|
+| FedHEP-Guard | D1 | 42 of 45 | 40 | 41 | 71 | 64 (90%) |
+| FedHEP-Guard | D2 | 76 of 84 | 65 | 72 | 61 | 31 (51%) |
+| FedHEP-Guard | 30 clients | 126 of 126 | 115 | 125 | 260 | 191 (73%) |
+| FedHEP+ | D1 | 38 of 57 | 24 | 33 | 80 | 69 (86%) |
+| FedHEP+ | D2 | 45 of 84 | 36 | 38 | 142 | 86 (61%) |
+| FedHEP+ | 30 clients | 90 of 126 | 54 | 54 | 104 | 85 (82%) |
+
+![When the screens isolate](figures/guard_isolation_timing.png)
+
+- **The premise holds for FedHEP-Guard.** Nearly every attacker it ever isolates is out by round 5 (rounds 3–4: patience 3), and most of its honest isolations come after round 10. On the Acer twins (`acer_c19` `guard`) all 16 honest isolations with no attack came in rounds 13–29, and each one also fired a rewind (clean seed 7: 5 rewinds, accuracy 44.6% against 47.6% on seed 42 with one late isolation).
+- **But FedHEP+ isolates honest clients late too**, and more of them at D2 (142 against 61). Late honest isolations are not a property of FedHEP-Guard's strength; every screen here makes them as training goes on. FedHEP+ also never isolates ALIE or Min-Max attackers and catches the plain backdoor slowly (D1 rounds 6–12, D2 4 of 12 attackers). So handing over to FedHEP+ may trade Guard's late honest isolations for FedHEP+'s.
+- **What a fixed handover gives up.** Attackers FedHEP-Guard isolated only after round 10: D1 one stealth attacker (round 13); D2 four label flippers (rounds 11, 28, 30, 30); Acer `acer_c19` the plain backdoor on seed 7 (rounds 12–13) and the sleeper (backdoor from round 10: rounds 12, 26, 27). An attacker that waits past the handover meets only the later screen. The attack-schedule review (late start at 10–50% of training) names this as the first schedule to test against any rule fixed in time.
+- **Also known (2026-12-15, `acer_c20`):** a backdoor caught after it took hold keeps growing without a rewind, and neither later arm rewinds.
+
+**Run plan: `acer_c25_handover.yaml`** (Acer, deterministic, 30 runs, about 10 hours; predictions P96–P101). Both arms are FedHEP-Guard for rounds 1–10 and hand over at round 11 (`plus.handover_round: 10`). Clients isolated by then stay isolated; everyone else starts round 11 with zero evidence.
+- `guard_h10plus` (`plus.handover_to: plus`): the user's proposal, FedHEP+'s screen and Global step from round 11 (root head against the median, one-sided, no gate, patience 1, SCCF, no rewind).
+- `guard_h10ex` (`plus.handover_to: exclude_only`): the same screen and L0, but nobody new is isolated; a client whose z < −2.5 sits out that round only (the "tiered action" of the fusion review, Design 1, in its simplest form).
+- Conditions: no attack, backdoor, stealth backdoor, sleeper, 2-on-1-off, with the `acer_c19` names and seeds, so each run is the twin of its `acer_c19` `guard` run and must match it exactly through round 10 (P101).
+- Code: `plus.handover_round` and `plus.handover_to` (`PlusConfig`), `FedHEPPlusServer._hand_over`, `EvidenceTracker.frozen`; tests `tests/test_handover.py`.

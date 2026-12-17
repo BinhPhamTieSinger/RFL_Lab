@@ -41,6 +41,7 @@ OPTIONS = {
                     "weights_critical", "shared", "shared_critical"],
     "plus.reference": ["mean_direction", "median", "peer"],
     "plus.shadow_reference": ["", "mean_direction", "median", "peer"],
+    "plus.handover_to": ["plus", "exclude_only"],
     "plus.population": ["kept", "all"],
     "plus.drill_mode": ["exclude", "evidence"],
     "plus.global_rule": ["sccf", "arc_nnm_tm"],
@@ -665,6 +666,22 @@ FORMULAS.extend(
                 "plus.drill_down. The null is 64 random groups of the same size. A parent with z_g < -group_cut is "
                 "flagged; drill_mode exclude (v1) cuts its members at z < -drill_cut for the round, evidence (v2) "
                 "feeds min(z_i, -alignment z_i) into their evidence. Both rejected (report 7.2)."
+            ),
+            "source": "server/fedhep_plus_server.py",
+        },
+        {
+            "name": "Handover after round K",
+            "method": "fedhep_plus",
+            "latex": (
+                r"t\le K:\ \text{FedHEP-Guard's screen};\qquad t=K+1:\ E_i\leftarrow0\ (i\notin I_K);\qquad "
+                r"t>K:\ \begin{cases}\text{FedHEP+'s screen and SCCF}&\text{plus}\\ I_t=I_K,\ "
+                r"\text{left out if }z_{i,t}<-z_{cut}&\text{exclude\_only}\end{cases}"
+            ),
+            "explanation": (
+                "plus.handover_round (K; 0 = off) and plus.handover_to. Clients isolated by round K (I_K) stay "
+                "isolated; everyone else starts round K+1 with zero evidence. FedHEP-Guard isolates nearly every "
+                "attacker by round 5, and most honest isolations come after round 10 (log 2026-12-17). An attacker "
+                "that starts after round K meets only the later screen. Queued in acer_c25_handover (P96-P101)."
             ),
             "source": "server/fedhep_plus_server.py",
         },
