@@ -2,8 +2,8 @@
 
   python scripts/build_journey_data.py outputs
 
-1. docs/journey/runs.json: one GPU run per model and condition at D1 (15 clients, alpha 0.5), seed 42, with what
-   the 3D replay draws each round: each client's state ("0" in, "1" left out this round, "2" isolated), its parent
+1. docs/journey/runs.json: one GPU run per setting (D1, D2, 30 clients), model and condition, seed 42 where it
+   exists (else 123, then 7; the record names its seed), with what the 3D replay draws each round: each client's state ("0" in, "1" left out this round, "2" isolated), its parent
    group, its share of the Global trust weight, its z-score, and any rewind; plus accuracy and backdoor success at
    each evaluation. Cells are found exactly as the benchmark finds them (scripts/plot_benchmark.py).
 2. The page's benchmark numbers (between /*BENCH*/ and /*END*/), from docs/results/benchmark.json: D1, D2 and
@@ -30,6 +30,7 @@ spec.loader.exec_module(pb)
 MODELS = ["fedavg", "fedhep", "defended", "plus", "plus_ra", "plus_ra_cap", "plus_full", "drill1", "drill2",
           "flame", "bulyan", "median", "l0", "l0m", "r2", "r3", "r3s", "r3h", "r3w", "r3wc", "guard", "r3w_all",
           "r3_ffixed", "peer", "shared", "guard_shared"]
+SETTINGS = ("gg15_a05", "gg20_a02", "gg30_a05")
 PAGE = ROOT / "docs" / "journey" / "index.html"
 
 
@@ -61,33 +62,39 @@ def run_record(m: dict) -> dict:
             rec["rw"] = g["rewind_target"]
         rounds.append(rec)
     hist = [[h["round"], round(h["pooled_acc"], 1), finite(h.get("asr"), 1)] for h in m["history"]]
-    return {"a": m["attackers"], "r": rounds, "h": hist}
+    return {"a": m["attackers"], "sd": m["seed"], "r": rounds, "h": hist}
 
 
 def runs(outputs: Path) -> dict:
     lookup = pb.cells()
-    out: dict = {}
+    rank = {42: 0, 123: 1, 7: 2}
+    best: dict = {}
     for path in sorted(outputs.glob("*/metrics.json")):
         try:
             m = json.loads(path.read_text())
         except json.JSONDecodeError:
             continue
-        if m.get("device") != "cuda" or m.get("seed") != 42 or not m.get("final"):
+        if m.get("device") != "cuda" or m.get("seed") not in rank or not m.get("final"):
             continue
         try:
             key = pb.cell_key(dataclasses.asdict(load_config(path.with_name("config.yaml"))))
         except (TypeError, ValueError, KeyError, FileNotFoundError):
             continue
         cell = lookup.get(key)
-        if cell and cell[0] == "gg15_a05" and cell[2] in MODELS:
-            out.setdefault(cell[2], {}).setdefault(cell[1], run_record(m))
+        if cell and cell[0] in SETTINGS and cell[2] in MODELS:
+            at = (cell[0], cell[2], cell[1])
+            if at not in best or rank[m["seed"]] < rank[best[at]["seed"]]:
+                best[at] = m
+    out: dict = {}
+    for (setting, model, cond), m in sorted(best.items()):
+        out.setdefault(setting, {}).setdefault(model, {})[cond] = run_record(m)
     return out
 
 
 def bench() -> dict:
     data = json.loads((ROOT / "docs" / "results" / "benchmark.json").read_text())
     out: dict = {}
-    for setting in ("gg15_a05", "gg20_a02", "gg30_a05"):
+    for setting in SETTINGS:
         for model in MODELS:
             row = {}
             for cond, cells in data.get(setting, {}).items():
@@ -118,7 +125,9 @@ def main() -> None:
     if n != 1:
         raise SystemExit("benchmark marker not found in docs/journey/index.html")
     PAGE.write_text(page)
-    print(f"runs.json: {sum(len(v) for v in r.values())} runs of {len(r)} models; benchmark numbers updated")
+    for setting, models in r.items():
+        print(f"runs.json {setting}: {sum(len(v) for v in models.values())} runs of {len(models)} models")
+    print("benchmark numbers updated")
 
 
 if __name__ == "__main__":

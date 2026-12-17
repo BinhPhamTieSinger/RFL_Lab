@@ -143,6 +143,8 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible,im
 <h3>The model at work <span id="rsrc"></span></h3>
 <div class="stage3" id="stage3"><canvas id="cv"></canvas><div id="labels"></div><div class="hud" id="hud"></div><div id="nog">The 3D view needs WebGL, which this browser does not offer.</div></div>
 <div class="rctl">
+<label for="rset" class="muted" style="font-size:14px">Setting</label>
+<select id="rset"><option value="gg15_a05">D1: 15 clients</option><option value="gg20_a02">D2: 20 clients</option><option value="gg30_a05">30 clients</option></select>
 <label for="cond" class="muted" style="font-size:14px">Attack</label>
 <select id="cond"></select>
 <button id="rplay" type="button">Pause</button>
@@ -248,7 +250,7 @@ td.n{color:var(--ink2);white-space:nowrap}
 <h2>The whole path at a glance</h2>
 <p class="muted">Select a row to jump to that step.</p>
 <div class="tbl"><table class="stack"><thead><tr><th>Step</th><th>Change</th><th>Verdict</th><th>Main result</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="foot">Sources: the RFL Lab experiment log, research report (chapters 2 to 8), predictions file and the GPU benchmark (docs/results/benchmark.json), as of 2026-12-16. D1 = 15 clients, α 0.5, 3 attackers. D2 = 20 clients, α 0.2, 4 attackers. Backdoor success is the share of triggered test images classified as the attacker's target. The 3D replay draws a real GPU run (D1, seed 42) from its per-round logs; numbers from different machines are never compared with each other.</p>
+<p class="foot">Sources: the RFL Lab experiment log, research report (chapters 2 to 8), predictions file and the GPU benchmark (docs/results/benchmark.json), as of 2026-12-16. D1 = 15 clients, α 0.5, 3 attackers. D2 = 20 clients, α 0.2, 4 attackers. Backdoor success is the share of triggered test images classified as the attacker's target. The 3D replay draws a real GPU run (D1, D2 or 30 clients, seed 42) from its per-round logs; the Setting control above it and the one on the benchmark change both; numbers from different machines are never compared with each other.</p>
 </div>
 </section>
 
@@ -706,11 +708,15 @@ function bench(s, c) {
   const has = BENCH[setting] && BENCH[setting][key];
   bars(BM.map(([l, u, f, dir, kind]) => [l, u, ck && ck !== key ? bval(ck, f) : null, bval(key, f), dir, (key === 'fedavg' && /alie|min-max|stealth/i.test(l)) ? 'n/a: no FedHEP server' : (has && kind === 'iso' && !isol(has)) ? 'never isolates anyone' : null]), $('bgrid'));
 }
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-  setting = b.dataset.s;
-  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  bench(S[cur], cmpOf(cur)); grow();
-}));
+/* one setting for the benchmark and the 3D replay: either control changes both */
+const SETN = {gg15_a05: 'D1', gg20_a02: 'D2', gg30_a05: '30 clients'};
+function setSetting(v) {
+  setting = v;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === v));
+  bench(S[cur], cmpOf(cur)); grow(); setReplay(S[cur]);
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setSetting(b.dataset.s)));
+$('rset').addEventListener('change', () => setSetting($('rset').value));
 function grow() { document.querySelectorAll('.b1').forEach(b => { b.style.width = b.dataset.w + '%'; }); }
 
 /* ---------- 3D replay ---------- */
@@ -734,7 +740,7 @@ function initThree() {
   screen.position.y = 0.45; scene.add(screen);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(4.9, 64), new THREE.MeshBasicMaterial({color: 0x6b7280, transparent: true, opacity: .07, side: THREE.DoubleSide}));
   disc.rotation.x = -Math.PI / 2; disc.position.y = 0.45; scene.add(disc);
-  const clients = [...Array(15)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), mat(0x2da44e)); m.visible = false; scene.add(m); return m; });
+  const clients = [...Array(30)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), mat(0x2da44e)); m.visible = false; scene.add(m); return m; });
   const pool = [...Array(60)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({color: 0x2da44e, transparent: true})); m.visible = false; scene.add(m); return m; });
   const st = {R, scene, cam, glob, ring, parents, screen, disc, clients, pool, yaw: 0.6, pitch: 0.36, dist: 15.5, drag: null, idle: 0, parts: [], target: []};
   const box = $('stage3');
@@ -756,13 +762,14 @@ function layout(rec, n) {
 }
 function setReplay(s) {
   if (!three) return;
-  const key = s.replay, data = RUNS && RUNS[key];
+  const key = s.replay, data = RUNS && RUNS[setting] && RUNS[setting][key];
   const sel = $('cond');
   const conds = data ? Object.keys(CN).filter(c => data[c]) : [];
   const keep = sel.value;
   sel.innerHTML = conds.map(c => `<option value="${c}">${CN[c]}</option>`).join('');
   sel.value = conds.includes(keep) ? keep : (conds.includes('backdoor') ? 'backdoor' : conds[0] || '');
-  $('rsrc').textContent = data ? `${NAMES[key] || key}, GPU, D1, seed 42` : '';
+  $('rset').value = setting;
+  $('rsrc').textContent = data ? `${NAMES[key] || key}, GPU, ${SETN[setting]}, seed ${data[sel.value].sd}` : '';
   $('rnote').textContent = (s.rnote ? s.rnote + ' ' : '') + 'Green: honest clients; red: attackers. A client\'s update travels up through the screen to its parent and the Global model; a client left out this round is stopped at the screen; an isolated client drops out of the ring. Drag to turn the view.';
   if (!RUNS) $('rnote').textContent = 'Loading the logged runs for the 3D replay…';
   const mm = M[s.model];
@@ -771,7 +778,7 @@ function setReplay(s) {
   $('rslider').value = 1;
   if (rep) applyRound(true);
 }
-$('cond').addEventListener('change', () => { if (!rep) return; rep.cond = $('cond').value; rep.run = RUNS[rep.key][rep.cond]; rep.round = 1; rep.t = 0; $('rslider').value = 1; applyRound(true); });
+$('cond').addEventListener('change', () => { if (!rep) return; rep.cond = $('cond').value; rep.run = RUNS[setting][rep.key][rep.cond]; $('rsrc').textContent = `${NAMES[rep.key] || rep.key}, GPU, ${SETN[setting]}, seed ${rep.run.sd}`; rep.round = 1; rep.t = 0; $('rslider').value = 1; applyRound(true); });
 $('rplay').addEventListener('click', () => { if (!rep) return; rep.playing = !rep.playing; $('rplay').textContent = rep.playing ? 'Pause' : 'Play'; if (rep.playing && rep.round >= 30) { rep.round = 1; applyRound(true); } });
 $('rslider').addEventListener('input', e => { if (!rep) return; rep.round = +e.target.value; rep.playing = false; $('rplay').textContent = 'Play'; applyRound(true); });
 function applyRound(jump) {
@@ -781,7 +788,8 @@ function applyRound(jump) {
   st.parents.forEach(p => { p.visible = rep.hasParents; });
   st.screen.visible = st.disc.visible = rep.hasScreen;
   st.target = [];
-  for (let c = 0; c < 15; c++) {
+  const sc = n > 20 ? 0.68 : n > 15 ? 0.85 : 1;
+  for (let c = 0; c < st.clients.length; c++) {
     const m = st.clients[c];
     if (c >= n) { m.visible = false; continue; }
     m.visible = true;
@@ -792,7 +800,7 @@ function applyRound(jump) {
     m.material.color.copy(att.has(c) ? red : green);
     m.material.opacity = v === '2' ? 0.28 : v === '1' ? 0.55 : 1;
     const w = rec.w ? rec.w[c] : 1;
-    m.scale.setScalar(v === '2' ? 0.8 : 0.75 + 0.35 * Math.min(1.6, Math.max(0.3, w)));
+    m.scale.setScalar(sc * (v === '2' ? 0.8 : 0.75 + 0.35 * Math.min(1.6, Math.max(0.3, w))));
   }
   st.parts = [];
   st.pool.forEach(p => { p.visible = false; });
@@ -802,7 +810,7 @@ function applyRound(jump) {
     const p = st.pool[k++], from = V3(P2[c][0], -1.25, P2[c][1]), gate = V3(P2[c][0] * 0.94, 0.45, P2[c][1] * 0.94);
     const par = rep.hasParents && g && g[c] < 3 ? st.parents[g[c]].position.clone() : null;
     p.material.color.copy(att.has(c) ? red : green);
-    p.scale.setScalar(rec.w ? 0.6 + 0.6 * Math.min(1.8, rec.w[c]) : 1);
+    p.scale.setScalar(sc * (rec.w ? 0.6 + 0.6 * Math.min(1.8, rec.w[c]) : 1));
     st.parts.push({p, path: rec.s[c] === '1' ? [from, gate] : [from, gate, ...(par ? [par] : []), st.glob.position.clone()], stop: rec.s[c] === '1'});
   }
   rep.t = 0;
