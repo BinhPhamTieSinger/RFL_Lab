@@ -136,6 +136,9 @@ class PlusConfig:
                                        # signal, one-sided, no gate, patience 1, SCCF, no rewind) | "exclude_only":
                                        # the same screen, but nobody new is isolated; a client is left out of any
                                        # round where its z < -z_cut
+    shadow_isolated: bool = False      # log only (2026-12-17): keep scoring isolated clients after isolation,
+                                       # against the kept clients' reference and spread and this round's gates,
+                                       # with their evidence carried on; nothing they send is used
 
 
 

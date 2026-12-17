@@ -51,7 +51,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  global_rule: str = "sccf", global_f: int = 3, probe: torch.Tensor | None = None,
                  global_f_fixed: bool = False, rewind: str = "none", rewind_window: int = 10,
                  rewind_agree: bool = False, global_f_floor: float = 0.0,
-                 isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus") -> None:
+                 isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus",
+                 shadow_isolated: bool = False) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -99,6 +100,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         if handover_round and (screen.readmit or screen.sentence):
             raise ValueError("the handover is not combined with readmission or a sentence")
         self.handover_round, self.handover_to = handover_round, handover_to
+        self.shadow_isolated = shadow_isolated
+        self.shadow_evidence: dict[int, float] = {}
+        self.shadow_signals: dict[str, dict[int, float]] = {}
 
     def _hand_over(self) -> None:
         """The strong screen has done the early work (2026-12-17: FedHEP-Guard isolates nearly every attacker
@@ -183,6 +187,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         scored = [c for c in ids if c not in self.banned and (everyone or c not in isolated)]
 
         score_stats: dict[str, object] = {}
+        shadow_z: dict[int, float] = {}
+        shadow_z_logged: dict[int, float] = {}
         raw_scores: dict[int, float] = {}
         z: dict[int, float] = {}
         z_logged: dict[int, float] = {}
@@ -199,6 +205,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                 first = self.screen.signal.removesuffix("_critical")    # "weights" or "shared" (Phase 8)
                 parts = {name: self._signal_z(name, to_global, updates, scored, in_ref)
                          for name in (first, "critical")}
+                splits = {name: part[1].get("gap_ratio", 0.0) for name, part in parts.items()}
                 raw_scores, score_stats, z_logged, z = parts[first]
                 score_stats = {**score_stats, "critical": parts["critical"][1],
                                "critical_scores": parts["critical"][0]}
@@ -212,6 +219,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             else:
                 raw_scores, score_stats, z_logged, z = self._signal_z(self.screen.signal, to_global, updates,
                                                                       scored, in_ref)
+                splits = {self.screen.signal: score_stats.get("gap_ratio", 0.0)}
             z_evidence = dict(z)
             if self.screen.drill_down:
                 parent_z = self._group_z(updates, scored, isolated, in_ref, round_idx)
@@ -222,6 +230,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                     for c, a in align_z.items():
                         z_evidence[c] = min(z[c], -a)
             self.evidence.update(z_evidence, self.two_signal() if self.screen.sentence_single else frozenset())
+            if self.shadow_isolated and not everyone:
+                shadow_z, shadow_z_logged = self._shadow(to_global, start, updates, scored, in_ref,
+                                                         (before & isolated) - self.banned, splits)
         for c, v in z.items():
             self.exclusion_streak[c] = self.exclusion_streak.get(c, 0) + 1 if v < -self.screen.z_cut else 0
         left_out = {c for c, v in z.items() if v < -self.screen.z_cut
@@ -285,7 +296,40 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                  "flagged_groups": sorted(flagged_groups), "align_z": align_z,
                                  "evidence": dict(self.evidence.evidence), "global_trust": global_trust,
                                  "regroup": event.value, "groups": dict(self.grouping.assignment),
-                                 "rewind_target": rewind_target, "two_signal": sorted(self.two_signal())})
+                                 "rewind_target": rewind_target, "two_signal": sorted(self.two_signal()),
+                                 **({"shadow_z": shadow_z, "shadow_z_logged": shadow_z_logged,
+                                     "shadow_z_signals": self.shadow_signals if shadow_z else {},
+                                     "shadow_evidence": {c: self.shadow_evidence[c] for c in shadow_z}}
+                                    if self.shadow_isolated else {})})
+
+    def _shadow(self, to_global: dict[int, torch.Tensor], start: torch.Tensor, updates: list[torch.Tensor],
+                scored: list[int], in_ref: torch.Tensor, clients: set[int], splits: dict[str, float]
+                ) -> tuple[dict[int, float], dict[int, float]]:
+        """Log only: each client isolated before this round, scored as one extra row next to the clients scored
+        this round (they alone form the reference and the spread), its z folded and gated with this round's gap
+        ratios, the lower of the signals, and its evidence carried on from its value at isolation. Nothing here
+        changes a decision, so a run with it matches the same run without it."""
+        acted, logged = {}, {}
+        self.shadow_signals = {name: {} for name in splits}   # each signal's logged z, before folding and gates
+        for c in sorted(clients):
+            rows, ref = scored + [c], torch.cat([in_ref, torch.tensor([False])])
+            ups = updates + [to_global[c] - start]
+            best = None
+            for name, split in splits.items():
+                zl = self._signal_z(name, to_global, ups, rows, ref)[2][c]
+                self.shadow_signals[name][c] = zl
+                v = -abs(zl) if self.screen.two_sided else zl
+                if self.screen.gap_gate > 0 and split < self.screen.gap_gate:
+                    v = max(v, 0.0)
+                elif self.screen.two_sided and self.screen.high_gate > 0 and split < self.screen.high_gate:
+                    v = 0.0 if zl > 0 else v
+                if best is None or v < best[0]:
+                    best = (v, zl)
+            assert best is not None
+            acted[c], logged[c] = best
+            e = self.shadow_evidence.get(c, self.evidence.evidence.get(c, 0.0))
+            self.shadow_evidence[c] = self.evidence.decay * e + (1.0 - self.evidence.decay) * best[0]
+        return acted, logged
 
     def _signal_z(self, signal: str, to_global: dict[int, torch.Tensor], updates: list[torch.Tensor],
                   scored: list[int], in_ref: torch.Tensor

@@ -2006,3 +2006,25 @@ Which part of FedHEP carries it at round 30 (stop 15, mean over seeds): root hea
 - `guard_h10ex` (`plus.handover_to: exclude_only`): the same screen and L0, but nobody new is isolated; a client whose z < −2.5 sits out that round only (the "tiered action" of the fusion review, Design 1, in its simplest form).
 - Conditions: no attack, backdoor, stealth backdoor, sleeper, 2-on-1-off, with the `acer_c19` names and seeds, so each run is the twin of its `acer_c19` `guard` run and must match it exactly through round 10 (P101).
 - Code: `plus.handover_round` and `plus.handover_to` (`PlusConfig`), `FedHEPPlusServer._hand_over`, `EvidenceTracker.frozen`; tests `tests/test_handover.py`.
+
+## 2026-12-17 · Analysis and run plan: does evidence separate attackers from honest clients isolated by mistake?
+
+**The question (the user's, from the 3D replay's evidence readout).** An isolated sign-flip attacker carries evidence near −12; an honest client isolated by mistake about −2. Could isolated clients stay in the scoring, without their updates being used, so that the evidence tells them apart?
+
+**At isolation, evidence separates the crude attacks, not the backdoors.** FedHEP-Guard, GPU benchmark, 3 seeds, the evidence of each client in the round it is first isolated (from `metrics.json`, diagnostics `evidence`):
+
+| Setting | Attackers, sign / noise / ALIE / Min-Max (median) | Backdoor and stealth attackers (range) | Honest clients (range, median) | Separation (AUC) by evidence: all attacks · backdoor+stealth | by isolation round: all · backdoor+stealth |
+|---|---|---|---|---|---|
+| D1 | −12.9 / −6.5 / −5.1 / −7.9 | −1.8 to −3.3 | −1.5 to −5.7, −2.2 | 0.89 · 0.66 | 0.98 · 0.96 |
+| D2 | −13.1 / −6.3 / −7.1 / −11.0 | −1.7 to −3.8 | −1.5 to −5.6, −2.2 | 0.86 · 0.59 | 0.92 · 0.88 |
+| 30 clients | −12.1 / −4.9 / −7.8 / −9.6 | −1.5 to −5.1 | −1.5 to −6.0, −2.1 | 0.84 · 0.63 | 0.97 · 0.92 |
+
+AUC: the chance that a random attacker has lower evidence (or an earlier isolation round) than a random honest client isolated in the same conditions; 0.5 is no separation.
+
+- **The −12 is the sign-flip attacker.** Backdoor and stealth attackers, the ones that matter most, are isolated with the same evidence as honest clients (AUC 0.59–0.66). A threshold on evidence at isolation would keep sign flippers out and treat backdoor attackers like honest clients.
+- **The round of isolation separates them far better** (AUC 0.88–0.96 for backdoors), which is what `acer_c25_handover` tests.
+- **Phase 3 already tried keeping isolated clients in the scoring, with FedHEP+'s root-head screen** (report 7.1a readmission, 7.1c full population): attackers looked normal again late in training and 26 were readmitted, honest clients stayed unusual; backdoor success rose from 20.8% to 39.4% (52% with the full population). FedHEP-Guard's screen (whole update and critical layers, two-sided, gated) has not been measured this way.
+- **A subtlety for FedHEP-Guard:** its gate is measured on the clients still in. Once the attackers are out the gate seldom opens, and a closed gate gives no bad evidence, so under the screen's own rule every isolated client's evidence would drift back toward 0.
+
+**Run plan: `gpu_c15_shadow.yaml`** (GPU, 72 runs, about 1.5 hours; P102–P105). FedHEP-Guard with `plus.shadow_isolated: true`: every client isolated before a round is still scored that round as one extra row next to the kept clients, who alone form the reference and the spread; nothing it sends is used and no decision changes, so each run must equal its benchmark `guard` twin (P105). Logged per round: `shadow_z` (folded, under the round's gates, the lower of the two signals), `shadow_z_logged`, `shadow_z_signals` (each signal's raw z, so any gate or fold can be replayed offline) and `shadow_evidence` (carried on from the value at isolation). From these, any readmission rule can be evaluated offline before one is run live. A rule worth running live has to readmit at least half of the honest clients isolated by mistake and at most 5% of backdoor and stealth attackers.
+- Code: `FedHEPPlusServer._shadow`, `PlusConfig.shadow_isolated`; tests in `tests/test_handover.py` (a shadow run equals the plain run; every client isolated before the round is logged).

@@ -16,6 +16,8 @@ gpu_c13_fixes.yaml and gpu_c13b_schedules.yaml (report 8.2, 2026-11-28): fixes f
 alone and together: the rewind only for two-signal isolations (plus.rewind_agree), isolation after 3 bad rounds in
 any 5 instead of in a row (plus.isolation_window), the low-side gate of 6 with the high side at 20, and the f floor.
 gpu_c14_mixed.yaml (Part 4, protocol M1-M3, M6): mixed attacker populations in one run (attack.kind mixed).
+gpu_c15_shadow.yaml (2026-12-17): FedHEP-Guard with its isolated clients still scored and logged (plus.shadow_isolated),
+to see whether evidence after isolation separates attackers from honest clients isolated by mistake.
 
 Both use the benchmark's settings, models and run names (scripts/make_benchmark.py), GPU server only."""
 import importlib.util
@@ -216,6 +218,18 @@ def main() -> None:
             "union screen and FedHEP-Guard. The benchmark holds the same models with the true count assumed. Written "
             f"by scripts/make_followups.py. 3 settings x 3 conditions x 3 models x 3 seeds = {runs} runs.\n")
     (out / "gpu_c10_assumed_f.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False, allow_unicode=True))
+
+    shadow = {"guard_shadow": {**mb.MODELS["guard"][2], "plus.shadow_isolated": True}}
+    spec = {"seeds": [42, 123, 7], "common": mb.COMMON,
+            "axes": [setting_axis(mb.SETTINGS[:3], lambda n: mb.conditions(n, False)), shadow]}
+    runs = 3 * len(spec["axes"][0])
+    head = ("# GPU server (2026-12-17, predictions P102-P105): FedHEP-Guard with its isolated clients still "
+            "scored every round and logged, never used (plus.shadow_isolated). D1, D2 and 30 clients alpha 0.5, "
+            "the benchmark's 8 conditions.\n# Every run must match its benchmark guard twin exactly (same "
+            "decisions); the logs show whether evidence after isolation separates attackers from honest clients "
+            f"isolated by mistake. Written by scripts/make_followups.py. {runs} runs, about 1.5 hours on four "
+            "GPUs.\n")
+    (out / "gpu_c15_shadow.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False, allow_unicode=True))
 
 
 if __name__ == "__main__":

@@ -179,6 +179,10 @@ The per-head numbers suggest a zero-cost defense: when the root head's predictio
 | P99 | (Same.) Under `guard_h10plus`, FedHEP+ catches the sleeper's attackers, but late and with no rewind: success above 5% at round 30 on at least 2 of 3 seeds | 0.65 | at or below 5% on 2 seeds |
 | P100 | (Same.) The plain and stealth backdoor on seeds 42 and 123, isolated in rounds 3-4 by FedHEP-Guard, stay at or below 1% at round 30 in both arms | 0.85 | any of those 8 runs above 1% |
 | P101 | (Same.) Pairing check: every run matches its `acer_c19` `guard` twin exactly through round 10 (isolations and evaluated accuracy); otherwise the arms are compared unpaired | 0.9 | any difference by round 10 |
+| P102 | (Shadow scoring, GPU, `gpu_c15_shadow`, written 2026-12-17 before any run.) Under FedHEP-Guard's own rule (this round's gates, which are measured on the kept clients), isolated attackers' shadow evidence rises above −0.75 by round 30 for at least half of all attackers: once the attackers are out, the gates seldom open, and a closed gate gives no bad evidence. A literal "readmit when evidence recovers" would readmit them, as in Phase 3 (report 7.1a) | 0.6 | fewer than half |
+| P103 | (Same, ungated: the folded raw z, the lower of the two signals.) Sign-flip, noise, ALIE and Min-Max attackers stay below −1.5 to round 30 in at least 90% of cases; at least half of the backdoor and stealth attackers rise above −0.75 by round 30 (their updates look normal late in training, report 7.1a) | 0.55 | either part fails |
+| P104 | (Same, ungated.) At least half of the honest clients isolated by mistake rise above −0.75 within 5 rounds of their isolation | 0.45 | fewer than half |
+| P105 | (Same.) Every run makes exactly the decisions of its benchmark `guard` twin (isolations, rewinds, accuracy) | 0.9 | any difference |
 
 ## 3. The model we expect to publish
 

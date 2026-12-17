@@ -686,6 +686,23 @@ FORMULAS.extend(
             "source": "server/fedhep_plus_server.py",
         },
         {
+            "name": "Shadow scoring of isolated clients (log only)",
+            "method": "fedhep_plus",
+            "latex": (
+                r"z^{sh}_{i,t}=\min_{\text{signals}}\operatorname{gate}_t\Bigl(\operatorname{fold}\Bigl(\frac{s_{i,t}-"
+                r"\operatorname{med}_{K_t}s}{\text{scale}_{K_t}}\Bigr)\Bigr),\qquad E^{sh}_{i,t}=0.7\,E^{sh}_{i,t-1}"
+                r"+0.3\,z^{sh}_{i,t},\quad E^{sh}_{i,t_0}=E_{i,t_0}"
+            ),
+            "explanation": (
+                "plus.shadow_isolated. Each client isolated before round t is scored as one extra row next to the "
+                "kept clients K_t, who alone give the median and scale; the round's own gates and the two-sided fold "
+                "apply, and its evidence carries on from its value at isolation (t_0). Nothing it sends is used and no "
+                "decision changes. Logged as shadow_z, shadow_z_logged, shadow_z_signals and shadow_evidence, so "
+                "readmission rules can be judged offline (gpu_c15_shadow, P102-P105)."
+            ),
+            "source": "server/fedhep_plus_server.py",
+        },
+        {
             "name": "Timed attacks: sleeper, on-off, stop",
             "method": "fedhep",
             "latex": (

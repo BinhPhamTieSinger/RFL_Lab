@@ -33,3 +33,21 @@ def test_handover_rejects_unknown_target_and_readmission(tmp_path):
         run_experiment(_cfg(tmp_path, **{"plus.handover_round": 2, "plus.handover_to": "fedhep"}))
     with pytest.raises(ValueError):
         run_experiment(_cfg(tmp_path, **{"plus.handover_round": 2, "plus.readmit": True}))
+
+
+@pytest.mark.parametrize("signal", ["weights_critical", "weights"])
+def test_shadow_scoring_logs_isolated_clients_and_changes_nothing(tmp_path, signal):
+    from rfl.experiment.runner import run_experiment
+    over = {"plus.isolation_patience": 1, "plus.gap_gate": 0, "plus.signal": signal, "run.rounds": 5}
+    plain = run_experiment(_cfg(tmp_path / "a", **over))
+    shadow = run_experiment(_cfg(tmp_path / "b", **over, **{"plus.shadow_isolated": True}))
+    for p, s in zip(plain["diagnostics"], shadow["diagnostics"], strict=True):
+        assert p["isolated"] == s["isolated"] and p["z"] == s["z"] and p["evidence"] == s["evidence"]
+    assert plain["history"][-1]["pooled_acc"] == shadow["history"][-1]["pooled_acc"]
+    logged = [d for d in shadow["diagnostics"] if d["shadow_z"]]
+    assert logged, "no client was isolated before the last round"
+    for d in logged:
+        prev = next(p for p in shadow["diagnostics"] if p["round"] == d["round"] - 1)
+        assert set(d["shadow_z"]) == set(prev["isolated"])          # everyone isolated before this round
+        assert set(d["shadow_evidence"]) == set(d["shadow_z"])
+        assert all(set(v) == set(d["shadow_z"]) for v in d["shadow_z_signals"].values())
