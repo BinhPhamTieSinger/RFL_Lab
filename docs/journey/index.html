@@ -130,6 +130,8 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible,im
 .stage3{position:relative;height:clamp(380px,46vw,560px);border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none;cursor:grab}
 .stage3 canvas{display:block;width:100%;height:100%}
 .lbl{position:absolute;transform:translate(-50%,-50%);font-size:12.5px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:5px;pointer-events:none;white-space:nowrap}
+.tip{position:absolute;z-index:3;pointer-events:none;min-width:220px;max-width:300px;font-size:13px;line-height:1.45;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none}
+.tip b{font-weight:600}.tip .k{color:var(--ink2)}.tip .flag{color:#c0392b;font-weight:600}
 .hud{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;pointer-events:none}
 .hud b{font-size:18px}
 .hud div{background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px}
@@ -141,7 +143,7 @@ button:focus-visible,select:focus-visible,.stn:focus-visible,tr:focus-visible,im
 </style>
 <section class="panel" aria-label="3D replay of a real run">
 <h3>The model at work <span id="rsrc"></span></h3>
-<div class="stage3" id="stage3"><canvas id="cv"></canvas><div id="labels"></div><div class="hud" id="hud"></div><div id="nog">The 3D view needs WebGL, which this browser does not offer.</div></div>
+<div class="stage3" id="stage3"><canvas id="cv"></canvas><div id="labels"></div><div class="hud" id="hud"></div><div class="tip" id="tip" role="status"></div><div id="nog">The 3D view needs WebGL, which this browser does not offer.</div></div>
 <div class="rctl">
 <label for="rset" class="muted" style="font-size:14px">Setting</label>
 <select id="rset"><option value="gg15_a05">D1: 15 clients</option><option value="gg20_a02">D2: 20 clients</option><option value="gg30_a05">30 clients</option></select>
@@ -742,10 +744,11 @@ function initThree() {
   disc.rotation.x = -Math.PI / 2; disc.position.y = 0.45; scene.add(disc);
   const clients = [...Array(30)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), mat(0x2da44e)); m.visible = false; scene.add(m); return m; });
   const pool = [...Array(60)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({color: 0x2da44e, transparent: true})); m.visible = false; scene.add(m); return m; });
-  const st = {R, scene, cam, glob, ring, parents, screen, disc, clients, pool, yaw: 0.6, pitch: 0.36, dist: 15.5, drag: null, idle: 0, parts: [], target: []};
+  const st = {hover: -1, mouse: [0, 0], ray: new THREE.Raycaster(), R, scene, cam, glob, ring, parents, screen, disc, clients, pool, yaw: 0.6, pitch: 0.36, dist: 15.5, drag: null, idle: 0, parts: [], target: []};
   const box = $('stage3');
-  box.addEventListener('pointerdown', e => { st.drag = [e.clientX, e.clientY, st.yaw, st.pitch]; box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing'; });
-  box.addEventListener('pointermove', e => { if (!st.drag) return; st.yaw = st.drag[2] - (e.clientX - st.drag[0]) * 0.008; st.pitch = Math.max(0.05, Math.min(1.25, st.drag[3] + (e.clientY - st.drag[1]) * 0.006)); st.idle = performance.now(); });
+  box.addEventListener('pointerdown', e => { st.drag = [e.clientX, e.clientY, st.yaw, st.pitch]; box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing'; pick(e); });
+  box.addEventListener('pointerleave', () => { if (!st.drag) { st.hover = -1; tip(); } });
+  box.addEventListener('pointermove', e => { if (!st.drag) { pick(e); return; } st.yaw = st.drag[2] - (e.clientX - st.drag[0]) * 0.008; st.pitch = Math.max(0.05, Math.min(1.25, st.drag[3] + (e.clientY - st.drag[1]) * 0.006)); st.idle = performance.now(); });
   box.addEventListener('pointerup', () => { st.drag = null; box.style.cursor = 'grab'; });
   const sizer = new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); });
   sizer.observe(box);
@@ -760,6 +763,42 @@ function layout(rec, n) {
   order.forEach((c, k) => { const a = -Math.PI / 2 - Math.PI / 3 + (k + 0.5) / n * 2 * Math.PI; p[c] = [Math.cos(a) * 4.3, Math.sin(a) * 4.3]; });
   return {p, g};
 }
+/* hover (or tap) a client: its numbers in the shown round */
+function pick(e) {
+  const st = three; if (!st || !rep) return;
+  const box = $('stage3').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  st.ray.setFromCamera(new THREE.Vector2(x / box.width * 2 - 1, -(y / box.height) * 2 + 1), st.cam);
+  const hit = st.ray.intersectObjects(st.clients.filter(m => m.visible))[0];
+  st.hover = hit ? st.clients.indexOf(hit.object) : -1; st.mouse = [x, y];
+  tip();
+}
+function tip() {
+  const st = three, el = $('tip');
+  if (!st || !rep || st.hover < 0) { el.style.display = 'none'; return; }
+  const c = st.hover, r = rep.run, rec = r.r[rep.round - 1], v = rec.s[c], f = x => x == null ? '–' : (x > 0 ? '+' : '') + x.toFixed(2);
+  let since = null;
+  if (v === '2') for (let k = rep.round - 1; k >= 0 && r.r[k].s[c] === '2'; k--) since = k + 1;
+  const att = r.a.includes(c) && rep.cond !== 'clean';
+  const rows = [`<div><b>Client ${c + 1}</b> · ${att ? 'attacker' : 'honest'}</div>`,
+    `<div><span class="k">State:</span> ${v === '2' ? `isolated (since round ${since})` : v === '1' ? 'left out this round' : 'in'}</div>`];
+  if (rec.g && rep.hasParents && v !== '2') rows.push(`<div><span class="k">Parent group:</span> ${+rec.g[c] + 1}</div>`);
+  if (rec.w) rows.push(`<div><span class="k">Global trust weight:</span> ${rec.w[c].toFixed(2)} × the average</div>`);
+  if (rec.z) {
+    const z = rec.z[c], bad = z != null && (rep.two ? Math.abs(z) > 2.5 : z < -2.5);
+    const rule = (rep.two ? 'beyond ±2.5 counts against the client' : 'below −2.5 counts against the client') + (rep.gate ? ', but only in rounds where the gap gate is open' : '');
+    rows.push(z == null ? '<div><span class="k">z-score:</span> not scored this round</div>' : `<div><span class="k">z-score:</span> <span class="${bad ? 'flag' : ''}">${f(z)}</span> <span class="k">(${rule})</span></div>`);
+  }
+  if (rec.e) rows.push(`<div><span class="k">Evidence E:</span> <span class="${rec.e[c] != null && rec.e[c] < -1.5 ? 'flag' : ''}">${f(rec.e[c])}</span> <span class="k">(after this round; isolation needs E below −1.5)</span></div>`);
+  if (!rec.z && !rec.e) rows.push('<div class="k">This model has no screen, so no z-score or evidence.</div>');
+  if (v === '2' && rec.e && since < rep.round) {
+    const prev = r.r[rep.round - 2].e[c];
+    rows.push(`<div class="k">${prev === rec.e[c] ? 'Its evidence no longer changes while it is isolated.' : 'This model keeps scoring isolated clients, so its evidence still changes.'}</div>`);
+  }
+  el.innerHTML = rows.join('');
+  el.style.display = 'block';
+  const bw = $('stage3').clientWidth, left = Math.min(st.mouse[0] + 14, bw - el.offsetWidth - 6), top = st.mouse[1] + 14;
+  el.style.left = Math.max(6, left) + 'px'; el.style.top = Math.min(top, $('stage3').clientHeight - el.offsetHeight - 6) + 'px';
+}
 function setReplay(s) {
   if (!three) return;
   const key = s.replay, data = RUNS && RUNS[setting] && RUNS[setting][key];
@@ -770,10 +809,10 @@ function setReplay(s) {
   sel.value = conds.includes(keep) ? keep : (conds.includes('backdoor') ? 'backdoor' : conds[0] || '');
   $('rset').value = setting;
   $('rsrc').textContent = data ? `${NAMES[key] || key}, GPU, ${SETN[setting]}, seed ${data[sel.value].sd}` : '';
-  $('rnote').textContent = (s.rnote ? s.rnote + ' ' : '') + 'Green: honest clients; red: attackers. A client\'s update travels up through the screen to its parent and the Global model; a client left out this round is stopped at the screen; an isolated client drops out of the ring. Drag to turn the view.';
+  $('rnote').textContent = (s.rnote ? s.rnote + ' ' : '') + 'Green: honest clients; red: attackers. A client\'s update travels up through the screen to its parent and the Global model; a client left out this round is stopped at the screen; an isolated client drops out of the ring. Drag to turn the view; hold the pointer on a client (or tap it) to see its z-score and evidence in that round.';
   if (!RUNS) $('rnote').textContent = 'Loading the logged runs for the 3D replay…';
   const mm = M[s.model];
-  rep = data ? {key, cond: sel.value, run: data[sel.value], round: 1, t: 0, playing: !RM, hasParents: !!mm['parent.head'], hasScreen: Object.keys(mm).some(k => k.startsWith('screen.')) || /FLAME|median|L0/.test(mm['global.rule'] || '')} : null;
+  rep = data ? {key, cond: sel.value, run: data[sel.value], round: 1, t: 0, playing: !RM, hasParents: !!mm['parent.head'], two: /two-sided/i.test(mm['screen.side'] || ''), gate: !!mm['screen.gate'], hasScreen: Object.keys(mm).some(k => k.startsWith('screen.')) || /FLAME|median|L0/.test(mm['global.rule'] || '')} : null;
   $('rplay').textContent = rep && rep.playing ? 'Pause' : 'Play';
   $('rslider').value = 1;
   if (rep) applyRound(true);
@@ -824,6 +863,7 @@ function hud() {
   const ev = r.h.filter(h => h[0] <= rep.round).pop();
   $('hud').innerHTML = `<div>Round <b>${rep.round}</b> of 30</div><div>Honest isolated <b>${hi}</b></div>${r.a.length && rep.cond !== 'clean' ? `<div>Attackers isolated <b>${ai}</b> of ${r.a.length}</div>` : ''}${lo ? `<div>Left out this round <b>${lo}</b></div>` : ''}${ev ? `<div>Accuracy <b>${ev[1]}%</b>${ev[2] != null && /backdoor|stealth/.test(rep.cond) ? ` · backdoor <b>${ev[2]}%</b>` : ''} <span class="muted">(round ${ev[0]})</span></div>` : ''}${rec.rw != null ? `<div class="rw">Rewind to round ${rec.rw}</div>` : ''}`;
   $('rslider').value = rep.round;
+  tip();
 }
 function labels() {
   const st = three, box = $('stage3'), w = box.clientWidth, h = box.clientHeight;

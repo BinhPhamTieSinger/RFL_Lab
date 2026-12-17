@@ -4,7 +4,7 @@
 
 1. docs/journey/runs.json: one GPU run per setting (D1, D2, 30 clients), model and condition, seed 42 where it
    exists (else 123, then 7; the record names its seed), with what the 3D replay draws each round: each client's state ("0" in, "1" left out this round, "2" isolated), its parent
-   group, its share of the Global trust weight, its z-score, and any rewind; plus accuracy and backdoor success at
+   group, its share of the Global trust weight, its z-score and evidence after the round, and any rewind; plus accuracy and backdoor success at
    each evaluation. Cells are found exactly as the benchmark finds them (scripts/plot_benchmark.py).
 2. The page's benchmark numbers (between /*BENCH*/ and /*END*/), from docs/results/benchmark.json: D1, D2 and
    30 clients, alpha 0.5. Run scripts/plot_benchmark.py first so that file is current.
@@ -57,7 +57,9 @@ def run_record(m: dict) -> dict:
             tot = sum(v for v in tr.values() if math.isfinite(v)) or 1.0
             rec["w"] = [finite(tr.get(str(c), 0.0) / tot * len(tr), 2) or 0 for c in range(n)]
         if isinstance(g.get("z"), dict) and g["z"]:
-            rec["z"] = [finite(g["z"].get(str(c)), 1) for c in range(n)]
+            rec["z"] = [finite(g["z"].get(str(c)), 2) for c in range(n)]
+        if isinstance(g.get("evidence"), dict) and g["evidence"]:
+            rec["e"] = [finite(g["evidence"].get(str(c)), 2) for c in range(n)]
         if g.get("rewind_target") is not None:
             rec["rw"] = g["rewind_target"]
         rounds.append(rec)
