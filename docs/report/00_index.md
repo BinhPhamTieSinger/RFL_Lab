@@ -94,7 +94,8 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | Every candidate on paired, deterministic runs: robustness against accuracy | `figures/acer_guard_fixes.png`, `figures/acer_guard_tradeoff.png` | 5.9, 7.6, 8.2 |
 | An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |
 | Does a backdoor keep growing after the attack stops, and in which model? | `figures/acer_amplification.png` | 8.2 |
-| What is being tested now? | whether the backdoor's growth after the attack stops comes from FedHEP's model or its local epochs (`acer_c24`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
+| Is that growth the model or its local epochs? | `figures/acer_c24_epochs.png` | 8.2 |
+| What is being tested now? | FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (Acer `acer_c25`), isolated clients still scored and logged (GPU `gpu_c15`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
 
 ## Conventions
 

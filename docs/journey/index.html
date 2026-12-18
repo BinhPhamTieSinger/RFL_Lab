@@ -528,13 +528,13 @@ const S = [
  where:'Acer, 15 clients, α 0.5, 3 seeds, no screen (c20)', vs:'At the stop',
  m:[['FedAvg: backdoor at round 30',P,50.8,46.3,-1,'7.8 / 68.6 / 76.0 → 11.5 / 58.7 / 68.6%'],['FedHEP: backdoor at round 30',P,28.2,63.4,-1,'21.9 / 31.7 / 31.1 → 61.2 / 54.4 / 74.6%'],['Defended FedHEP: backdoor at round 30',P,26.1,63.7,-1]],
  what:'No change: the attackers train honestly after round 15 (or 10).', why:'Backdoors kept rising after every attacker was isolated. Was that FedHEP or any model?',
- res:['FedAvg holds or loses the backdoor; FedHEP grows it in all 12 runs, defended or not.','It grows in each head, most in the root head.'],
- verdict:'Finding', vtext:'In FedHEP an early catch still needs repair, not only isolation.',
+ res:['FedAvg holds or loses the backdoor; FedHEP grows it in all 12 runs, defended or not.','It grows in each head, most in the root head.','Not the local epochs (c24): FedAvg with 5 epochs still holds or loses it; FedHEP with 3 still grows it in all 6 runs.'],
+ verdict:'Finding', vtext:'In FedHEP an early catch still needs repair, not only isolation. The cause is the model, not its local epochs.',
  lesson:'Backdoor success at the moment of detection says little about the harm left behind.', src:'Log 2026-12-15; report 8.2.'},
 {id:'next', main:1, kind:'next', name:'Running next', short:'Next', model:'cand', bench:null, replay:'guard', rnote:'The candidate has no GPU run yet: the replay shows FedHEP-Guard.', dia:'36_candidate', built:'the candidate',
  where:'Acer and GPU server', vs:null, m:[],
  what:'No change yet: the tests that decide what is adopted.', why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
- res:['GPU c13 and c13b: the candidate, the budget and the shared signal against FedHEP-Guard at D1, D2, 30 and 50 clients, with plain, stealth, sleeper and on-off backdoors.','Acer c25: FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (P96–P101).','GPU c15: isolated clients still scored, logged only: does evidence after isolation separate attackers from honest clients? (P102–P105).','Acer c24: is the backdoor\'s growth the model or the 5 local epochs? (P94–P95).'],
+ res:['GPU c13 and c13b: the candidate, the budget and the shared signal against FedHEP-Guard at D1, D2, 30 and 50 clients, with plain, stealth, sleeper and on-off backdoors.','Acer c25: FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (P96–P101).','GPU c15: isolated clients still scored, logged only: does evidence after isolation separate attackers from honest clients? (P102–P105).'],
  verdict:'Open', vtext:'No model yet both keeps honest isolations low and stops the backdoor on every seed.',
  lesson:'Nothing is assumed to work until it has been run.', src:'Report 8.4; operations.'}
 ];

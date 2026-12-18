@@ -2062,3 +2062,25 @@ Acer, deterministic, 15 clients, α 0.5, 3 attackers, seeds 1–5, with seeds 42
 - **Both seed failures stop at E ≈ −1.4, just above the cut of −1.5.** What a cut of −1.25 would catch, and what it would cost in honest isolations with no attack, can be replayed from the logs (logged raw z per signal and each round's gap ratios) before anything is run.
 - **Late catches leave part of the backdoor.** Sleeper, seed 1: the candidate isolated two attackers in rounds 11–12 and the third in round 29: 14.9%. Seed 5: rounds 13, 20, 21: 23.9%. The rewind goes back at most 10 rounds and only to the start of the isolated client's flag trail.
 - **Next:** the GPU settings (`gpu_c13`, `gpu_c13b`) still decide adoption. The candidate has passed the Acer test. The "always leave out the f lowest" replay already covered only 10–58% of the attackers' rounds on seed 7 (report 8.2).
+
+## 2026-12-18 · Results: the backdoor's growth after the attack stops is FedHEP's model, not its local epochs (`acer_c24`, 12 runs)
+
+**Runs:** `acer_c24_amplification_epochs.yaml`, XPU, deterministic, the same 15 clients, α 0.5, 3 plain-backdoor attackers, stops and seeds as `acer_c20`, so each run shares its data split, attackers and initial weights with its `acer_c20` twins. The 2 × 2 is complete: FedAvg with 3 (c20) and 5 local epochs (c24), plain FedHEP with 3 (c24) and 5 (c20). Script `scripts/plot_c24.py` (`docs/results/acer_c24.json`).
+
+Backdoor success (%), honest clients, seeds 42 / 123 / 7:
+
+| Model | Stop after 15: at the stop | at round 30 | Stop after 10: at the stop | at round 30 | Accuracy, round 30 (stop 15) |
+|---|---|---|---|---|---|
+| FedAvg, 3 epochs (c20) | 7.8 / 68.6 / 76.0 | 11.5 / 58.7 / 68.6 | 3.3 / 64.6 / 32.8 | 0.8 / 22.6 / 17.1 | 37.6% |
+| FedAvg, 5 epochs (c24) | 63.9 / 76.9 / 77.9 | 65.5 / 70.4 / 73.5 | 6.1 / 61.5 / 67.6 | 7.6 / 42.6 / 39.8 | 37.4% |
+| FedHEP, 3 epochs (c24) | 19.1 / 20.3 / 16.6 | **55.5 / 39.9 / 72.0** | 2.5 / 7.2 / 4.8 | **11.2 / 7.8 / 31.3** | 48.0% |
+| FedHEP, 5 epochs (c20) | 21.9 / 31.7 / 31.1 | **61.2 / 54.4 / 74.6** | 3.9 / 8.4 / 8.4 | **19.2 / 20.8 / 59.1** | 47.6% |
+
+At round 30 (stop 15), FedHEP with 3 epochs carries it in the root head 47–78%, the parent head 41–74%, the local heads 14–23%: the same order as with 5 epochs.
+
+![Acer c20 + c24: the growth follows the model](figures/acer_c24_epochs.png)
+
+- **The local epochs change how strongly the backdoor goes in, not what happens after the stop.** FedAvg with 5 epochs implants it much more while the attack runs (seed 42 at round 15: 63.9% against 7.8%) and then holds or loses it, as with 3: lower at round 30 in 4 of 6 runs, at most 1.6 points higher in the other two. FedHEP with 3 epochs grows it in all 6 runs; after the stop at 15 by +36, +20 and +55 points against +39, +23 and +44 with 5 epochs.
+- **So the cause is in FedHEP's model.** In FedHEP the curve does not bend at the stop: the backdoor keeps rising at about the pace it rose while the attack ran. With 3 epochs and the stop after round 10 it stays flat for 10 rounds (seed 7: 4.8% at the stop, 7.3% at round 20) and then rises (31.3% at round 30).
+- **Predictions:** P94 held (2 of 3 lower at round 30), P95 held (3 of 3 higher).
+- **Untested candidates for the mechanism,** all in FedHEP's design: the class mask at prediction (a client's model only scores its own classes), the parent and local heads trained only on clients' own classes, which may leave the trunk's trigger feature unchallenged, and the root head being shared by all three parents. Each can be switched off in turn, with the same seeds, to see which one stops the growth; none of these switches exists yet.
