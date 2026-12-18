@@ -2084,3 +2084,27 @@ At round 30 (stop 15), FedHEP with 3 epochs carries it in the root head 47–78%
 - **So the cause is in FedHEP's model.** In FedHEP the curve does not bend at the stop: the backdoor keeps rising at about the pace it rose while the attack ran. With 3 epochs and the stop after round 10 it stays flat for 10 rounds (seed 7: 4.8% at the stop, 7.3% at round 20) and then rises (31.3% at round 30).
 - **Predictions:** P94 held (2 of 3 lower at round 30), P95 held (3 of 3 higher).
 - **Untested candidates for the mechanism,** all in FedHEP's design: the class mask at prediction (a client's model only scores its own classes), the parent and local heads trained only on clients' own classes, which may leave the trunk's trigger feature unchallenged, and the root head being shared by all three parents. Each can be switched off in turn, with the same seeds, to see which one stops the growth; none of these switches exists yet.
+
+## 2026-12-18 · Analysis: the professor's two thresholds (hysteresis), checked offline on logged runs
+
+**The proposal.** Two thresholds instead of one: an honest-labelled client becomes malicious only when its suspicion passes an upper threshold H, and a malicious-labelled client becomes honest again only when it falls below a lower threshold L. In our sign convention (low evidence is suspicious): isolate when E < H, readmit when E > L, with L above H, so a client near one threshold does not flip back and forth.
+
+**What the code already has.** FedHEP-Guard has only H (isolation: E < −1.5 and patience 3; isolation is permanent). FedHEP+ with `plus.readmit` is this design with a narrow band, H = −1.5 and L = −0.75. It was rejected in Phase 3 (report 7.1a), and the GPU benchmark repeats that result (`plus_ra` against `plus`, 3 seeds): at D1 it readmitted 7 sign-flip and 2 backdoor attackers, and backdoor success rose from 21.7% to 59.1%. It readmitted honest clients mostly at D2 (13 of 27 honest isolations with no attack) without changing accuracy (52.9% against 52.7%).
+
+**Would a wider band work? Offline, on FedHEP+ with the full population** (`plus_full`: every isolated client is still scored each round and never readmitted, so its evidence after isolation is not disturbed by a readmission; the isolated clients also enter the median and MAD, report 7.1c). For each client isolated at least once: does its evidence later rise above L? Script `scripts/plot_hysteresis_offline.py` (`docs/results/hysteresis_offline.json`).
+
+| Isolated clients whose evidence later rises above L | L = −0.75 | L = 0 | L = +0.5 | L = +1.0 |
+|---|---|---|---|---|
+| D1: honest (78) · crude attackers (24) · backdoor attackers (10) | 91% · 96% · 80% | 55% · 96% · 40% | 28% · 75% · 30% | 10% · 67% · 0% |
+| D2: honest (114) · crude (35) · backdoor (5) | 61% · 100% · 60% | 36% · 100% · 60% | 28% · 89% · 20% | 23% · 43% · 0% |
+| 30 clients: honest (80) · crude (54) · backdoor (33) | 50% · 96% · 94% | 12% · 87% · 58% | 4% · 80% · 24% | 2% · 43% · 0% |
+
+Crude attackers: sign flip, label flip, noise, ALIE, Min-Max.
+
+![The professor's lower threshold, offline](figures/hysteresis_offline.png)
+
+- **Under FedHEP+'s screen the evidence of isolated attackers recovers, even sign flippers'.** Their z rises from about −11 in rounds 1–7 to between −0.5 and −3.3 by round 12 (sign flip, D1, seed 42): late in training the root-head updates of honest clients spread out and the flipped update no longer stands out. At every L, crude attackers come back more often than honest clients; backdoor attackers somewhat less often than honest clients at D1 but more often at 30 clients. No band of FedHEP+'s evidence separates them.
+- **Honest clients isolated by mistake mostly stay unusual** (persistent offsets of their data, report 7.1a), so a strict L readmits few of them: 2–23% at L = +1.
+- **And in FedHEP a readmitted backdoor attacker costs more than its rounds back.** `acer_c20` and `acer_c24` showed that a backdoor keeps growing after the attack stops; a readmit-then-reisolate cycle adds to it.
+- **FedHEP-Guard's screen is untested this way.** Its whole-update and critical-layer signals may stay discriminative after isolation where the root head does not. `gpu_c15_shadow` (queued first on the GPU) logs exactly the trajectories needed: the same table and the full (H, L) grid can be computed from it offline, with FedHEP-Guard's gates and without, before a live run. The bar for running it live is unchanged: readmit at least half of the honest clients isolated by mistake and at most 5% of backdoor and stealth attackers (P102–P104).
+- **A version not tested yet:** the two thresholds on the per-round exclusion instead of on permanent isolation (left out while E < H, back only once E > L, never permanent). It needs the same trajectories and can be judged from `gpu_c15` too.
