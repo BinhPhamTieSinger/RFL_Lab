@@ -76,7 +76,11 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | Does it survive an adaptive backdoor? | `figures/phase6_stealth.png` | 6.11 |
 | What if the attacker count is unknown? | `figures/phase6_fmis.png` | 6.12 |
 | Does it hold at 30 and 50 clients and under strong skew? | `figures/phase6_isolation_rounds_n15.png`, `figures/phase6_isolation_rounds_n30.png` | 6.13 |
-| Every model run at D1, per machine | `figures/all_models_mac_<attack>.png`, `figures/all_models_gpu_<attack>.png` | 6.14 |
+| Every model run at D1, per machine | `figures/all_models_mac_<attack>.png`, `figures/all_models_gpu_<attack>.png` | 6.15 |
+| Do the fixes hold at four GPU settings, and at what cost? | `figures/gpu_c13_fixes.png` | 6.14 |
+| Stronger attacks, the attack suite, f = 0, mixed attackers | `figures/gpu_attacks_dec18.png` | 6.14 |
+| When are attackers and honest clients isolated? | `figures/guard_isolation_timing.png` | 8.2 |
+| Would a lower readmit threshold separate them? (offline) | `figures/hysteresis_offline.png` | 8.2 |
 | **What failed** | | |
 | FedHEP+'s variants: readmission, the cap, the full-population yardstick | `figures/phase3_variants_explained.png` | 7.1 |
 | Why not just use FLAME or Bulyan? | `figures/phase5_three_seeds.png` | 7.3 |
@@ -95,7 +99,7 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |
 | Does a backdoor keep growing after the attack stops, and in which model? | `figures/acer_amplification.png` | 8.2 |
 | Is that growth the model or its local epochs? | `figures/acer_c24_epochs.png` | 8.2 |
-| What is being tested now? | FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (Acer `acer_c25`), isolated clients still scored and logged (GPU `gpu_c15`), the fixes at four settings (GPU `gpu_c13`, `gpu_c13b`), the mixed attacks (`gpu_c14`) | 8.2–8.4 |
+| What is being tested now? | FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (Acer `acer_c25`), isolated clients still scored and logged (GPU `gpu_c15`), the rest of the attack suite at D2 (GPU `gpu_c11`) | 8.2–8.4 |
 
 ## Conventions
 
@@ -123,7 +127,7 @@ This report is the organized account. The raw, dated record stays in `docs/` and
 | 2.5 grouping counter | 6.3 | 5.3 dropped Phase 6 parts (a–g) | 7.4 (a–g) |
 | 3.3 Defended reproduction | 6.2 | 5.4 peer reference | 7.5 |
 | 3.4–3.5 Phase 2 benchmark, failures | 6.4 | 6.1–6.8 FedHEP-Guard model | 5.1–5.8 |
-| 4.3 FedHEP+ results | 6.5 | 7.1–7.7 FedHEP-Guard results | 6.8–6.14 |
+| 4.3 FedHEP+ results | 6.5 | 7.1–7.7 FedHEP-Guard results | 6.8–6.13, 6.15 |
 | 4.4 (a–d) FedHEP+ variants | 7.1 (a–d) | 8.x open problems | 8.x |
 | 4.5 (a–e) follow-up diagnostics | 6.6 (a–e) | 9 canonical benchmark | 6.1 |
 | 4.6 what FedHEP+ fixed | 6.7 | 10.x configuration | 9.x |
@@ -137,5 +141,5 @@ Entries written before 2026-11-23, when chapter 6 held the model, its results an
 | 6.9 backdoor recovery | 6.10 | 6.15 peer reference | 7.5 |
 | 6.10 adaptive backdoor | 6.11 | 6.16 shared signal (Phase 8) | 7.6 |
 | 6.11 wrong $f$ | 6.12 | 7.1–7.4 canonical benchmark | 6.1 |
-| 6.12 at scale | 6.13 and 8.2 | 7.5 every model, per machine | 6.14 |
+| 6.12 at scale | 6.13 and 8.2 | 7.5 every model, per machine | 6.15 |
 | | | 8.x configuration | 9.x |

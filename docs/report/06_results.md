@@ -11,7 +11,8 @@ Every result in one chapter, after the models. Section 6.1 is the **benchmark**:
 | 6.5–6.7 FedHEP+ | what it fixed, the cascade, why honest z-scores grow mid-training, where it fails | Mac, Acer |
 | 6.8 FedHEP-Guard scorecard | what FedHEP-Guard fixed from FedHEP+ | all three |
 | 6.9–6.13 FedHEP-Guard diagnostics | the ladder, backdoor recovery, the adaptive backdoor, a wrong $f$, scale | all three, one per table |
-| 6.14 Earlier runs per machine | every model run at D1, per machine | Mac, GPU |
+| 6.14 GPU follow-ups (2026-12-18) | stronger attacks, the fixes at four settings, f = 0, mixed attackers | GPU |
+| 6.15 Earlier runs per machine | every model run at D1, per machine | Mac, GPU |
 
 ## 6.1 The benchmark: every model, every condition, one machine
 
@@ -634,7 +635,34 @@ The large grid (`gpu_grid_n{15,30,50}`, 1,872 runs) repeats 8 models at 15, 30 a
 
 Why honest isolations grow with the number of clients, and why a larger gate would not fix it, is in chapter 8.2.
 
-## 6.14 Earlier runs: every model tested, per machine
+## 6.14 The GPU follow-ups: stronger attacks, the fixes at four settings, mixed attackers (2026-12-18)
+
+GPU server, CUDA, seeds 42 / 123 / 7, 30 rounds; 1,516 runs from `gpu_c9`–`gpu_c14` (`gpu_c11` 271 of 384). Full tables, every prediction and the run names are in the experiment log (2026-12-18).
+
+**The fixes at four settings.** Backdoor runs held at or below 5% under the plain, stealth, 2-on-1-off and from-round-10 backdoors (3 seeds each), and no-attack accuracy:
+
+| Model | D1 | D2 | 30 clients | 50 clients, α 0.1 | No attack: D1 / D2 / 30 / 50 |
+|---|---|---|---|---|---|
+| Union screen, no rewind | 6 / 11 | 3 / 12 | 6 / 12 | 0 / 8 | 47.4 / 53.8 / 43.3 / 49.1 |
+| FedHEP-Guard | 5 / 10 | 5 / 12 | 7 / 12 | 3 / 6 | 47.1 / 52.2 / 39.1 / 43.3 |
+| Candidate (window 5, gates 6 / 20) | 11 / 12 | 9 / 12 | 9 / 12 | 8 / 12 | 46.8 / 49.9 / 36.6 / 42.7 |
+| `guard_v2` (candidate, two-signal rewind, f ≥ half) | 11 / 12 | 9 / 12 | **10 / 12** | 8 / 12 | 47.1 / 51.4 / 37.0 / 45.5 |
+| Candidate with an isolation budget of 1.5 f | 11 / 12 | 7 / 12 | 8 / 12 | 6 / 12 | 46.9 / 50.9 / **40.6** / 45.3 |
+
+![The fixes at four settings](../figures/gpu_c13_fixes.png)
+
+- The candidate and `guard_v2` hold about twice as many backdoor runs as FedHEP-Guard at every setting; `guard_v2` is the more accurate of the two. Their cost grows with the clients: within 0.6 points of the union screen at D1, 6–7 points below it at 30 clients, where honest isolations (17–19 per run) set off rewinds. The isolation budget halves that cost at 30 clients.
+- No model holds the 2-on-1-off backdoor at D2 on seeds 42 and 123 (34–42%) or the sleeper at 30 clients on seed 7 (59–70%).
+
+**The global step with no assumed attackers (f = 0, a plain mean).** Inside the union screen and FedHEP-Guard it gains 0.2–1.7 points with no attack, matches f = 20% under sign flip, and at D2 lets the screen isolate the plain-backdoor attackers on every seed (1 / 1 / 2% and 0 / 1 / 0%, against 40 / 1 / 47% and 39 / 1 / 1% with f = 20%). On its own (L0 without a screen) f = 0 is worse under sign flip. Not yet tested with f = 0: ALIE, Min-Max, stealth and timed backdoors.
+
+**Stronger attacks.** FedHEP-Guard has the best worst case over gpu_c9's 8 attacks (ALIE z up to 3, IPM ε up to n, Min-Max along the inverse unit vector and sign): 43.0% at D1 and 51.3% at D2, against 1.0 / 2.0% for undefended FedHEP, 18.6 / 22.9% for FedHEP+ and 30.6 / 36.5% for FLAME. Under the rest of the suite at D1 (Min-Sum, Fang, PoisonedFL, XFED, timed sign flip) it stays at 42.9–45.7%; PoisonedFL and XFED take undefended FedHEP to 12.3% and 1.0%.
+
+**Mixed attackers.** Mixing stealth backdoor attackers with sign flippers, ALIE colluders, sign-flip decoys or XFED did not raise FedHEP-Guard's backdoor success above the stealth backdoor alone at D2 or 30 clients; sign flippers beside the stealth attackers open the gap gate and get them caught (D2 seed 42: 0% against 41% alone). FLAME holds every mixed run at about 46% against 52–53% at D2.
+
+![Stronger attacks, the attack suite, f = 0, mixed attackers](../figures/gpu_attacks_dec18.png)
+
+## 6.15 Earlier runs: every model tested, per machine
 
 Before the benchmark (6.1) is complete, the runs already made give one chart per attack and machine, including the Mac's and the Acer's runs that the benchmark does not use. Each chart holds every model ever run in setting D1 on that machine. Machines are never mixed (chapter 1.3), so the Mac and the GPU server each get their own set.
 

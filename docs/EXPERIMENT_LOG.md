@@ -2108,3 +2108,72 @@ Crude attackers: sign flip, label flip, noise, ALIE, Min-Max.
 - **And in FedHEP a readmitted backdoor attacker costs more than its rounds back.** `acer_c20` and `acer_c24` showed that a backdoor keeps growing after the attack stops; a readmit-then-reisolate cycle adds to it.
 - **FedHEP-Guard's screen is untested this way.** Its whole-update and critical-layer signals may stay discriminative after isolation where the root head does not. `gpu_c15_shadow` (queued first on the GPU) logs exactly the trajectories needed: the same table and the full (H, L) grid can be computed from it offline, with FedHEP-Guard's gates and without, before a live run. The bar for running it live is unchanged: readmit at least half of the honest clients isolated by mistake and at most 5% of backdoor and stealth attackers (P102–P104).
 - **A version not tested yet:** the two thresholds on the per-round exclusion instead of on permanent isolation (left out while E < H, back only once E > L, never permanent). It needs the same trajectories and can be judged from `gpu_c15` too.
+
+## 2026-12-18 · Results: the GPU follow-ups (`gpu_c9`–`gpu_c14`, 1,516 runs)
+
+**Runs:** the GPU server's push of 2026-12-18 (`pc results 2026-12-18_1725`): `gpu_c9_attack_strength` (384), `gpu_c10_assumed_f` (81), `gpu_c11_attack_suite` (271 of 384; D2 partly missing), `gpu_c12_fixed_f` (72), `gpu_c13_fixes` (360), `gpu_c13b_schedules` (216), `gpu_c14_mixed` (144). CUDA, seeds 42 / 123 / 7, 30 rounds. `gpu_c15_shadow` has not run yet. FedHEP-Guard's own benchmark runs miss seed 123 for the D1 backdoors and most 50-client attacks; tables say how many runs each number has. Scripts: `scripts/plot_c13_fixes.py`, `scripts/plot_gpu_attacks_dec18.py` (`docs/results/gpu_c13_fixes.json`, `gpu_attacks_dec18.json`).
+
+### 1. The fixes at four settings (`gpu_c13`, `gpu_c13b`)
+
+Backdoor runs held at or below 5% (plain, stealth, 2 on 1 off, from round 10; 3 seeds each), and no attack: accuracy and honest clients isolated per run.
+
+| Model | D1 | D2 | 30 clients | 50 clients, α 0.1 | All four | No attack: accuracy D1 / D2 / 30 / 50 | Honest isolated, no attack |
+|---|---|---|---|---|---|---|---|
+| Union screen, no rewind (`r3wc`) | 6 / 11 | 3 / 12 | 6 / 12 | 0 / 8 | 15 / 43 | 47.4 / 53.8 / 43.3 / 49.1 | 4.3 / 3.7 / 14.7 / 22.0 |
+| FedHEP-Guard | 5 / 10 | 5 / 12 | 7 / 12 | 3 / 6 | 20 / 40 | 47.1 / 52.2 / 39.1 / 43.3 (1 run) | 4.3 / 5.0 / 15.7 / 33.0 |
+| Two-signal rewind (`guard_agree`) | 7 / 12 | 5 / 12 | 6 / 12 | 3 / 12 | 21 / 48 | 47.4 / 53.2 / 39.5 / 45.2 | 4.3 / 4.3 / 15.7 / 25.7 |
+| Window and gates, no rewind (`r3wc_w5g6h20`) | 11 / 12 | 5 / 12 | 8 / 12 | 0 / 12 | 24 / 48 | 46.8 / 53.4 / 42.3 / 49.0 | 4.7 / 4.0 / 17.0 / 20.3 |
+| **Candidate** (`guard_w5g6h20`) | 11 / 12 | 9 / 12 | 9 / 12 | 8 / 12 | **37 / 48** | 46.8 / 49.9 / 36.6 / 42.7 | 5.0 / 7.7 / 17.7 / 25.3 |
+| **`guard_v2`** (candidate + two-signal rewind + f ≥ half) | 11 / 12 | 9 / 12 | 10 / 12 | 8 / 12 | **38 / 48** | 47.1 / 51.4 / 37.0 / 45.5 | 5.0 / 6.7 / 18.7 / 23.7 |
+| Candidate + budget 1.5 f (`_b15`) | 11 / 12 | 7 / 12 | 8 / 12 | 6 / 12 | 32 / 48 | 46.9 / 50.9 / 40.6 / 45.3 | 4.0 / 5.7 / 9.0 / 15.0 |
+| Candidate, shared signal (`guard_sw5g6h20`) | 7 / 12 | 4 / 12 | 5 / 12 | 2 / 12 | 18 / 48 | 47.6 / 52.2 / 40.3 / 43.2 | 2.7 / 3.3 / 10.7 / 23.3 |
+
+![The fixes at four settings](figures/gpu_c13_fixes.png)
+
+- **The candidate's gain holds at all four GPU settings:** 37 of 48 backdoor runs held against FedHEP-Guard's 20 of 40. `guard_v2` holds one more (38) and is more accurate with no attack (45.3% on average over the four settings, against 44.0%).
+- **The cost grows with the number of clients.** At D1 every rewind model is within 0.6 points of the union screen with no attack; at 30 clients the candidate is 6.7 points lower (36.6% against 43.3%) and `guard_v2` 6.3. Honest isolations at 30 and 50 clients (15–26 per run) and the rewinds they set off are the cost.
+- **The isolation budget is the best trade at 30 clients:** 8 of 12 held, 40.6% with no attack (+4.0 over the candidate), 9.0 honest isolations per run (P91 held).
+- **The window and gates without a rewind hold at D1 (11 of 12) but not at D2 (5) or 50 clients (0):** the rewind is what holds the backdoor where detection comes late.
+- **The shared signal (no heads) fails at every setting** (18 of 48), as on the Acer.
+- **What no model holds:** at D2 the 2-on-1-off backdoor on seeds 42 and 123 (34–42% for every model) and, at 30 clients, the sleeper on seed 7 (59–70%).
+
+### 2. The global step assuming no attackers (`gpu_c10`)
+
+With f = 0 the ARC + NNM + trimmed mean step becomes a plain mean. No-attack accuracy and plain-backdoor success per seed:
+
+| Model | D1: no attack · backdoor | D2: no attack · backdoor | 30 clients: no attack · backdoor |
+|---|---|---|---|
+| Union screen, f = 20% | 47.4 · 0 / 1 / 1 | 53.8 · **40 / 1 / 47** | 43.3 · 1 / 1 / 2 |
+| Union screen, f = 0 | 48.6 · 0 / 0 / 3 | 54.4 · **1 / 1 / 2** | 43.5 · 1 / 1 / 1 |
+| FedHEP-Guard, f = 20% | 47.1 · 0 / 0 | 52.2 · **39 / 1 / 1** | 39.1 · 1 / 0 / 1 |
+| FedHEP-Guard, f = 0 | 48.3 · 0 / 0 / 2 | 53.2 · 0 / 1 / 0 | 40.8 · 1 / 0 / 2 |
+| L0 alone, f = 20% / f = 0 | 48.2 / 49.1 · 64–69 / 75–82 | 53.8 / 54.6 · 35–44 / 41–48 | 44.7 / 45.0 · 60–62 / 69–74 |
+
+- **Inside the screened models, the robust global step costs accuracy and, at D2, detection.** With f = 0 the union screen gains 0.2–1.2 points with no attack and isolates all four D2 backdoor attackers in round 4 (seeds 42 and 123) or 7 (seed 7); with f = 20% it isolated one attacker on seed 42 (round 9) and none on seed 7. FedHEP-Guard the same (0 / 1 / 0% against 39 / 1 / 1%). Why the global step changes when the screen sees the attackers is not yet known.
+- **Under sign flip the screened models do not need it** (within 0.9 points of f = 20% at every setting, P50 held). L0 on its own does: 33.6% against 41.6% at D1 with f = 0.
+- **This is the ablation asked about on 2026-12-17 (why keep L0 in FedHEP-Guard):** on these three conditions, no reason to keep it. Not yet tested with f = 0: ALIE, Min-Max, stealth and the timed backdoors.
+
+### 3. Stronger attacks (`gpu_c9`) and the attack suite (`gpu_c11`)
+
+![Stronger attacks, the attack suite, f = 0, mixed attackers](figures/gpu_attacks_dec18.png)
+
+Worst accuracy over gpu_c9's 8 attacks (ALIE z 1 / 1.5 / 3, IPM ε 0.5 / 2 / n, Min-Max along the inverse unit vector and the inverse sign):
+
+| | FedHEP | Defended | FedHEP+ | Median | Bulyan | FLAME | Union screen | FedHEP-Guard |
+|---|---|---|---|---|---|---|---|---|
+| D1 | 1.0 | 14.4 | 18.6 | 40.4 | 33.3 | 30.6 | 39.7 | **43.0** |
+| D2 | 2.0 | 37.8 | 22.9 | 44.0 | 32.0 | 36.5 | 46.0 | **51.3** |
+
+- **FedHEP-Guard has the best worst case at both settings** (P47 held). IPM with ε = n takes undefended FedHEP to 1–2%; FedHEP+ falls to 18.6% under ALIE z = 3 at D1 and to 22.9% under Min-Max along the inverse sign at D2 (its screen is one-sided). Defended FedHEP falls to 14.4% under IPM ε = n at D1.
+- **The attack suite (D1, complete):** PoisonedFL takes FedHEP to 12.3% and XFED to 1.0%; FedHEP-Guard stays at 42.9–45.7% under every attack, and isolates all PoisonedFL attackers in round 4 on every seed. Fang's full-knowledge trimmed-mean attack costs it 4.2 points (P61 held). Sign flip in 2-round bursts is isolated after all (rounds 3–23; P59 refuted); the backdoor in 2-round bursts gets through FedHEP-Guard (37 / 58 / 70%; P60 held).
+
+### 4. Mixed attackers (`gpu_c14`) and the assumed count held fixed at 50 clients (`gpu_c12`)
+
+- **Mixing did not open a gap** (P73 refuted). FedHEP-Guard's highest backdoor success under M1–M3 and M6 is at or below its stealth-only success at both settings; at D2 seed 42 the stealth backdoor alone gets through (41%), but with sign flippers beside it (M1) it is caught: the flippers open the gap gate, and the stealth attackers are flagged in the same rounds. M3 (sign-flip decoys) sets off 7.3 rewinds per run at 30 clients, `guard_v2` 6.0 (P74 held). FLAME holds every mixed run, at 46% against 52–53% at D2.
+- **At 50 clients, holding the assumed count fixed or above a floor does not stop the backdoor** (`r3wc_ffixed` 26 / 34 / 20%, `r3wc_ffloor` 28 / 32 / 20%; P62, P75 refuted) and costs nothing with no attack (49.5%, P63 held). With FedHEP-Guard's rewind it is better but not held (`guard_ffloor` 8 / 18 / 1%). At 50 clients, α 0.5, every model tested there loses the backdoor on seed 42 (59–71%).
+
+### What this changes
+
+- **`guard_v2` replaces the candidate** as the model to beat: as many backdoor runs held at four GPU settings (38 against 37 of 48), more accurate with no attack, and 6.0 rather than 7.3 rewinds under decoys. It has not been run on the Acer's 8 seeds.
+- **The global step should be tested with f = 0 inside `guard_v2`**, under every attack, before it stays.
+- **The open problem is the cost at 30 and 50 clients** (honest isolations and the rewinds they trigger), and the timed backdoors that no model holds on some seeds.
