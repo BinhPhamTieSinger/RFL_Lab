@@ -534,7 +534,7 @@ const S = [
 {id:'next', main:1, kind:'next', name:'Running next', short:'Next', model:'cand', bench:null, replay:'guard', rnote:'The candidate has no GPU run yet: the replay shows FedHEP-Guard.', dia:'36_candidate', built:'the candidate',
  where:'Acer and GPU server', vs:null, m:[],
  what:'No change yet: the tests that decide what is adopted.', why:'Three seeds cannot say how often seed 7 happens, and 15 clients is the smallest setting.',
- res:['Acer c25: FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (P96–P101).','GPU c15: isolated clients still scored, logged only: does evidence after isolation separate attackers from honest clients? (P102–P105).','guard_v2 with the global step assuming no attackers (f = 0): at D2 that let the screen catch the plain backdoor on every seed (GPU c10).'],
+ res:['Acer c25 (done): FedHEP-Guard for 10 rounds, then FedHEP+, held the sleeper on all three seeds (about 1%) and was the most accurate with no attack (47.6%); it lost what FedHEP-Guard misses before round 10.','Acer c26: the candidate for 10 rounds, then FedHEP+, on 8 seeds (P106–P109).','GPU c15: isolated clients still scored, logged only: does evidence after isolation separate attackers from honest clients? (P102–P105).','guard_v2 with the global step assuming no attackers (f = 0): at D2 that let the screen catch the plain backdoor on every seed (GPU c10).'],
  verdict:'Open', vtext:'No model yet both keeps honest isolations low and stops the backdoor on every seed.',
  lesson:'Nothing is assumed to work until it has been run.', src:'Report 8.4; operations.'}
 ];

@@ -1,0 +1,23 @@
+# Acer (XPU), 2026-12-19 (P106-P109). In acer_c25, FedHEP-Guard for 10 rounds and then FedHEP+'s screen caught
+# the sleeper (backdoor from round 10) on all three seeds, in round 13, where every earlier model failed on seed 7;
+# it lost what FedHEP-Guard misses before round 10 (seed 7). The candidate (window 5, gates 6 / 20) catches those
+# before round 10. This arm: the candidate for rounds 1-10, then FedHEP+ (plus.handover_round: 10,
+# plus.handover_to: plus). Deterministic, with the acer_c19 / acer_c23 condition names, so each run matches its
+# guard_w5g6h20 twin through round 10 (P109). Part a: no attack and the plain backdoor on seeds 42 / 123 / 7 (twins
+# in acer_c19). Part b: acer_c26b_candidate_handover_seeds.yaml. 2 conditions x 3 seeds = 6 runs, about 2 hours.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
+    x19_a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                         attack.count: 3}
+  - guard_w5g6h20_h10plus: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+                            plus.reference: median, plus.regroup: true, plus.two_sided: true,
+                            plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
+                            plus.signal: weights_critical, plus.rewind: trunk_root, plus.isolation_window: 5,
+                            plus.gap_gate: 6, plus.high_gate: 20, plus.handover_round: 10,
+                            plus.handover_to: plus}

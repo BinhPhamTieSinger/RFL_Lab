@@ -1,0 +1,22 @@
+# Acer (XPU), 2026-12-19 (P106-P109), part b of acer_c26a_candidate_handover.yaml: the candidate for rounds 1-10,
+# then FedHEP+, under the three backdoors of acer_c23 on all eight seeds (twins: acer_c19 for 42 / 123 / 7,
+# acer_c23 for 1-5; the candidate held 17 of these 24). 3 conditions x 8 seeds = 24 runs, about 8 hours; resumable.
+seeds: [42, 123, 7, 1, 2, 3, 4, 5]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+  - guard_w5g6h20_h10plus: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+                            plus.reference: median, plus.regroup: true, plus.two_sided: true,
+                            plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
+                            plus.signal: weights_critical, plus.rewind: trunk_root, plus.isolation_window: 5,
+                            plus.gap_gate: 6, plus.high_gate: 20, plus.handover_round: 10,
+                            plus.handover_to: plus}

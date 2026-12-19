@@ -183,6 +183,10 @@ The per-head numbers suggest a zero-cost defense: when the root head's predictio
 | P103 | (Same, ungated: the folded raw z, the lower of the two signals.) Sign-flip, noise, ALIE and Min-Max attackers stay below −1.5 to round 30 in at least 90% of cases; at least half of the backdoor and stealth attackers rise above −0.75 by round 30 (their updates look normal late in training, report 7.1a) | 0.55 | either part fails |
 | P104 | (Same, ungated.) At least half of the honest clients isolated by mistake rise above −0.75 within 5 rounds of their isolation | 0.45 | fewer than half |
 | P105 | (Same.) Every run makes exactly the decisions of its benchmark `guard` twin (isolations, rewinds, accuracy) | 0.9 | any difference |
+| P106 | (Candidate, then FedHEP+, Acer, `acer_c26`, deterministic, written 2026-12-19 before any run; twins: `guard_w5g6h20` in `acer_c19` / `acer_c23`.) Over the stealth, sleeper and 2-on-1-off backdoors on 8 seeds it holds at least 20 of 24 runs at or below 5% (the candidate: 17) | 0.5 | 19 or fewer |
+| P107 | (Same.) The sleeper is held on at least 7 of 8 seeds (the candidate: 4; FedHEP-Guard then FedHEP+: 3 of 3) | 0.55 | 6 or fewer |
+| P108 | (Same.) With no attack it is at least as accurate as the candidate on all 3 seeds (47.8 / 46.0 / 46.8%; the candidate's seed-123 run isolated 7 honest clients in rounds 13–16) | 0.5 | lower on any seed |
+| P109 | (Same.) Pairing check: every run matches its candidate twin exactly through round 10 | 0.9 | any difference by round 10 |
 
 ## 3. The model we expect to publish
 
@@ -360,3 +364,9 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P74 (same, M3 at 30 clients): FedHEP-Guard fires at least 2 rewinds per run, `guard_v2` fewer | **Held:** 7.3 against 6.0 | `gg30_a05__m3_6__guard*` |
 | P75 (floor, GPU, `gpu_c12`): with f never below half, the union screen keeps the backdoor at or below 10% on every seed at 50 clients, α 0.1 | **Refuted:** 28 / 32 / 20% | `gg50_a01__backdoor10__r3wc_ffloor` |
 | P91 (budget, GPU, `gpu_c13`): at 30 clients the budget holds the backdoor and stealth backdoor at or below 5% on every seed and isolates at most 9.5 honest clients per run with no attack | **Held:** backdoor 0 / 0 / 0%, stealth 0 / 1 / 0%; 9.0 honest per run | `gg30_a05__*__guard_w5g6h20_b15` |
+| P96 (handover, Acer, `acer_c25`): with no attack, `guard_h10ex` is more accurate than its FedHEP-Guard twin on at least 2 of 3 seeds | **Held:** 47.3 / 47.7 / 47.5% against 47.6 / 46.1 / 44.6% (2 of 3); no honest client isolated | `x19_a05__clean__guard_h10ex`, 2026-12-19 |
+| P97 (same): with no attack, `guard_h10plus` isolates fewer honest clients per run than FedHEP-Guard (5.3) | **Held:** 2.0 (0 / 3 / 3); accuracy 48.4 / 47.3 / 47.1% | `x19_a05__clean__guard_h10plus` |
+| P98 (same): the sleeper gets through `guard_h10ex` on all three seeds (above 30%) | **Refuted, narrowly:** 17.5 / 66.2 / 76.1%; seed 42 stays below 30%, still far above 5% | `x19_a05__sleeper3__guard_h10ex` |
+| P99 (same): under `guard_h10plus` the sleeper stays above 5% on at least 2 of 3 seeds | **Refuted:** 0.9 / 1.4 / 0.8%; FedHEP+'s screen isolated the sleepers in rounds 13–16 on every seed | `x19_a05__sleeper3__guard_h10plus` |
+| P100 (same): the plain and stealth backdoor on seeds 42 and 123 stay at or below 1% in both arms | **Held:** 0.2–0.4% in all 8 runs | `acer_c25` |
+| P101 (same): every run matches its `acer_c19` FedHEP-Guard twin exactly through round 10 | **Held:** isolations and evaluated accuracy identical in all 30 | `acer_c25` |

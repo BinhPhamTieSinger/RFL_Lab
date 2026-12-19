@@ -99,7 +99,8 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |
 | Does a backdoor keep growing after the attack stops, and in which model? | `figures/acer_amplification.png` | 8.2 |
 | Is that growth the model or its local epochs? | `figures/acer_c24_epochs.png` | 8.2 |
-| What is being tested now? | FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations (Acer `acer_c25`), isolated clients still scored and logged (GPU `gpu_c15`), the rest of the attack suite at D2 (GPU `gpu_c11`) | 8.2–8.4 |
+| FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations | `figures/acer_c25_handover.png` | 8.2 |
+| What is being tested now? | the candidate for 10 rounds, then FedHEP+ (Acer `acer_c26`), isolated clients still scored and logged (GPU `gpu_c15`), the rest of the attack suite at D2 (GPU `gpu_c11`) | 8.2–8.4 |
 
 ## Conventions
 
