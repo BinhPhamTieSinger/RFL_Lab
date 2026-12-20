@@ -2203,3 +2203,21 @@ Backdoor success at round 30 (%), seeds 42 / 123 / 7:
 **Why the two screens complement each other.** FedHEP-Guard's gated screen catches the attackers that attack from the start, by round 5, when the gate opens; once training settles, the gate seldom opens and its evidence fills slowly, so a backdoor that starts late gets through. FedHEP+'s ungated root-head screen flags too many honest clients early in training but, after round 10, isolates a fresh backdoor within three rounds. Each covers the other's blind spot in time.
 
 **Run plan: `acer_c26a_candidate_handover.yaml` (6 runs) and `acer_c26b_candidate_handover_seeds.yaml` (24 runs)**, about 10 hours, P106–P109: the candidate for rounds 1–10, then FedHEP+ (`guard_w5g6h20_h10plus`). The candidate catches the seed-7 plain and stealth backdoors before round 10 (rounds 4–6); FedHEP+ should then add the late attackers. Part a: no attack and the plain backdoor on seeds 42 / 123 / 7; part b: stealth, sleeper and 2-on-1-off on all eight seeds of `acer_c23`, where the candidate held 17 of 24. Each run must match its candidate twin through round 10 (P109). Config identical to the candidate's except `plus.handover_round: 10`, `plus.handover_to: plus` (checked field by field).
+
+## 2026-12-20 · Results: the candidate for 10 rounds, then FedHEP+ (`acer_c26a_candidate_handover`, 6 runs)
+
+**Runs:** `acer_c26a_candidate_handover.yaml`, Acer, deterministic, 15 clients, α 0.5, 3 attackers, seeds 42 / 123 / 7; arm `guard_w5g6h20_h10plus` = the candidate (window 5, gates 6 / 20) with `plus.handover_round: 10`, `plus.handover_to: plus`. Twins: the candidate's `acer_c19` / `acer_c21` runs. **Pairing held (P109, 6 of 30 runs so far):** in all 6 runs the isolations of rounds 1–10 and the accuracy at rounds 5 and 10 match the twin exactly; the first difference is in round 11–17 (none at all in the seed-7 backdoor run). Script `scripts/plot_c26a.py`.
+
+| Seed | Plain backdoor: success · accuracy · honest isolated | No attack: accuracy · honest isolated (round) |
+|---|---|---|
+| 42 | candidate 0.4% · 45.2% · 5 (rounds 12–13) → **0.3% · 46.1% · 0** | 47.8% · 2 (8, 17) → **47.8% · 1** (8) |
+| 123 | candidate 0.2% · 45.0% · 5 (rounds 11–12) → **0.2% · 47.1% · 5** (rounds 15–27) | 46.0% · 7 (13–16) → **47.3% · 3** (15, 19, 21) |
+| 7 | candidate 0.9% · 41.2% · 5 (rounds 8–9) → **0.8% · 41.3% · 5** (the same) | 46.8% · 3 (6, 7, 7) → **47.3% · 4** (6, 7, 7, 17) |
+
+![The candidate, then FedHEP+](figures/acer_c26a_candidate_handover.png)
+
+- **The plain backdoor stays held on every seed, seed 7 included (0.8%),** where FedHEP-Guard, then FedHEP+ had reached 43%: the candidate isolates all three attackers in rounds 3–6, before the handover, and FedHEP+ keeps them out.
+- **It is as accurate or more on every run** (no attack 47.8 / 47.3 / 47.3% against 47.8 / 46.0 / 46.8%, mean +0.6; under the backdoor +0.9 / +2.1 / +0.2). The gain comes from what happens after round 10: the candidate's late honest isolations each set off a rewind; FedHEP+'s isolate without one. On seed 123 FedHEP+ isolated as many honest clients under the backdoor (5) as the candidate, later and without rewinds, and still ended 2.1 points higher.
+- **Honest isolations per run:** 2.7 against 4.0 with no attack, 3.3 against 5.0 under the backdoor. FedHEP+ still adds a late one on seed 7 (round 17).
+- **What this part does not test:** every attacker here is caught before round 10, so FedHEP+'s screen has nothing to catch. Whether it catches the sleeper and the 2-on-1-off attackers on top of the candidate is part b (`acer_c26b`, 24 runs, P106–P107).
+- **Predictions:** P108 held. P109 held on the 6 runs so far.

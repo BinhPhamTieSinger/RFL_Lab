@@ -283,7 +283,7 @@ run acer_c25_handover                                       # about 10 hours (P9
 
 Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-19):
 ```bash
-run acer_c26a_candidate_handover                            # about 2 hours (P106-P109)
+run acer_c26a_candidate_handover                            # about 2 hours (P108-P109), done 2026-12-20
 run acer_c26b_candidate_handover_seeds                      # about 8 hours
 ```
 

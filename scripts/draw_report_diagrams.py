@@ -743,9 +743,39 @@ def backdoor_growth() -> str:
              "x"),
         node("H", ["candidate causes, not yet tested:",
                    "the root head is trained by every client and clean data never contain the trigger;",
-                   "5 local epochs instead of 3 (tested next: Acer c24)"], "w"),
-        edge("A", "FA"), edge("A", "FH"), edge("FH", "H"),
-        legend(("measured (Acer c20)", "k"), ("the surprise", "x"), ("open question", "w")), STYLE])
+                   "the class mask; heads trained only on each client's own classes"], "w"),
+        node("E", ["ruled out (Acer c24): the local epochs", "FedAvg with 5 still holds or loses it;",
+                   "FedHEP with 3 still grows it in all 6 runs"], "k"),
+        edge("A", "FA"), edge("A", "FH"), edge("FH", "H"), edge("FH", "E"),
+        legend(("measured (Acer c20, c24)", "k"), ("the surprise", "x"), ("open question", "w")), STYLE])
+
+
+def guard_v2() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("C", ["the candidate: union screen, gates 6 / 20,", "3 bad rounds in any 5"], "same"),
+        node("I", ["client newly isolated this round"], "same"),
+        node("Q", ["flagged by both signals (whole update and critical layers)",
+                   "in one of its last 5 scored rounds?"], "new", "decision"),
+        node("RW", ["rewind trunk and root head"], "same"),
+        node("NR", ["no rewind: isolated only"], "new"),
+        node("F", ["Global step: assumed attackers", "$$f = \\max(f_0 - |X|,\\ \\lceil 0.5 f_0 \\rceil)$$",
+                   "(the candidate: f can fall to 0)"], "changed"),
+        edge("C", "I"), edge("I", "Q"), edge("Q", "RW", "yes"), edge("Q", "NR", "no"), edge("RW", "F"),
+        edge("NR", "F"), CHANGE_LEGEND, STYLE])
+
+
+def handover() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("E", ["rounds 1-10: FedHEP-Guard or the candidate", "(gated union screen, rewind, L0)"], "same"),
+        node("K", ["after round 10: clients isolated so far stay isolated;", "everyone else restarts with E = 0"],
+             "new"),
+        node("P", ["rounds 11-30: FedHEP+'s screen", "root-head rows against the median, one-sided,",
+                   "no gate, one bad round counts, SCCF; no rewind"], "new"),
+        node("X", ["alternative tested: the same screen, nobody new isolated;",
+                   "a flagged client sits out that round"], "changed"),
+        edge("E", "K"), edge("K", "P", "plus"), edge("K", "X", "exclude_only"), CHANGE_LEGEND, STYLE])
 
 
 DIAGRAMS = {
@@ -762,6 +792,7 @@ DIAGRAMS = {
     "29_honest_isolation_causes": honest_isolation_causes, "30_fedhep_plus_failures": plus_failures,
     "31_peer_reference": peer_reference, "32_high_gate": high_gate, "33_low_gate": low_gate,
     "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
+    "39_guard_v2": guard_v2, "40_handover": handover,
     "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 

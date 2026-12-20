@@ -370,3 +370,5 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P99 (same): under `guard_h10plus` the sleeper stays above 5% on at least 2 of 3 seeds | **Refuted:** 0.9 / 1.4 / 0.8%; FedHEP+'s screen isolated the sleepers in rounds 13–16 on every seed | `x19_a05__sleeper3__guard_h10plus` |
 | P100 (same): the plain and stealth backdoor on seeds 42 and 123 stay at or below 1% in both arms | **Held:** 0.2–0.4% in all 8 runs | `acer_c25` |
 | P101 (same): every run matches its `acer_c19` FedHEP-Guard twin exactly through round 10 | **Held:** isolations and evaluated accuracy identical in all 30 | `acer_c25` |
+| P108 (candidate, then FedHEP+, Acer, `acer_c26a`): with no attack at least as accurate as the candidate on all 3 seeds | **Held:** 47.8 / 47.3 / 47.3% against 47.8 / 46.0 / 46.8%; 1 / 3 / 4 honest isolated against 2 / 7 / 3 | `x19_a05__clean__guard_w5g6h20_h10plus` |
+| P109 (same): every run matches its candidate twin exactly through round 10 | **Held so far (6 of 30):** isolations and evaluated accuracy identical; part b not yet run | `acer_c26a` |

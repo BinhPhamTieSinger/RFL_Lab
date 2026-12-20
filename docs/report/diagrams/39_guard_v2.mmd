@@ -1,0 +1,30 @@
+flowchart TD
+  C["$$\begin{array}{c}\text{the candidate: union screen, gates 6 / 20,} \cr \text{3 bad rounds in any 5}\end{array}$$"]:::same
+  I["$$\begin{array}{c}\text{client newly isolated this round}\end{array}$$"]:::same
+  Q{"$$\begin{array}{c}\text{flagged by both signals (whole update and critical layers)} \cr \text{in one of its last 5 scored rounds?}\end{array}$$"}:::new
+  RW["$$\begin{array}{c}\text{rewind trunk and root head}\end{array}$$"]:::same
+  NR["$$\begin{array}{c}\text{no rewind: isolated only}\end{array}$$"]:::new
+  F["$$\begin{array}{c}\text{Global step: assumed attackers} \cr \displaystyle f = \max(f_0 - |X|,\ \lceil 0.5 f_0 \rceil) \cr \text{(the candidate: f can fall to 0)}\end{array}$$"]:::changed
+  C --> I
+  I --> Q
+  Q -->|"$$\begin{array}{c}\text{yes}\end{array}$$"| RW
+  Q -->|"$$\begin{array}{c}\text{no}\end{array}$$"| NR
+  RW --> F
+  NR --> F
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

@@ -2,13 +2,15 @@ flowchart TD
   A["$$\begin{array}{c}\text{rounds 1-15: 3 attackers train the backdoor} \cr \text{rounds 16-30: they train honestly}\end{array}$$"]:::k
   FA["$$\begin{array}{c}\text{FedAvg: one shared model} \cr \text{lower at round 30 in 5 of 6 runs} \cr \text{e.g. 68.6\% to 58.7\%}\end{array}$$"]:::k
   FH["$$\begin{array}{c}\text{FedHEP and Defended FedHEP: three heads} \cr \text{higher at round 30 in all 12 runs} \cr \text{22-33\% at the stop to 54-75\%} \cr \text{most in the root head}\end{array}$$"]:::x
-  H["$$\begin{array}{c}\text{candidate causes, not yet tested:} \cr \text{the root head is trained by every client and clean data never contain the trigger;} \cr \text{5 local epochs instead of 3 (tested next: Acer c24)}\end{array}$$"]:::w
+  H["$$\begin{array}{c}\text{candidate causes, not yet tested:} \cr \text{the root head is trained by every client and clean data never contain the trigger;} \cr \text{the class mask; heads trained only on each client's own classes}\end{array}$$"]:::w
+  E["$$\begin{array}{c}\text{ruled out (Acer c24): the local epochs} \cr \text{FedAvg with 5 still holds or loses it;} \cr \text{FedHEP with 3 still grows it in all 6 runs}\end{array}$$"]:::k
   A --> FA
   A --> FH
   FH --> H
+  FH --> E
   subgraph LEG[" "]
     direction LR
-    l0["$$\begin{array}{c}\text{measured (Acer c20)}\end{array}$$"]:::k
+    l0["$$\begin{array}{c}\text{measured (Acer c20, c24)}\end{array}$$"]:::k
     l1["$$\begin{array}{c}\text{the surprise}\end{array}$$"]:::x
     l2["$$\begin{array}{c}\text{open question}\end{array}$$"]:::w
   end

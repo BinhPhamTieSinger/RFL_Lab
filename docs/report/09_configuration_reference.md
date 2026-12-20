@@ -145,6 +145,9 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `global_f_fixed` | — | false | keep $f = f_0$ after exclusions (tested on ALIE, rejected; retested at 50 clients, 8.2) |
 | `global_f_floor` | $\phi$ | 0.0 | $f = \max(f_0 - \lvert\text{excluded}\rvert, \lceil \phi f_0 \rceil)$: the assumed count never falls below this share of $f_0$ (under test: 0.5) |
 | `isolation_budget` | $\beta$ | 0.0 | above 0: at most $\lceil \beta f_0 \rceil$ clients isolated at once; when more are due in a round, the lowest evidence goes first and the rest stay in (8.2; under test: 1.5) |
+| `handover_round` | $T_h$ | 0 | above 0: after round $T_h$ the screen hands over; clients isolated so far stay isolated and everyone else starts again with zero evidence (8.2; under test: 10) |
+| `handover_to` | — | `plus` | what takes over after $T_h$: `plus` is FedHEP+'s screen and Global step (root-head signal, one-sided, no gap gate, one bad round isolates, SCCF, no rewind); `exclude_only` is the same screen, but nobody new is isolated and a client is only left out of a round in which $z < -z_{cut}$ |
+| `shadow_isolated` | — | false | log only: keep scoring isolated clients against the kept clients' reference and spread, with their evidence carried on, and log it as `shadow_z` and `shadow_evidence`; nothing they send is used |
 
 **Rewind:**
 

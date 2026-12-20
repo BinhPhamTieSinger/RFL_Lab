@@ -312,6 +312,22 @@ export default function Workbench() {
     };
   }, []);
   useEffect(() => {
+    // The Research path page moves between models on the arrow keys; when the focus is on this page
+    // (a tab, the sidebar) rather than inside its frame, pass the two keys on to it.
+    if (view !== "Research path") return;
+    const forward = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if ((e.target as HTMLElement).closest("input,select,textarea")) return;
+      const frame = document.querySelector<HTMLIFrameElement>("iframe.research-path");
+      if (!frame?.contentWindow) return;
+      e.preventDefault();
+      frame.contentWindow.postMessage({ type: "rfl-journey-key", key: e.key }, window.location.origin);
+    };
+    window.addEventListener("keydown", forward);
+    return () => window.removeEventListener("keydown", forward);
+  }, [view]);
+  useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("rfl-theme", dark ? "dark" : "light");
   }, [dark]);
