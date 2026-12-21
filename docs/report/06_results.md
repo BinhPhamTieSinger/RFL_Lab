@@ -40,7 +40,7 @@ FedAvg and Multi-Krum have no FedHEP server, so they cannot run ALIE, Min-Max or
 [//]: # (BENCH:index START)
 #### D1: 15 clients, α = 0.5, 3 attackers (`gg15_a05`)
 
-410 of 426 cells run; 990 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 1026 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, D1](../figures/bench/overview_gg15_a05.png)
 
@@ -62,7 +62,7 @@ FedAvg and Multi-Krum have no FedHEP server, so they cannot run ALIE, Min-Max or
 
 #### D2: 20 clients, α = 0.2, 4 attackers (`gg20_a02`)
 
-410 of 426 cells run; 1230 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 1278 of 1278 runs (3 seeds per cell).
 
 ![Benchmark overview, D2](../figures/bench/overview_gg20_a02.png)
 
@@ -84,7 +84,7 @@ FedAvg and Multi-Krum have no FedHEP server, so they cannot run ALIE, Min-Max or
 
 #### 30 clients, α = 0.5, 6 attackers (`gg30_a05`)
 
-410 of 426 cells run; 1230 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 1278 of 1278 runs (3 seeds per cell).
 
 ![Benchmark overview, 30 clients, α 0.5](../figures/bench/overview_gg30_a05.png)
 
@@ -92,7 +92,7 @@ Detail charts: [No attack](../figures/bench/gg30_a05__clean.png) · [Sign flip](
 
 #### 15 clients, α = 0.1, 3 attackers (`gg15_a01`)
 
-410 of 426 cells run; 722 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 746 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 15 clients, α 0.1](../figures/bench/overview_gg15_a01.png)
 
@@ -100,35 +100,35 @@ Detail charts: [No attack](../figures/bench/gg15_a01__clean.png) · [Sign flip](
 
 #### 30 clients, α = 0.1, 6 attackers (`gg30_a01`)
 
-211 of 426 cells run; 523 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 746 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 30 clients, α 0.1](../figures/bench/overview_gg30_a01.png)
 
-Detail charts: [No attack](../figures/bench/gg30_a01__clean.png) · [Sign flip](../figures/bench/gg30_a01__sign.png) · [Label flip](../figures/bench/gg30_a01__label.png) · [Random noise](../figures/bench/gg30_a01__noise.png) · [ALIE](../figures/bench/gg30_a01__alie.png) · [Min-Max](../figures/bench/gg30_a01__minmax.png) · [Backdoor](../figures/bench/gg30_a01__backdoor.png)
+Detail charts: [No attack](../figures/bench/gg30_a01__clean.png) · [Sign flip](../figures/bench/gg30_a01__sign.png) · [Label flip](../figures/bench/gg30_a01__label.png) · [Random noise](../figures/bench/gg30_a01__noise.png) · [ALIE](../figures/bench/gg30_a01__alie.png) · [Min-Max](../figures/bench/gg30_a01__minmax.png) · [Backdoor](../figures/bench/gg30_a01__backdoor.png) · [Stealth backdoor](../figures/bench/gg30_a01__stealth.png)
 
 #### 50 clients, α = 0.1, 10 attackers (`gg50_a01`)
 
-156 of 426 cells run; 270 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 722 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 50 clients, α 0.1](../figures/bench/overview_gg50_a01.png)
 
-Detail charts: [No attack](../figures/bench/gg50_a01__clean.png) · [Sign flip](../figures/bench/gg50_a01__sign.png) · [Label flip](../figures/bench/gg50_a01__label.png) · [Random noise](../figures/bench/gg50_a01__noise.png) · [ALIE](../figures/bench/gg50_a01__alie.png) · [Min-Max](../figures/bench/gg50_a01__minmax.png) · [Backdoor](../figures/bench/gg50_a01__backdoor.png)
+Detail charts: [No attack](../figures/bench/gg50_a01__clean.png) · [Sign flip](../figures/bench/gg50_a01__sign.png) · [Label flip](../figures/bench/gg50_a01__label.png) · [Random noise](../figures/bench/gg50_a01__noise.png) · [ALIE](../figures/bench/gg50_a01__alie.png) · [Min-Max](../figures/bench/gg50_a01__minmax.png) · [Backdoor](../figures/bench/gg50_a01__backdoor.png) · [Stealth backdoor](../figures/bench/gg50_a01__stealth.png)
 
 #### 50 clients, α = 0.5, 10 attackers (`gg50_a05`)
 
-46 of 426 cells run; 81 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 914 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 50 clients, α 0.5](../figures/bench/overview_gg50_a05.png)
 
-Detail charts: [No attack](../figures/bench/gg50_a05__clean.png) · [Sign flip](../figures/bench/gg50_a05__sign.png) · [Label flip](../figures/bench/gg50_a05__label.png) · [Random noise](../figures/bench/gg50_a05__noise.png) · [Backdoor](../figures/bench/gg50_a05__backdoor.png)
+Detail charts: [No attack](../figures/bench/gg50_a05__clean.png) · [Sign flip](../figures/bench/gg50_a05__sign.png) · [Label flip](../figures/bench/gg50_a05__label.png) · [Random noise](../figures/bench/gg50_a05__noise.png) · [ALIE](../figures/bench/gg50_a05__alie.png) · [Min-Max](../figures/bench/gg50_a05__minmax.png) · [Backdoor](../figures/bench/gg50_a05__backdoor.png) · [Stealth backdoor](../figures/bench/gg50_a05__stealth.png)
 
 #### 20 clients, α = 0.5, 4 attackers (`gg20_a05`)
 
-10 of 426 cells run; 30 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+304 of 426 cells run; 519 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 20 clients, α 0.5](../figures/bench/overview_gg20_a05.png)
 
-Detail charts: [No attack](../figures/bench/gg20_a05__clean.png) · [Sign flip](../figures/bench/gg20_a05__sign.png) · [Label flip](../figures/bench/gg20_a05__label.png) · [Random noise](../figures/bench/gg20_a05__noise.png) · [Backdoor](../figures/bench/gg20_a05__backdoor.png)
+Detail charts: [No attack](../figures/bench/gg20_a05__clean.png) · [Sign flip](../figures/bench/gg20_a05__sign.png) · [Label flip](../figures/bench/gg20_a05__label.png) · [Random noise](../figures/bench/gg20_a05__noise.png) · [ALIE](../figures/bench/gg20_a05__alie.png) · [Min-Max](../figures/bench/gg20_a05__minmax.png) · [Backdoor](../figures/bench/gg20_a05__backdoor.png)
 
 #### 15 clients, α = 0.05, 3 attackers (the paper's setting) (`gg15_a005`)
 
@@ -140,13 +140,22 @@ Detail charts: [No attack](../figures/bench/gg15_a005__clean.png) · [Sign flip]
 
 #### Ranking across every setting
 
-Every model that has run every condition of a setting is ranked there on three metrics: worst accuracy under attack, highest backdoor success, and the share of honest clients left out per round with no attack. The score is how many percentage points a model is behind the best model of the setting, averaged over the three metrics and the settings, with equal weights (a choice, not a finding). Settings ranked: D1 (52 models, some cells 2 seeds), D2 (52 models), 30 clients, α 0.5 (52 models), 15 clients, α 0.1 (52 models, some cells 1 seed).
+Every model that has run every condition of a setting is ranked there on three metrics: worst accuracy under attack, highest backdoor success, and the share of honest clients left out per round with no attack. The score is how many percentage points a model is behind the best model of the setting, averaged over the three metrics and the settings, with equal weights (a choice, not a finding). Settings ranked: D1 (54 models, some cells 2 seeds), D2 (54 models), 30 clients, α 0.5 (54 models), 15 clients, α 0.1 (54 models, some cells 1 seed), 30 clients, α 0.1 (54 models, some cells 1 seed), 50 clients, α 0.1 (54 models, some cells 1 seed), 50 clients, α 0.5 (54 models, some cells 2 seeds).
 
-Top five so far: 1. FedHEP+, whole update, no regroup (7.7 points); 2. R3, head gap (13.8 points); 3. FedHEP-Guard (13.8 points); 4. FedHEP-Guard without rewind (union screen) (13.9 points); 5. Union screen, peer reference (Phase 7) (14.1 points).
+Top five so far: 1. FedHEP+, whole update, no regroup (9.0 points); 2. FedHEP-Guard, gate 6, high side 20 (10.5 points); 3. FedHEP-Guard without rewind, gate 6, high side 20 (10.8 points); 4. FedHEP-Guard (14.0 points); 5. L0 + worker momentum (14.8 points).
 
 ![Benchmark ranking](../figures/bench/ranking.png)
 
 [//]: # (BENCH:index END)
+
+**Update (2026-12-21: every cell run at seven settings; D2 and 30 clients, α 0.5, complete).** GPU server; full tables in the experiment log of 2026-12-21. Cells with one or two seeds are preliminary.
+
+![Backdoor runs held and no-attack cost, every setting](../figures/bench/summary_backdoor_cost.png)
+
+- **FLAME holds all 32 backdoor and stealth-backdoor runs in the seven settings,** at 5.6–8.5 points below undefended FedHEP with no attack at α 0.5 and 0.2, and 10.7–11.3 at α 0.1. Defended FedHEP and FedHEP+ hold none.
+- **At α 0.1 the rewind is what holds the backdoor:** at 30 and 50 clients both FedHEP-Guard models hold 2 of 2, the union screen 1 of 4 and 0 of 3. At 15 clients FedHEP-Guard holds neither run (35%).
+- **At 50 clients, α 0.5, seed 42 defeats every screened model** except FedHEP-Guard with gates 6 / 20 on the plain backdoor (2.7%; stealth 48.4%), and the union-screen and FedHEP-Guard models isolate 13–25 honest clients per run with no attack.
+- **Gates 6 / 20 rank second and third overall,** now that they have every condition in every setting; FedHEP-Guard with them holds more backdoor runs than FedHEP-Guard at D2 and at 50 clients, α 0.5, with fewer honest isolations at 50 clients.
 
 **Update (2026-11-27: 5,106 of 11,502 runs).** **30 clients, α 0.5, is now complete** (410 cells, 3 seeds), and 15 clients, α 0.1, has every cell (156 with 3 seeds, 254 with 1). GPU server.
 
@@ -637,7 +646,7 @@ Why honest isolations grow with the number of clients, and why a larger gate wou
 
 ## 6.14 The GPU follow-ups: stronger attacks, the fixes at four settings, mixed attackers (2026-12-18)
 
-GPU server, CUDA, seeds 42 / 123 / 7, 30 rounds; 1,516 runs from `gpu_c9`–`gpu_c14` (`gpu_c11` 271 of 384). Full tables, every prediction and the run names are in the experiment log (2026-12-18).
+GPU server, CUDA, seeds 42 / 123 / 7, 30 rounds; 1,516 runs from `gpu_c9`–`gpu_c14` (`gpu_c11` 271 of 384; its D2 runs were completed on 2026-12-21, experiment log of that date). Full tables, every prediction and the run names are in the experiment log (2026-12-18).
 
 **The fixes at four settings.** Backdoor runs held at or below 5% under the plain, stealth, 2-on-1-off and from-round-10 backdoors (3 seeds each), and no-attack accuracy:
 

@@ -2262,3 +2262,64 @@ The plain handover throws away three things the strict screen has at round 10: i
 | `union` | the strict screen goes on unchanged (evidence, signals, L0, rewind), and FedHEP+'s screen is added with its own evidence from 0; a client is left out when either z is below −2.5 and isolated when either evidence falls below −1.5; the rewind's trail uses the lower of the two z | the runs each model loses alone (the better of the two would hold 21 of 24) |
 
 Expected cost: `union` should isolate more honest clients than the plain handover, since it keeps every isolation the candidate makes. Sweeps: `acer_c27a_handover_keep_union.yaml` (seeds 42 / 123 / 7, no attack and the three backdoors, 24 runs) and `acer_c27b_handover_keep_union_seeds.yaml` (seeds 1–5, the three backdoors, 30 runs). Predictions P110–P115.
+## 2026-12-21 · Results: the benchmark at seven settings and the attack suite at D2 (GPU, 2,266 runs)
+
+**Runs:** the GPU server's pushes of 2026-12-21 (`pc results 2026-12-21_1526` and `_1527`), 2,266 runs. CUDA, seeds 42 / 123 / 7, 30 rounds. The benchmark (`bench_1`–`bench_8`) now has every cell run with at least one seed at seven settings. D2 and 30 clients at α 0.5 are complete (1,278 runs each). The others are partial: D1 1,026 of 1,278 (266 runs of seed 123 missing), 15 clients at α 0.1 746, 30 clients at α 0.1 746, 50 clients at α 0.1 722, 50 clients at α 0.5 914 (seed 7 missing), 20 clients at α 0.5 519 (no backdoor cells yet). The paper's setting (α 0.05) has not started. `gpu_c11_attack_suite` is complete: the 113 D2 runs missing on 2026-12-18 are in. Still to run: 4,257 benchmark runs, `gpu_c15_shadow` (72), `gpu_c8_gates` (12) and `gpu_c7_stealth` (168). Scripts: `scripts/plot_benchmark.py` (report 6.1 and the ranking), `scripts/plot_bench_summary.py`, `scripts/plot_gpu_timed_d2.py`.
+
+**Read with care:** at α 0.1 and at 50 clients, most attacked cells of the gate-6 / 20 models have one seed. "Held" below means backdoor success at round 30 at or below 5%, counted over the plain and stealth backdoor runs that exist.
+
+### 1. Backdoors and their cost in every setting
+
+![Backdoor runs held and no-attack cost, every setting](figures/bench/summary_backdoor_cost.png)
+
+The three largest settings in detail. Each cell gives accuracy with no attack (%), then honest clients isolated per run with no attack, then backdoor runs held:
+
+| Model | 30 clients, α 0.1 | 50 clients, α 0.1 | 50 clients, α 0.5 |
+|---|---|---|---|
+| Defended FedHEP | 55.6 · 0 · 0 / 4 | 49.4 · 0 · 0 / 3 | 38.4 · 0 · 0 / 4 |
+| FedHEP+ | 55.6 · 2.3 · 0 / 4 | 49.7 · 1.0 · 0 / 3 | 36.0 · 19.0 · 0 / 4 |
+| FedHEP+, whole update, no regroup (`plus_w`) | 55.6 · 1.7 · 1 / 2 | 48.5 · 13.0 · 1 / 2 | 38.1 · 7.3 · 0 / 4 |
+| Bulyan | 51.0 · 0 · 2 / 2 | 45.1 · 0 · 1 / 2 | 36.7 · 0 · 2 / 4 |
+| FLAME | 45.0 · 0 · 4 / 4 | 39.9 · 0 · 3 / 3 | 33.6 · 0 · 4 / 4 |
+| Union screen (`r3wc`) | 55.4 · 7.0 · 1 / 4 | 49.1 · 22.0 · 0 / 3 | 36.0 · 20.3 · 2 / 4 |
+| FedHEP-Guard | 53.2 · 7.0 · 2 / 2 | 45.2 · 24.7 · 2 / 2 | 33.5 · 22.3 · 2 / 4 |
+| Union screen, gates 6 / 20 (`r3wc_g6h20`) | 55.2 · 6.3 · 2 / 2 | 49.2 · 20.0 · 0 / 2 | 38.7 · 13.3 · 2 / 4 |
+| FedHEP-Guard, gates 6 / 20 (`guard_g6h20`) | 51.9 · 6.0 · 2 / 2 | 44.7 · 20.3 · 2 / 2 | 34.2 · 14.0 · 3 / 4 |
+
+- **FLAME holds all 32 backdoor and stealth-backdoor runs in the seven settings.** Its cost with no attack is 5.6 to 8.5 points below undefended FedHEP at α 0.5 and α 0.2, and 10.7 to 11.3 points at α 0.1. Bulyan holds 20 of 26, at 2.5 to 5.6 points. Defended FedHEP and FedHEP+ hold none of their 32.
+- **At α 0.1, the rewind is what holds the backdoor.** At 30 and 50 clients both FedHEP-Guard models hold 2 of 2; the union screen without the rewind holds 1 of 4 and 0 of 3. At 15 clients, α 0.1 FedHEP-Guard holds neither run (35% and 35%) and the union screen 1 of 4; `plus_w` holds 2 of 2.
+- **At 50 clients, α 0.5, seed 42 defeats the screened models.** Seed 123 is held by all four (1.2 to 4.0%). On seed 42 only FedHEP-Guard with gates 6 / 20 holds a run, the plain backdoor (2.7%); it loses the stealth backdoor there (48.4%). FedHEP-Guard loses both on seed 42 (46.6% and 62.3%), the union screen 62.6% and 66.2%. Seed 7 has not run.
+- **The honest-isolation cost grows with the number of clients, as before (report 8.2).** With no attack at 50 clients, the union-screen and FedHEP-Guard models isolate 13 to 25 honest clients per run (FedHEP+: 1.0 at α 0.1, 19.0 at α 0.5). FedHEP-Guard is then level with FLAME at α 0.5 (33.5% against 33.6%) and 5.3 points above it at α 0.1. FLAME and Bulyan isolate nobody, but leave out 35 to 48% of the clients every round (ranking, third column).
+- **Gates 6 / 20 improve FedHEP-Guard where both have run.** More runs held at D2 (5 of 6 against 4 of 6) and at 50 clients, α 0.5 (3 of 4 against 2 of 4). Fewer honest isolations: 14.0 against 22.3 per run at 50 clients, α 0.5, and 7.0 against 12.0 at 20 clients, α 0.5; but more at 30 clients, α 0.5 (17.7 against 15.7). They cost 1.0 point with no attack at 30 clients, α 0.5 (38.1% against 39.1%).
+
+### 2. The ranking across settings
+
+Top five now (report 6.1; points behind the best model, averaged over worst accuracy under attack, highest backdoor success and honest clients left out, with equal weights, a choice and not a finding):
+
+1. FedHEP+, whole update, no regroup: 9.0
+2. FedHEP-Guard, gates 6 / 20: 10.5
+3. Union screen, gates 6 / 20: 10.8
+4. FedHEP-Guard: 14.0
+5. L0 with worker momentum: 14.8
+
+The gate-6 / 20 models are ranked for the first time, because they now have every condition in every setting. The first place of `plus_w` comes from low honest isolation and a good worst case. It does not hold the backdoor everywhere: its highest backdoor success (mean over seeds) is 32% at 30 clients, α 0.5 and 25% at 50 clients, α 0.5. Its worst accuracy at 50 clients, α 0.1 is 18.6% (random noise, one seed).
+
+### 3. The attack suite at D2 (`gpu_c11`, complete)
+
+![Timed backdoor and further Byzantine attacks at D2](figures/gpu_timed_d2.png)
+
+Worst accuracy at D2 over the ten attacks of `gpu_c11` (mean of three seeds): Fang with full and partial knowledge; IPM with ε 0.5, 2 and n; Min-Sum; PoisonedFL; XFED; sign flip 2 rounds on and 1 off; and sign flip from round 10:
+
+| FedHEP | Defended FedHEP | FedHEP+ | Median | Bulyan | FLAME | Union screen | FedHEP-Guard |
+|---|---|---|---|---|---|---|---|
+| 2.0 (IPM ε n) | 45.4 (Fang, partial) | 43.9 (Fang, partial) | 44.0 (IPM ε n) | 32.0 (IPM ε 0.5) | 36.9 (IPM ε 0.5) | 46.0 (IPM ε n) | **50.4** (sign flip from round 10) |
+
+- **FedHEP-Guard has the best worst case at D2 over this suite too,** as over `gpu_c9`'s attacks (P47). The union screen falls to 36.5% on seed 42 under IPM with ε n, where FedHEP-Guard keeps 54.1%. PoisonedFL takes FedHEP from 54.5% to 11.8% (P57 held at D2). FedHEP-Guard isolates every PoisonedFL attacker in round 4, one on seed 7 in round 3 (P58 held). It also isolates all 12 sign flippers of the 2-on-1-off schedule, in rounds 3 to 23 (P59 refuted at D2 as at D1).
+- **The 2-on-1-off backdoor at D2:** FLAME holds all three seeds (0.6, 4.8 and 0.2%), Bulyan two (seed 123: 37.8%) and the median none. Every FedHEP-based model loses seeds 42 and 123 (34 to 43%). The candidate (`guard_w5g6h20`) and `guard_v2` hold seed 7 only (1.2% and 0.9%). FLAME's seed 123 is close to the line.
+- **The sleeper (from round 10) at D2,** run only for our models: `guard_v2` holds 2 of 3 (seeds 42 and 123), the candidate 2 of 3 (123 and 7), FedHEP-Guard 1 of 3 and the union screen 0 of 3.
+
+### What this changes
+
+- **FLAME's whole-model clustering is the only rule that holds every backdoor run in every setting,** including the D2 timed backdoor that every FedHEP-based model loses on two seeds. Its price is 5.6 to 11.3 points of accuracy with no attack, which the screen avoids at 15 and 20 clients. Using FLAME's clustering as one more exclusion signal inside FedHEP-Guard is the clearest next test. It is not built yet.
+- **At 50 clients the screened models still cost too much and still lose seed 42 at α 0.5.** Problem 1 of report 8.1 (honest isolations) remains the largest open problem at scale.
+- **Gates 6 / 20 should be the default gates** for FedHEP-Guard in later sweeps. They are ranked second overall, hold more backdoor runs and isolate fewer honest clients than FedHEP-Guard at 50 clients. The benchmark does not include the candidate or `guard_v2`, so the window has not been compared at these settings.

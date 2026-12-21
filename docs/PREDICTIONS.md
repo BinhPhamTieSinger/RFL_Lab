@@ -351,7 +351,6 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P49 (same): with no attack at D2, the union screen with f = 0 is within 0.5 points of FedHEP (54.5%) | **Held:** 54.4% | `gg20_a02__clean__r3wc_f0` |
 | P50 (same): under sign flip, the union screen with f = 0 is within 1 point of f = 20% in all three settings | **Held:** 45.4 / 45.8, 53.3 / 53.3, 42.0 / 41.2% | `gg*__sign*__r3wc_f0` |
 | P57 (attack suite, GPU, `gpu_c11`): PoisonedFL takes FedHEP at least 10 points down at D1 and D2 | **Held:** 49.2 → 12.3% (3 seeds); 54.5 → 10.5% (D2, 1 seed so far) | `gg*__poisonedfl*__fedhep` |
-| P58 (same): FedHEP-Guard isolates every PoisonedFL attacker by round 5 on every seed at D1 and D2 | **Held so far:** round 4 on all 3 D1 seeds and the one D2 seed run | `gg*__poisonedfl*__guard` |
 | P59 (same): sign flip in 2-round bursts is never isolated by FedHEP-Guard at D1 or D2 | **Refuted at D1:** all 9 attackers isolated (rounds 3–23); D2 not run yet | `gg15_a05__sign3_burst21__guard` |
 | P60 (same): the backdoor in 2-round bursts reaches 20% or more against FedHEP-Guard on at least 2 of 3 seeds at D1 | **Held:** 37 / 58 / 70% | `gg15_a05__backdoor3_burst21__guard` |
 | P61 (same): Fang's full-knowledge attack lowers FedHEP-Guard by at least 3 points at D1 | **Held:** 47.1 → 42.9% | `gg15_a05__fang3_full__guard` |
@@ -374,6 +373,9 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P106 (candidate, then FedHEP+, Acer, `acer_c26b`): at least 20 of 24 runs held under the stealth, sleeper and 2-on-1-off backdoors on 8 seeds (the candidate: 17) | **Refuted:** 18 of 24 (stealth 6, sleeper 6, 2-on-1-off 6); the better of the two models on each run would hold 21 | `x19_a05__*__guard_w5g6h20_h10plus` |
 | P107 (same): the sleeper held on at least 7 of 8 seeds | **Refuted:** 6 of 8 (the candidate 4); lost on seeds 3 and 4, which the candidate held | `acer_c26b` |
 | P109 (same): every run matches its candidate twin exactly through round 10 | **Held:** all 30 runs of `acer_c26a` and `acer_c26b` | `acer_c26a`, `acer_c26b` |
+| P57 (attack suite, GPU, `gpu_c11`, D2 complete 2026-12-21) | **Held at both:** D2 54.5 → 11.8% (17.6 / 10.5 / 7.2, seeds 123 / 42 / 7) | `gg20_a02__poisonedfl4__fedhep` |
+| P58 (same, D2 complete) | **Held:** every D2 attacker isolated in round 4 (seed 7: one in round 3) | `gg20_a02__poisonedfl4__guard` |
+| P59 (same, D2 complete) | **Refuted at both:** at D2 all 12 attackers isolated (rounds 3–23) | `gg20_a02__sign4_burst21__guard` |
 
 ## Two handovers that keep what the strict screen knows (`acer_c27a`, `acer_c27b`, written 2026-12-21 before any run)
 
