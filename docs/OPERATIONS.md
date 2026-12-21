@@ -284,7 +284,7 @@ run acer_c25_handover                                       # about 10 hours (P9
 Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-19):
 ```bash
 run acer_c26a_candidate_handover                            # about 2 hours (P108-P109), done 2026-12-20
-run acer_c26b_candidate_handover_seeds                      # about 8 hours
+run acer_c26b_candidate_handover_seeds                      # about 8 hours, done 2026-12-21
 ```
 
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.

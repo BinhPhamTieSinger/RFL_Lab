@@ -371,4 +371,6 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P100 (same): the plain and stealth backdoor on seeds 42 and 123 stay at or below 1% in both arms | **Held:** 0.2–0.4% in all 8 runs | `acer_c25` |
 | P101 (same): every run matches its `acer_c19` FedHEP-Guard twin exactly through round 10 | **Held:** isolations and evaluated accuracy identical in all 30 | `acer_c25` |
 | P108 (candidate, then FedHEP+, Acer, `acer_c26a`): with no attack at least as accurate as the candidate on all 3 seeds | **Held:** 47.8 / 47.3 / 47.3% against 47.8 / 46.0 / 46.8%; 1 / 3 / 4 honest isolated against 2 / 7 / 3 | `x19_a05__clean__guard_w5g6h20_h10plus` |
-| P109 (same): every run matches its candidate twin exactly through round 10 | **Held so far (6 of 30):** isolations and evaluated accuracy identical; part b not yet run | `acer_c26a` |
+| P106 (candidate, then FedHEP+, Acer, `acer_c26b`): at least 20 of 24 runs held under the stealth, sleeper and 2-on-1-off backdoors on 8 seeds (the candidate: 17) | **Refuted:** 18 of 24 (stealth 6, sleeper 6, 2-on-1-off 6); the better of the two models on each run would hold 21 | `x19_a05__*__guard_w5g6h20_h10plus` |
+| P107 (same): the sleeper held on at least 7 of 8 seeds | **Refuted:** 6 of 8 (the candidate 4); lost on seeds 3 and 4, which the candidate held | `acer_c26b` |
+| P109 (same): every run matches its candidate twin exactly through round 10 | **Held:** all 30 runs of `acer_c26a` and `acer_c26b` | `acer_c26a`, `acer_c26b` |

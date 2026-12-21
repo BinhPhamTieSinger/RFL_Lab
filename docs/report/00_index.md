@@ -100,7 +100,7 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | Does a backdoor keep growing after the attack stops, and in which model? | `figures/acer_amplification.png` | 8.2 |
 | Is that growth the model or its local epochs? | `figures/acer_c24_epochs.png` | 8.2 |
 | FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations | `figures/acer_c25_handover.png` | 8.2 |
-| What is being tested now? | the candidate for 10 rounds, then FedHEP+ on 8 seeds (Acer `acer_c26b`; part a held the plain backdoor on every seed and was as accurate as the candidate or more), isolated clients still scored and logged (GPU `gpu_c15`), the rest of the attack suite at D2 (GPU `gpu_c11`) | 8.2–8.4 |
+| What is being tested now? | isolated clients still scored and logged (GPU `gpu_c15`); the candidate then FedHEP+ finished on 8 seeds (Acer `acer_c26b`: 18 of 24 held, the candidate 17, at 1 point more accuracy), the rest of the attack suite at D2 (GPU `gpu_c11`) | 8.2–8.4 |
 
 ## Conventions
 

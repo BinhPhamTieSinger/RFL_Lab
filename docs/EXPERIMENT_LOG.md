@@ -2221,3 +2221,33 @@ Backdoor success at round 30 (%), seeds 42 / 123 / 7:
 - **Honest isolations per run:** 2.7 against 4.0 with no attack, 3.3 against 5.0 under the backdoor. FedHEP+ still adds a late one on seed 7 (round 17).
 - **What this part does not test:** every attacker here is caught before round 10, so FedHEP+'s screen has nothing to catch. Whether it catches the sleeper and the 2-on-1-off attackers on top of the candidate is part b (`acer_c26b`, 24 runs, P106–P107).
 - **Predictions:** P108 held. P109 held on the 6 runs so far.
+
+## 2026-12-21 · Results: the candidate then FedHEP+ on eight seeds (`acer_c26b_candidate_handover_seeds`, 24 runs)
+
+**Runs:** `acer_c26b_candidate_handover_seeds.yaml`, Acer, deterministic, 15 clients, α 0.5, 3 attackers, stealth, sleeper (from round 10) and 2-on-1-off backdoors, seeds 42 / 123 / 7 / 1–5; arm `guard_w5g6h20_h10plus` (the candidate, `plus.handover_round: 10`, `plus.handover_to: plus`). Twins: the candidate (`acer_c19` for 42 / 123 / 7, `acer_c23` for 1–5), and FedHEP-Guard from the same sweeps. **Pairing held (P109, all 30 runs of c26a and c26b):** isolations and evaluated accuracy identical to the twin through round 10 in every run. Script `scripts/plot_c26b.py`; numbers in `docs/results/acer_c26b.json`.
+
+![The candidate then FedHEP+ on eight seeds](figures/acer_c26b_candidate_handover_seeds.png)
+
+| Model (Acer, 24 runs) | Runs held at or below 5% (stealth / sleeper / 2-on-1-off) | Attackers isolated (of 72) | Accuracy, mean | Honest isolated per run |
+|---|---|---|---|---|
+| FedHEP-Guard (`guard`) | 7 (6 / 1 / 0) | 45 | 46.2% | 1.9 |
+| Candidate (`guard_w5g6h20`) | 17 (7 / 4 / 6) | 64 | 44.7% | 3.2 |
+| **Candidate, then FedHEP+** | **18 (6 / 6 / 6)** | **68** | **45.8%** | **2.2** |
+
+Backdoor success at round 30, candidate → candidate then FedHEP+, where they differ:
+
+| Seed | Stealth | Sleeper | 2-on-1-off |
+|---|---|---|---|
+| 7 | 0.8 → **29.0%** | **60.1 → 1.0%** | 75.6 → 63.8% |
+| 1 | — | **14.9 → 1.9%** | — |
+| 2 | 62.4 → 46.1% | **63.6 → 1.1%** | 30.9 → 37.2% |
+| 3 | — | 0.3 → **30.8%** | — |
+| 4 | — | 1.2 → **21.2%** | — |
+| 5 | — | **23.9 → 1.8%** | — |
+
+- **One more run held than the candidate (18 against 17), 1.0 point more accurate under these attacks, a third fewer honest isolations (2.2 against 3.2 per run).** P106 (at least 20 of 24) refuted.
+- **The two screens fail on different runs.** FedHEP+'s ungated screen catches every sleeper attacker (24 of 24) and rescues four sleeper seeds the candidate lost (7, 1, 2, 5). But it loses two sleeper seeds the candidate held (3, 4) and one stealth seed (7). Taking the better of the two on every run would hold 21 of 24; both lose the stealth backdoor on seed 2 and the 2-on-1-off backdoor on seeds 7 and 2. P107 (sleeper on at least 7 of 8) refuted: 6 of 8.
+- **Why the sleeper is lost on seeds 3 and 4.** The sleepers start in round 10, the last round of the strict screen, which scores all three at z −3.1 to −4.5. The handover then resets their evidence to 0, and FedHEP+'s root-head signal scores them weakly afterwards (seed 4, rounds 11–15: z −0.4 to −2.3, isolated together in round 16; seed 3: isolated in rounds 13, 16 and 27). FedHEP+ has no rewind, and the backdoor learned in rounds 10–16 keeps growing after every attacker is out (seed 4: 2.8% at round 15, 6.0% at 20, 21.2% at 30), as in `acer_c20`/`acer_c24`. The candidate, which keeps its evidence, its whole-update signal and its rewind, isolates them in rounds 12–14 and 13–19 and rewinds 3 and 5 times (0.3%, 1.2%).
+- **Why the stealth backdoor is lost on seed 7.** The candidate catches the third stealth attacker only in round 17, with the whole-update signal; FedHEP+'s root-head signal never isolates it.
+- **What this suggests (not yet tested):** keep the strict screen's evidence and rewind across the handover, or run both screens after round 10 and isolate on either. Each would need its own test of the honest-isolation cost, which is what the handover was meant to reduce.
+- **Predictions:** P106 refuted, P107 refuted, P109 held.
