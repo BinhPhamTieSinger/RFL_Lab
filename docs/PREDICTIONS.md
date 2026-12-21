@@ -374,3 +374,16 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P106 (candidate, then FedHEP+, Acer, `acer_c26b`): at least 20 of 24 runs held under the stealth, sleeper and 2-on-1-off backdoors on 8 seeds (the candidate: 17) | **Refuted:** 18 of 24 (stealth 6, sleeper 6, 2-on-1-off 6); the better of the two models on each run would hold 21 | `x19_a05__*__guard_w5g6h20_h10plus` |
 | P107 (same): the sleeper held on at least 7 of 8 seeds | **Refuted:** 6 of 8 (the candidate 4); lost on seeds 3 and 4, which the candidate held | `acer_c26b` |
 | P109 (same): every run matches its candidate twin exactly through round 10 | **Held:** all 30 runs of `acer_c26a` and `acer_c26b` | `acer_c26a`, `acer_c26b` |
+
+## Two handovers that keep what the strict screen knows (`acer_c27a`, `acer_c27b`, written 2026-12-21 before any run)
+
+Acer, deterministic, 15 clients, α 0.5, 3 attackers. Arms: `guard_w5g6h20_h10keep` (`plus.handover_to: plus_keep`) and `guard_w5g6h20_h10union` (`union`). Twins: the candidate (`guard_w5g6h20`) and the plain handover (`guard_w5g6h20_h10plus`) on the same seeds. Basis: `acer_c26b` (log 2026-12-21).
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P110 | `plus_keep` holds the sleeper on seed 3 (carrying the round-10 evidence of −1.86 and −1.0 isolates two sleepers in round 11, by the evidence rule applied to the logged z) | 0.6 | backdoor success above 5% |
+| P111 | `plus_keep` still loses the sleeper on seed 4 (FedHEP+'s z of −0.7 to −1.3 in round 11 lifts the carried evidence of −1.0 to −1.2 back toward 0) | 0.6 | at or below 5% |
+| P112 | `union` holds at least 20 of the 24 attacked runs on 8 seeds (the better of the candidate and the plain handover on each run: 21) | 0.55 | 19 or fewer |
+| P113 | `union` holds the sleeper on at least 7 of 8 seeds | 0.55 | 6 or fewer |
+| P114 | `union` isolates more honest clients than the plain handover: with no attack on seeds 42 / 123 / 7 (handover 2.7 per run) and under the three backdoors (2.2 per run) | 0.7 | as many or fewer in both |
+| P115 | every run of both arms matches its candidate twin exactly through round 10 | 0.95 | any difference in isolations or evaluated accuracy before round 11 |

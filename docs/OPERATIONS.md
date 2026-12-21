@@ -287,6 +287,12 @@ run acer_c26a_candidate_handover                            # about 2 hours (P10
 run acer_c26b_candidate_handover_seeds                      # about 8 hours, done 2026-12-21
 ```
 
+Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-21):
+```bash
+run acer_c27a_handover_keep_union                           # about 9 hours (P110-P115)
+run acer_c27b_handover_keep_union_seeds                     # about 11.5 hours
+```
+
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.
 
 GPU server: see "Lab GPU server" above; the next file after the large grid is `configs/sweeps/gpu_c7_stealth.yaml`.

@@ -95,11 +95,15 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         self.both_recent: dict[int, list[bool]] = {}
         self.exclusion_streak: dict[int, int] = {}
         self.banned: set[int] = set()  # non-finite uploads: out for good, even with readmission
-        if handover_to not in ("plus", "exclude_only"):
+        if handover_to not in ("plus", "exclude_only", "plus_keep", "union"):
             raise ValueError(f"unknown handover_to {handover_to!r}")
         if handover_round and (screen.readmit or screen.sentence):
             raise ValueError("the handover is not combined with readmission or a sentence")
         self.handover_round, self.handover_to = handover_round, handover_to
+        # handover_to "union": FedHEP+'s screen runs next to the strict one after the handover, with its own
+        # evidence
+        self.second: ScreenOptions | None = None
+        self.second_evidence: EvidenceTracker | None = None
         self.shadow_isolated = shadow_isolated
         self.shadow_evidence: dict[int, float] = {}
         self.shadow_signals: dict[str, dict[int, float]] = {}
@@ -109,11 +113,28 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         by round 5 and most honest clients after round 10). Clients isolated so far stay isolated; everyone else
         starts again with zero evidence under the later screen."""
         ev = self.evidence
-        for c in list(ev.evidence):
-            if c not in ev.isolated:
-                ev.evidence[c], ev.streak[c], ev.recent[c] = 0.0, 0, []
+        if self.handover_to == "union":
+            # 2026-12-21 (acer_c26b): the two screens fail on different runs. The strict screen goes on unchanged
+            # (its evidence, its Global step, its rewind); FedHEP+'s screen is added with its own evidence, and a
+            # client is left out or isolated when either screen says so.
+            self.second = replace(self.screen, signal="root_head", two_sided=False, gap_gate=0.0, high_gate=0.0,
+                                  isolation_patience=1, exclusion_patience=1, isolation_window=0)
+            self.second_evidence = EvidenceTracker(self.screen.evidence_decay, self.screen.evidence_cut,
+                                                   patience=1)
+            return
+        if self.handover_to != "plus_keep":
+            for c in list(ev.evidence):
+                if c not in ev.isolated:
+                    ev.evidence[c], ev.streak[c], ev.recent[c] = 0.0, 0, []
         self.exclusion_streak = {}
-        if self.handover_to == "plus":
+        if self.handover_to == "plus_keep":
+            # FedHEP+'s screen and Global step, but the evidence carries on from the strict screen and the rewind
+            # stays (2026-12-21: resetting the evidence lost sleepers that start in the handover round)
+            self.screen = replace(self.screen, signal="root_head", two_sided=False, gap_gate=0.0, high_gate=0.0,
+                                  isolation_patience=1, exclusion_patience=1, isolation_window=0)
+            ev.patience, ev.window = 1, 0
+            self.global_rule, self.rewind_agree = "sccf", False
+        elif self.handover_to == "plus":
             # FedHEP+ (report 5.4): root-head rows against the median, one-sided, every round counts, SCCF
             self.screen = replace(self.screen, signal="root_head", two_sided=False, gap_gate=0.0, high_gate=0.0,
                                   isolation_patience=1, exclusion_patience=1, isolation_window=0)
@@ -149,7 +170,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         first = round_idx
         for d in reversed(self.diagnostics):
             r, z = int(d["round"]), dict(d["z"])  # type: ignore[call-overload]
-            if r < round_idx - self.rewind_window or z.get(client, 0.0) >= -self.screen.z_cut:
+            z_plus = dict(d.get("z_plus", {}))  # type: ignore[call-overload]
+            if r < round_idx - self.rewind_window or min(z.get(client, 0.0),
+                                                         z_plus.get(client, 0.0)) >= -self.screen.z_cut:
                 break
             first = r
         return first
@@ -195,6 +218,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         parent_z: dict[int, float] = {}
         flagged_groups: set[int] = set()
         align_z: dict[int, float] = {}
+        z_plus: dict[int, float] = {}
+        z_plus_logged: dict[int, float] = {}
         if len(scored) > 1:
             in_ref = torch.tensor([self.screen.population == "all" or c not in isolated for c in scored])
             updates = [to_global[c] - start for c in scored]
@@ -230,6 +255,11 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                     for c, a in align_z.items():
                         z_evidence[c] = min(z[c], -a)
             self.evidence.update(z_evidence, self.two_signal() if self.screen.sentence_single else frozenset())
+            if self.second is not None and self.second_evidence is not None:
+                z_plus_logged, z_plus = self._signal_z("root_head", to_global, updates, scored, in_ref,
+                                                       self.second)[2:]
+                self.second_evidence.update(z_plus)
+                isolated |= self.second_evidence.isolated
             if self.shadow_isolated and not everyone:
                 shadow_z, shadow_z_logged = self._shadow(to_global, start, updates, scored, in_ref,
                                                          (before & isolated) - self.banned, splits)
@@ -237,6 +267,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             self.exclusion_streak[c] = self.exclusion_streak.get(c, 0) + 1 if v < -self.screen.z_cut else 0
         left_out = {c for c, v in z.items() if v < -self.screen.z_cut
                     and self.exclusion_streak[c] >= self.screen.exclusion_patience}
+        left_out |= {c for c, v in z_plus.items() if v < -self.screen.z_cut}   # union: FedHEP+'s one-round cut
         if self.screen.drill_mode == "exclude":
             # v1 drill-down: members of a flagged parent face a stricter cut this round.
             left_out |= {c for c, v in z.items()
@@ -297,6 +328,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                  "evidence": dict(self.evidence.evidence), "global_trust": global_trust,
                                  "regroup": event.value, "groups": dict(self.grouping.assignment),
                                  "rewind_target": rewind_target, "two_signal": sorted(self.two_signal()),
+                                 **({"z_plus": z_plus_logged,
+                                     "evidence_plus": dict(self.second_evidence.evidence)}
+                                    if self.second_evidence is not None else {}),
                                  **({"shadow_z": shadow_z, "shadow_z_logged": shadow_z_logged,
                                      "shadow_z_signals": self.shadow_signals if shadow_z else {},
                                      "shadow_evidence": {c: self.shadow_evidence[c] for c in shadow_z}}
@@ -332,41 +366,42 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         return acted, logged
 
     def _signal_z(self, signal: str, to_global: dict[int, torch.Tensor], updates: list[torch.Tensor],
-                  scored: list[int], in_ref: torch.Tensor
+                  scored: list[int], in_ref: torch.Tensor, screen: ScreenOptions | None = None
                   ) -> tuple[dict[int, float], dict[str, object], dict[int, float], dict[int, float]]:
         """One signal's scores, their statistics, the logged robust z and the z the cuts act on (one- or two-sided,
-        zeroed on the bad side in rounds the gap gate does not open)."""
+        zeroed on the bad side in rounds the gap gate does not open), under `screen` (default: this server's)."""
+        screen = screen or self.screen
         if signal in ("probe_logits", "head_gap"):
             scores = self._probe_scores(to_global, scored, in_ref)
         else:
             scores = screening_scores(updates, self.global_defense.layout, self._masks(scored),
-                                      replace(self.screen, signal=signal), reference_rows=in_ref)
+                                      replace(screen, signal=signal), reference_rows=in_ref)
         ref_scores = scores[in_ref]
         score_stats: dict[str, object] = {}
         if ref_scores.numel():
             med = ref_scores.median()
             mad = (ref_scores - med).abs().median()
-            scale = max(1.4826 * float(mad), self.screen.relative_floor * abs(float(med)), self.screen.mad_floor)
+            scale = max(1.4826 * float(mad), screen.relative_floor * abs(float(med)), screen.mad_floor)
             score_stats = {"median": float(med), "mad": float(mad), "scale": scale,
-                           "relative_floor": self.screen.relative_floor * abs(float(med)),
-                           "absolute_floor": self.screen.mad_floor, "reference_n": int(in_ref.sum())}
-        if self.screen.shadow_reference and signal in ("weights", "shared", "critical", "root_head"):
+                           "relative_floor": screen.relative_floor * abs(float(med)),
+                           "absolute_floor": screen.mad_floor, "reference_n": int(in_ref.sum())}
+        if screen.shadow_reference and signal in ("weights", "shared", "critical", "root_head"):
             # Logged only (Phase 7): the same signal scored against another reference, for paired comparisons.
             shadow = screening_scores(updates, self.global_defense.layout, self._masks(scored),
-                                      replace(self.screen, signal=signal, reference=self.screen.shadow_reference),
+                                      replace(screen, signal=signal, reference=screen.shadow_reference),
                                       reference_rows=in_ref)
             score_stats["shadow_scores"] = shadow.tolist()
             score_stats["shadow_gap_ratio"] = gap_ratio(shadow.tolist())
         raw_scores = dict(zip(scored, scores.tolist(), strict=True))
-        zs = robust_z(scores, floor=self.screen.relative_floor, reference=ref_scores,
-                      absolute_floor=self.screen.mad_floor)
+        zs = robust_z(scores, floor=screen.relative_floor, reference=ref_scores,
+                      absolute_floor=screen.mad_floor)
         z_logged = {c: float(v) for c, v in zip(scored, zs.tolist(), strict=True)}
-        z = one_sided(z_logged, self.screen.two_sided)
+        z = one_sided(z_logged, screen.two_sided)
         split = gap_ratio(scores.tolist())
         score_stats["gap_ratio"] = split
-        if self.screen.gap_gate > 0 and split < self.screen.gap_gate:
+        if screen.gap_gate > 0 and split < screen.gap_gate:
             z = {c: max(v, 0.0) for c, v in z.items()}   # no separate group this round: no bad evidence
-        elif self.screen.two_sided and self.screen.high_gate > 0 and split < self.screen.high_gate:
+        elif screen.two_sided and screen.high_gate > 0 and split < screen.high_gate:
             # The high side (clients unusually close to the others) only in rounds that split strongly, as with
             # colluding ALIE / Min-Max attackers; backdoor attackers and most honest outliers' flags differ (8.2).
             z = {c: (0.0 if z_logged[c] > 0 else v) for c, v in z.items()}

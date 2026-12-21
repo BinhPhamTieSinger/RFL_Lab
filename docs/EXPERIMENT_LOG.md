@@ -2251,3 +2251,14 @@ Backdoor success at round 30, candidate → candidate then FedHEP+, where they d
 - **Why the stealth backdoor is lost on seed 7.** The candidate catches the third stealth attacker only in round 17, with the whole-update signal; FedHEP+'s root-head signal never isolates it.
 - **What this suggests (not yet tested):** keep the strict screen's evidence and rewind across the handover, or run both screens after round 10 and isolate on either. Each would need its own test of the honest-isolation cost, which is what the handover was meant to reduce.
 - **Predictions:** P106 refuted, P107 refuted, P109 held.
+
+## 2026-12-21 · Design: two handovers that keep what the strict screen knows (`acer_c27a`, `acer_c27b`, queued)
+
+The plain handover throws away three things the strict screen has at round 10: its evidence, its whole-update and critical-layer signals, and its rewind (log above). Two new values of `plus.handover_to` (code: `FedHEPPlusServer._hand_over`, tests `tests/test_handover.py`):
+
+| Value | After round 10 | Targets |
+|---|---|---|
+| `plus_keep` | FedHEP+'s screen and SCCF, but the evidence carries on (no reset) and the rewind stays | sleeper seed 3 (the strict screen's round-10 evidence would isolate two sleepers in round 11) |
+| `union` | the strict screen goes on unchanged (evidence, signals, L0, rewind), and FedHEP+'s screen is added with its own evidence from 0; a client is left out when either z is below −2.5 and isolated when either evidence falls below −1.5; the rewind's trail uses the lower of the two z | the runs each model loses alone (the better of the two would hold 21 of 24) |
+
+Expected cost: `union` should isolate more honest clients than the plain handover, since it keeps every isolation the candidate makes. Sweeps: `acer_c27a_handover_keep_union.yaml` (seeds 42 / 123 / 7, no attack and the three backdoors, 24 runs) and `acer_c27b_handover_keep_union_seeds.yaml` (seeds 1–5, the three backdoors, 30 runs). Predictions P110–P115.

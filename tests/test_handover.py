@@ -14,7 +14,7 @@ def test_frozen_tracker_isolates_nobody_new_and_keeps_the_isolated():
     assert _round(t, {1: -9.0}) == {0}
 
 
-@pytest.mark.parametrize("to", ["plus", "exclude_only"])
+@pytest.mark.parametrize("to", ["plus", "exclude_only", "plus_keep", "union"])
 def test_handover_runs_and_switches_the_screen(tmp_path, to):
     from rfl.experiment.runner import run_experiment
     result = run_experiment(_cfg(tmp_path, **{"plus.handover_round": 2, "plus.handover_to": to,
@@ -24,7 +24,12 @@ def test_handover_runs_and_switches_the_screen(tmp_path, to):
     assert all(before <= set(d["isolated"]) for d in diag[2:])        # the isolated stay isolated
     if to == "exclude_only":
         assert all(set(d["isolated"]) == before for d in diag[2:])    # nobody new
-    assert all(d.get("rewind_target") is None for d in diag[2:])      # no rewind after the handover
+    if to in ("plus", "exclude_only"):
+        assert all(d.get("rewind_target") is None for d in diag[2:])  # no rewind after the handover
+    if to == "union":
+        assert all("z_plus" in d and "evidence_plus" in d for d in diag[2:])   # the second screen is scored
+        assert all("z_plus" not in d for d in diag[:2])
+        assert set(diag[2]["evidence_plus"]) == set(diag[2]["z_plus"])   # second evidence starts at the handover
 
 
 def test_handover_rejects_unknown_target_and_readmission(tmp_path):
@@ -51,3 +56,26 @@ def test_shadow_scoring_logs_isolated_clients_and_changes_nothing(tmp_path, sign
         assert set(d["shadow_z"]) == set(prev["isolated"])          # everyone isolated before this round
         assert set(d["shadow_evidence"]) == set(d["shadow_z"])
         assert all(set(v) == set(d["shadow_z"]) for v in d["shadow_z_signals"].values())
+
+
+def test_union_keeps_the_strict_evidence_and_adds_a_second_tracker():
+    """With "union" nothing of the strict screen is reset at the handover; "plus_keep" keeps the evidence too."""
+    from rfl.defense.screening import EvidenceTracker, ScreenOptions
+    from rfl.server.fedhep_plus_server import FedHEPPlusServer
+    for to in ("union", "plus_keep", "plus"):
+        server = FedHEPPlusServer.__new__(FedHEPPlusServer)
+        server.screen = ScreenOptions(signal="weights_critical", two_sided=True, gap_gate=6.0,
+                                      isolation_patience=3, isolation_window=5)
+        server.evidence = EvidenceTracker(0.7, 1.5, patience=3, window=5)
+        ev = server.evidence
+        ev.evidence, ev.streak, ev.recent = {0: -1.2, 1: -0.4}, {0: 1, 1: 0}, {0: [True], 1: [False]}
+        server.handover_to, server.second, server.second_evidence = to, None, None
+        server.global_rule, server.rewind, server.rewind_agree = "arc_nnm_tm", "trunk_root", False
+        server.exclusion_streak = {}
+        server._hand_over()
+        kept = server.evidence.evidence[0] == -1.2
+        assert kept == (to in ("union", "plus_keep"))
+        assert (server.second_evidence is not None) == (to == "union")
+        assert server.rewind == ("none" if to == "plus" else "trunk_root")
+        assert server.global_rule == ("arc_nnm_tm" if to == "union" else "sccf")
+        assert server.screen.signal == ("weights_critical" if to == "union" else "root_head")
