@@ -389,3 +389,18 @@ Acer, deterministic, 15 clients, α 0.5, 3 attackers. Arms: `guard_w5g6h20_h10ke
 | P113 | `union` holds the sleeper on at least 7 of 8 seeds | 0.55 | 6 or fewer |
 | P114 | `union` isolates more honest clients than the plain handover: with no attack on seeds 42 / 123 / 7 (handover 2.7 per run) and under the three backdoors (2.2 per run) | 0.7 | as many or fewer in both |
 | P115 | every run of both arms matches its candidate twin exactly through round 10 | 0.95 | any difference in isolations or evaluated accuracy before round 11 |
+## The tiered screen and the data per client (`gpu_c16`, `gpu_c17`, `acer_c28a`, `acer_c28b`, written 2026-12-21 before any run)
+
+Basis: log 2026-12-21 (the trade-off's causes) and literature review Part 5. Arms on the GPU: `guard_tier` (FedHEP-Guard with gates 6 / 20, `plus.permanent: both`, `plus.transient_cut: 0.75`, `plus.clip_median: true`), `guard_tier50` (the same at 0.5), `guard_tier_noclip` (0.75, no clipping), `guard_both` (the permanent rule only); controls `guard_g6h20` and `flame`. On the Acer: `guard_w5g6h20_tier` against its candidate twin. "Held": backdoor success at round 30 at or below 5%.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P116 | With no attack, `guard_tier` isolates at most 1.0 honest client per run at every GPU setting (replay: 0-0.5; `guard_g6h20`: 2.7-17.2) | 0.7 | more than 1.0 at any setting |
+| P117 | `guard_tier` holds fewer plain and stealth backdoor runs than `guard_g6h20` over D1, D2 and 30 clients (replay: attackers out of 57-67% of their rounds, below the 71% at which half of the screen runs hold) | 0.55 | as many or more |
+| P118 | `guard_tier50` holds at least 15 of the 18 plain and stealth backdoor runs at D1, D2 and 30 clients (`guard_g6h20`: 15 of 16 run so far) | 0.45 | 14 or fewer |
+| P119 | Clipping helps: `guard_tier` holds more backdoor runs (plain, stealth and timed, five settings) than `guard_tier_noclip` | 0.55 | as many or fewer |
+| P120 | `guard_both` (no transient exclusion) holds at most a third of the plain and stealth backdoor runs (replay: 0-9% of attackers isolated for good) | 0.8 | more than a third |
+| P121 | With no attack, `guard_tier` is at least 1 point more accurate than `guard_g6h20` at 30 clients and at both 50-client settings | 0.45 | less than 1 point at any of the three |
+| P122 | At 50 clients with 50,000 images (`gpu_c17`), `guard_g6h20` isolates at most half as many honest clients per run with no attack as with 10,000, at both α | 0.5 | more than half at either α |
+| P123 | Acer, 8 seeds: `guard_w5g6h20_tier` holds at least as many of the 24 stealth, sleeper and 2-on-1-off runs as the candidate (17) | 0.35 | 16 or fewer |
+| P124 | Acer, no attack, seeds 42 / 123 / 7: `guard_w5g6h20_tier` isolates at most 1 honest client per run (the candidate: 4.0) | 0.7 | more than 1 |

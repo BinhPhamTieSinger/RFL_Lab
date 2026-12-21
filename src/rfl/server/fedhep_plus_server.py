@@ -52,7 +52,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  global_f_fixed: bool = False, rewind: str = "none", rewind_window: int = 10,
                  rewind_agree: bool = False, global_f_floor: float = 0.0,
                  isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus",
-                 shadow_isolated: bool = False) -> None:
+                 shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
+                 clip_median: bool = False) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -107,6 +108,22 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         self.shadow_isolated = shadow_isolated
         self.shadow_evidence: dict[int, float] = {}
         self.shadow_signals: dict[str, dict[int, float]] = {}
+        # 2026-12-21 (log): permanent isolation only on both signals' own evidence; the union evidence leaves
+        # clients out round by round (transient_cut), and the kept updates can be clipped to their median norm
+        if permanent not in ("union", "both"):
+            raise ValueError(f"unknown permanent {permanent!r}")
+        if permanent == "both" and (not union or screen.readmit or screen.sentence or handover_round):
+            raise ValueError("permanent 'both' needs a union signal and no readmission, sentence or handover")
+        if transient_cut < 0:
+            raise ValueError("transient_cut is a positive evidence level (0: off)")
+        self.permanent, self.transient_cut, self.clip_median = permanent, transient_cut, clip_median
+        self.signal_evidence: dict[str, EvidenceTracker] = {}
+        if permanent == "both":
+            self.evidence.frozen = True   # the union evidence isolates nobody; it only feeds transient_cut
+            self.signal_evidence = {name: EvidenceTracker(screen.evidence_decay, screen.evidence_cut,
+                                                          patience=screen.isolation_patience,
+                                                          window=screen.isolation_window)
+                                    for name in (screen.signal.removesuffix("_critical"), "critical")}
 
     def _hand_over(self) -> None:
         """The strong screen has done the early work (2026-12-17: FedHEP-Guard isolates nearly every attacker
@@ -241,6 +258,11 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                 for c in scored:
                     both = parts[first][3].get(c, 0.0) < cut and parts["critical"][3].get(c, 0.0) < cut
                     self.both_recent[c] = (self.both_recent.get(c, []) + [both])[-AGREE_ROUNDS:]
+                if self.signal_evidence:
+                    for name, tracker in self.signal_evidence.items():
+                        tracker.update(parts[name][3])
+                    first_iso, second_iso = (t.isolated for t in self.signal_evidence.values())
+                    isolated |= first_iso & second_iso
             else:
                 raw_scores, score_stats, z_logged, z = self._signal_z(self.screen.signal, to_global, updates,
                                                                       scored, in_ref)
@@ -268,6 +290,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         left_out = {c for c, v in z.items() if v < -self.screen.z_cut
                     and self.exclusion_streak[c] >= self.screen.exclusion_patience}
         left_out |= {c for c, v in z_plus.items() if v < -self.screen.z_cut}   # union: FedHEP+'s one-round cut
+        if self.transient_cut:
+            left_out |= {c for c in scored if self.evidence.evidence.get(c, 0.0) < -self.transient_cut}
         if self.screen.drill_mode == "exclude":
             # v1 drill-down: members of a flagged parent face a stricter cut this round.
             left_out |= {c for c, v in z.items()
@@ -303,6 +327,13 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             self._rewind_to(rewind_target)
             self.rewound.append({"round": round_idx, "target": rewind_target})
             kept = []
+        if kept and self.clip_median:
+            # 2026-12-21: kept updates scaled down to their median norm (FLAME, AlignIns: clip after filtering)
+            norms = {c: (to_global[c] - start).norm() for c in kept}
+            bound = torch.stack(list(norms.values())).median()
+            for c in kept:
+                scale = torch.clamp(bound / norms[c].clamp_min(1e-12), max=1.0)
+                to_global[c] = start + (to_global[c] - start) * scale
         if kept and self.global_rule == "arc_nnm_tm":
             # Layer L0 under the screen: the attackers still assumed present are those not yet excluded.
             f = self.global_f if self.global_f_fixed else max(self.global_f - len(excluded),
@@ -328,6 +359,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                  "evidence": dict(self.evidence.evidence), "global_trust": global_trust,
                                  "regroup": event.value, "groups": dict(self.grouping.assignment),
                                  "rewind_target": rewind_target, "two_signal": sorted(self.two_signal()),
+                                 **({"evidence_signals": {name: dict(t.evidence)
+                                                          for name, t in self.signal_evidence.items()}}
+                                    if self.signal_evidence else {}),
                                  **({"z_plus": z_plus_logged,
                                      "evidence_plus": dict(self.second_evidence.evidence)}
                                     if self.second_evidence is not None else {}),

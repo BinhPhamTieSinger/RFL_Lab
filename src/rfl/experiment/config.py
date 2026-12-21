@@ -141,6 +141,13 @@ class PlusConfig:
     shadow_isolated: bool = False      # log only (2026-12-17): keep scoring isolated clients after isolation,
                                        # against the kept clients' reference and spread and this round's gates,
                                        # with their evidence carried on; nothing they send is used
+    permanent: str = "union"           # who is isolated for good: "union" (the union evidence, as before) |
+                                       # "both" (2026-12-21): only clients each signal's own evidence isolates;
+                                       # the union evidence then only leaves clients out round by round
+    transient_cut: float = 0.0         # > 0: also leave out this round any client whose union evidence is below
+                                       # -transient_cut (2026-12-21: attackers out of about 80% of their rounds)
+    clip_median: bool = False          # scale the kept updates down to their median norm before the Global step
+                                       # (FLAME's and AlignIns's clipping after filtering)
 
 
 

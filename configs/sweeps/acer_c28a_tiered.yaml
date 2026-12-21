@@ -1,0 +1,27 @@
+# Acer (XPU), 2026-12-21 (P116-P121), part a. The tiered screen on the candidate (guard_w5g6h20): only clients both
+# signals isolate on their own evidence are isolated for good (plus.permanent both); the union evidence leaves
+# clients out round by round below -0.75 (plus.transient_cut); kept updates clipped to their median norm
+# (plus.clip_median). Twins: the candidate (acer_c19, acer_c23, acer_c26b). Seeds 42 / 123 / 7, no attack and the
+# four backdoors: 5 conditions x 3 seeds = 15 runs, about 6 hours; resumable.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
+    x19_a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                         attack.count: 3}
+    x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+  - guard_w5g6h20_tier: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+                         plus.reference: median, plus.regroup: true, plus.two_sided: true,
+                         plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
+                         plus.signal: weights_critical, plus.rewind: trunk_root, plus.isolation_window: 5,
+                         plus.gap_gate: 6, plus.high_gate: 20, plus.permanent: both, plus.transient_cut: 0.75,
+                         plus.clip_median: true}

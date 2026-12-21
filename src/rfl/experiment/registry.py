@@ -163,7 +163,8 @@ def build_fedhep_plus(cfg: ExperimentConfig, model: torch.nn.Module, clients: Se
                             global_f_fixed=p.global_f_fixed, rewind=p.rewind, rewind_window=p.rewind_window,
                             rewind_agree=p.rewind_agree, global_f_floor=p.global_f_floor,
                             isolation_budget=p.isolation_budget, handover_round=p.handover_round,
-                            handover_to=p.handover_to, shadow_isolated=p.shadow_isolated)
+                            handover_to=p.handover_to, shadow_isolated=p.shadow_isolated,
+                            permanent=p.permanent, transient_cut=p.transient_cut, clip_median=p.clip_median)
 
 
 def _probe_set(cfg: ExperimentConfig, clients: Sequence[ClientData], size: int) -> torch.Tensor:

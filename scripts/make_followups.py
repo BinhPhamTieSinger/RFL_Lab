@@ -18,6 +18,12 @@ any 5 instead of in a row (plus.isolation_window), the low-side gate of 6 with t
 gpu_c14_mixed.yaml (Part 4, protocol M1-M3, M6): mixed attacker populations in one run (attack.kind mixed).
 gpu_c15_shadow.yaml (2026-12-17): FedHEP-Guard with its isolated clients still scored and logged (plus.shadow_isolated),
 to see whether evidence after isolation separates attackers from honest clients isolated by mistake.
+gpu_c16_tiered.yaml (2026-12-21, log of that date): the tiered screen. Only clients both signals isolate on their
+own evidence are isolated for good; the union evidence leaves clients out round by round (plus.transient_cut), and
+the kept updates are clipped to their median norm (plus.clip_median). Tests whether making honest errors temporary
+breaks the trade-off between backdoor success and honest isolations (P116-P121).
+gpu_c17_data_per_client.yaml (same date): 50 clients with five times the training images (50,000, so about 1,000
+per client instead of 200), to test whether honest isolations at 50 clients come from the small local datasets.
 
 Both use the benchmark's settings, models and run names (scripts/make_benchmark.py), GPU server only."""
 import importlib.util
@@ -112,6 +118,24 @@ def mixed_conditions(n: int) -> dict:
             f"m3_{m}": {**f, "attack.mix": [{**stealth, "count": m - decoys}] + [
                 {"kind": "sign_flip", "count": 1, "start_round": 3 + 5 * k} for k in range(decoys)]},
             f"m6_{m}": {**f, "attack.mix": [{"kind": "backdoor", "count": h}, {"kind": "xfed", "count": m - h}]}}
+
+
+# 2026-12-21: the tiered screen on FedHEP-Guard with gates 6 / 20 (the benchmark's guard_g6h20)
+TIERED = {"guard_tier": {**mb.MODELS["guard_g6h20"][2], "plus.permanent": "both", "plus.transient_cut": 0.75,
+                         "plus.clip_median": True},
+          "guard_tier50": {**mb.MODELS["guard_g6h20"][2], "plus.permanent": "both", "plus.transient_cut": 0.5,
+                           "plus.clip_median": True},
+          "guard_tier_noclip": {**mb.MODELS["guard_g6h20"][2], "plus.permanent": "both",
+                                "plus.transient_cut": 0.75},
+          "guard_both": {**mb.MODELS["guard_g6h20"][2], "plus.permanent": "both"}}
+TIERED_MODELS = TIERED | {k: mb.MODELS[k][2] for k in ("guard_g6h20", "flame")}
+
+
+def tiered_conditions(n: int) -> dict:
+    c = {**mb.conditions(n, False), **schedule_conditions(n)}
+    m = round(0.2 * n)
+    return {k: c[k] for k in ("clean", f"sign{m}", f"backdoor{m}", f"stealth{m}", f"backdoor{m}_burst21",
+                              f"backdoor{m}_sleeper10")}
 
 
 # the global step's assumed attacker count set to 0, otherwise the benchmark models
@@ -230,6 +254,38 @@ def main() -> None:
             f"isolated by mistake. Written by scripts/make_followups.py. {runs} runs, about 1.5 hours on four "
             "GPUs.\n")
     (out / "gpu_c15_shadow.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False, allow_unicode=True))
+
+    settings = [mb.SETTINGS[i] for i in (0, 1, 2, 5, 6)]   # D1, D2, 30 clients a 0.5, 50 clients a 0.1 and 0.5
+    spec = {"seeds": [42, 123, 7], "common": mb.COMMON,
+            "axes": [setting_axis(settings, tiered_conditions), TIERED_MODELS]}
+    runs = 3 * len(spec["axes"][0]) * len(TIERED_MODELS)
+    head = ("# GPU server (2026-12-21, predictions P116-P121): the tiered screen. Isolated for good only when "
+            "both signals isolate a client on their own evidence; the union evidence leaves clients out round by "
+            "round below -0.75 (guard_tier, guard_tier_noclip) or -0.5 (guard_tier50); kept updates clipped to "
+            "their median norm.\n# guard_both: permanent rule only (negative control). Controls guard_g6h20 and "
+            "flame "
+            "(benchmark run names: existing runs are skipped). D1, D2, 30 clients alpha 0.5, 50 clients alpha 0.1 "
+            "and 0.5; no attack, sign flip, backdoor, stealth, backdoor 2 on 1 off, backdoor from round 10.\n# "
+            f"Written by scripts/make_followups.py. {runs} runs before skipping; put it first.\n")
+    (out / "gpu_c16_tiered.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False, allow_unicode=True))
+
+    def data_conditions(n: int) -> dict:
+        c = mb.conditions(n, False)
+        m = round(0.2 * n)
+        return {k: {**c[k], "data.train_subset": 50000} for k in ("clean", f"backdoor{m}", f"stealth{m}")}
+
+    spec = {"seeds": [42, 123, 7], "common": mb.COMMON,
+            "axes": [{f"{mb.tag(n, a)}d50k__{c}": {"data.num_clients": n, "data.alpha": a, **v}
+                      for n, a, _ in mb.SETTINGS if n == 50 for c, v in data_conditions(n).items()},
+                     {k: mb.MODELS[k][2] for k in ("guard_g6h20", "flame")} |
+                     {"guard_tier": TIERED["guard_tier"]}]}
+    runs = 3 * len(spec["axes"][0]) * 3
+    head = ("# GPU server (2026-12-21, P122): 50 clients with 50,000 training images (about 1,000 per client "
+            "instead of 200). Same partition rule, seeds and attackers' count; run names carry d50k.\n"
+            "# Tests whether honest isolations at 50 clients come from small local datasets. Each run costs about "
+            f"five times a benchmark 50-client run. Written by scripts/make_followups.py. {runs} runs.\n")
+    (out / "gpu_c17_data_per_client.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False,
+                                                                            allow_unicode=True))
 
 
 if __name__ == "__main__":

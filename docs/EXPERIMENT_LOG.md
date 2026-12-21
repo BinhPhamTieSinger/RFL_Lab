@@ -2323,3 +2323,55 @@ Worst accuracy at D2 over the ten attacks of `gpu_c11` (mean of three seeds): Fa
 - **FLAME's whole-model clustering is the only rule that holds every backdoor run in every setting,** including the D2 timed backdoor that every FedHEP-based model loses on two seeds. Its price is 5.6 to 11.3 points of accuracy with no attack, which the screen avoids at 15 and 20 clients. Using FLAME's clustering as one more exclusion signal inside FedHEP-Guard is the clearest next test. It is not built yet.
 - **At 50 clients the screened models still cost too much and still lose seed 42 at α 0.5.** Problem 1 of report 8.1 (honest isolations) remains the largest open problem at scale.
 - **Gates 6 / 20 should be the default gates** for FedHEP-Guard in later sweeps. They are ranked second overall, hold more backdoor runs and isolate fewer honest clients than FedHEP-Guard at 50 clients. The benchmark does not include the candidate or `guard_v2`, so the window has not been compared at these settings.
+
+## 2026-12-21 · Analysis: why the backdoor and the honest clients trade off, and the tiered screen (`gpu_c16`, `gpu_c17`, `acer_c28`, queued)
+
+**Data:** GPU runs only (CUDA, 30 rounds, seeds 42 / 123 / 7), every run in `outputs/`. Script `scripts/analyze_tradeoff.py` (numbers in `docs/results/tradeoff_causes.json`); replays on the union screen's logged scores (`scripts/replay_screen.py`, 397 runs, 389 reproduced exactly). Literature: `docs/LITERATURE_REVIEW.md`, Part 5.
+
+![Causes of the trade-off](figures/tradeoff_causes.png)
+
+*Panel a: every plain or stealth backdoor run with a logged exclusion (1,472 screen runs, others from FLAME, Bulyan, Multi-Krum, FLTrust), binned by the share of attacker-rounds kept out of aggregation (left out or isolated); bins with at least 5 runs; dotted: logistic fit to the screen runs. b: union-screen runs, rounds 1-10: honest clients a per-round cut on the evidence (EMA 0.7 of the lower signal's z) must leave out to keep 80% of attacker-rounds out, and FLAME's own honest share left out. c: rounds 1-10 in which either signal's gap ratio reaches 6; random reference: two samples of n Student-t(5) scores. d: honest isolations per run with no attack; simulated: honest-only scores with the measured persistence through the gated screen (300 draws); replay: isolated for good only when both signals' evidence is below −1.5.*
+
+### 1. A backdoor is held only when its attackers miss about four rounds in five
+
+| Attacker-rounds kept out | ≤ 50% | 50-60% | 60-70% | 70-80% | 80-90% | > 90% |
+|---|---|---|---|---|---|---|
+| Screen runs held | 0% (576) | 5% (99) | 14% (58) | 64% (66) | 98% (216) | 100% (87) |
+| Established rules held | 23% (35) | 35% (23) | 55% (11) | 73% (11) | 81% (21) | 89% (64) |
+
+(Runs in parentheses.) The logistic fit to the screen runs gives 50% held at 71% kept out and 90% at 82%. FLAME keeps attackers out of 84% of their rounds and holds 97% of its 60 runs; Bulyan 84% and 77%; FLAME computed on updates 52% and 38%. Bounding what passes (FLAME's clipping and noise, Bulyan's trimming) lowers the exclusion needed; FedHEP-Guard's global step bounds nothing that matters for a backdoor.
+
+### 2. The price of that exclusion in honest clients
+
+To keep 80% of attacker-rounds out, a per-round cut on the screen's evidence leaves out 21%, 8%, 33% and 39% of honest clients per round at 15, 20, 30 and 50 clients (FLAME as run: 39%, 39%, 45%, 48%). A threshold that catches every backdoor attacker by round 10 also catches 1.5, 2.9, 5.6 and 17.8 honest clients per run. The overlap grows with clients because each client holds less data (10,000 images split 15 to 50 ways: 667 to 200 per client): the median cosine to the reference over rounds 1-10 falls from 0.30 to 0.12 (α 0.5) and from 0.12 to 0.05 (α 0.1) between 15 and 50 clients, and on the critical-layer signal a client's data size predicts its score (Spearman 0.41-0.81 within a run). Removing the size effect from the scores in the replay did not move the frontier (catches lost at most settings).
+
+### 3. Permanence and the gate
+
+- **Honest scores persist:** whole-update lag-1 autocorrelation 0.74-0.77, share of variance from client identity 0.55-0.79; critical layers 0.27-0.39 and 0.32-0.78. Random honest scores with this persistence, passed through the gated screen, give 1.2 / 2.4 / 5.8 / 11.7 isolations per run (measured: 2.5-2.7 / 3.4-4.8 / 11.8 / 16.7-17.2).
+- **Honest isolations come late, attackers early:** 52% of honest isolations with no attack are after round 10; 79% of backdoor attackers caught are caught by round 10 (union screen, FedHEP-Guard and their gate-6 / 20 versions).
+- **The gap gate does not see a backdoor:** it opens in 75 / 80 / 90 / 95% of no-attack rounds and 74 / 83 / 94 / 98% of backdoor rounds (rounds 1-10); random t(5) scores open it in 77-100%. The ratio grows with the number of scores even for normal noise (median 4.9 / 6.0 / 8.1 / 12.0 at 15 / 20 / 30 / 50). A gate set at the random 95th percentile for each client count would stay shut in 86-100% of no-attack rounds and in 91-100% of backdoor rounds; it is a test for untargeted attackers only (sign-flip bursts: critical-layer gap ratios 114-142).
+
+### 4. Two confounds in the benchmark at 50 clients
+
+- **Partition leftovers.** The authors' Dirichlet split (ported line for line, `src/rfl/data/partition.py`) gives each class's rounding leftovers round-robin from client 0. At 50 clients, clients 0 to about 18 receive one extra image of nearly every class: larger and nearly balanced (label entropy 4.15-4.32 against 3.2-4.0 for the rest on seed 42). Their updates sit closer to the median than anyone's, so the two-sided screen flags them high. Screened models isolate 50-59% of them with no attack against 16-20% of the others; at 15 and 30 clients with α 0.5 they are isolated less (13% and 19% against 30% and 32%). FedHEP-Guard's honest isolations from the high side: 194 over its no-attack runs; with gates 6 / 20: 15.
+- **Data per client.** 50 clients means 200 images each; `gpu_c17` reruns 50 clients with 50,000 images (P122).
+
+### 5. The tiered screen (implemented, not yet run)
+
+The literature (Part 5) finds no score that separates honest outliers from backdoor attackers under label skew; the defenses that hold (FLAME, AlignIns, FreqFed) decide again every round and clip what passes. New options (`src/rfl/server/fedhep_plus_server.py`, `tests/test_tiered_screen.py`; defaults reproduce earlier runs exactly):
+
+| Key | Effect |
+|---|---|
+| `plus.permanent: both` | each signal keeps its own evidence (decay, cut and patience as the screen's); a client is isolated for good, and the rewind fires, only when both signals isolate it; the union evidence isolates nobody |
+| `plus.transient_cut: τ` | any scored client whose union evidence is below −τ is left out of that round |
+| `plus.clip_median: true` | the kept updates are scaled down to their median norm before the global step |
+
+Replay with gates 6 / 20 (union-screen logs, rounds while the real run still scored the client): honest isolations for good 0 / 0 / 0 / 0.5 per run (now 2.5-17.2). At τ 0.75, honest clients out of 13 / 10 / 20 / 26% of their rounds and backdoor attackers out of 60 / 57 / 67 / 58% of theirs; at τ 0.5, 22-43% and 63-78%. By section 1, τ 0.75 without bounding would hold fewer than half the runs; whether clipping makes up the rest is the live question.
+
+| Sweep | Machine | Runs | What |
+|---|---|---|---|
+| `gpu_c16_tiered.yaml` | GPU | 430 new (540 with the existing controls) | `guard_tier` (τ 0.75, clip), `guard_tier50` (0.5, clip), `guard_tier_noclip`, `guard_both`; controls `guard_g6h20`, `flame`; D1, D2, 30 clients α 0.5, 50 clients α 0.1 and 0.5; no attack, sign flip, backdoor, stealth, backdoor 2-on-1-off and from round 10 |
+| `gpu_c17_data_per_client.yaml` | GPU | 54 | `guard_g6h20`, `guard_tier`, `flame` at 50 clients with 50,000 images (`gg50_a0Xd50k`); no attack, backdoor, stealth |
+| `acer_c28a_tiered.yaml`, `acer_c28b_tiered_seeds.yaml` | Acer | 15 + 15 | `guard_w5g6h20_tier` on seeds 42 / 123 / 7 (no attack and four backdoors) and 1-5 (three backdoors); twin: the candidate |
+
+Predictions P116-P124.

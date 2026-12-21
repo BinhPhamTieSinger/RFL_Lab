@@ -102,7 +102,8 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | FedHEP-Guard for 10 rounds, then FedHEP+ or no new isolations | `figures/acer_c25_handover.png` | 8.2 |
 | Which models hold the backdoor in every benchmark setting, and at what cost? | `figures/bench/summary_backdoor_cost.png`, `figures/bench/ranking.png` | 6.1 |
 | The timed backdoor and further Byzantine attacks at D2 | `figures/gpu_timed_d2.png` | 8.1 |
-| What is being tested now? | isolated clients still scored and logged (GPU `gpu_c15`); two handovers that keep the strict screen's evidence and rewind (Acer `acer_c27a`, `acer_c27b`); the rest of the benchmark (GPU) | 8.2–8.4 |
+| Why do backdoor success and honest isolations trade off? | `figures/tradeoff_causes.png` | 8.2 |
+| What is being tested now? | isolated clients still scored and logged (GPU `gpu_c15`); two handovers that keep the strict screen's evidence and rewind (Acer `acer_c27a`, `acer_c27b`); the tiered screen (GPU `gpu_c16`, Acer `acer_c28`); the rest of the benchmark (GPU) | 8.2–8.4 |
 
 ## Conventions
 

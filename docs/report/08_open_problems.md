@@ -291,6 +291,20 @@ The replay has the same two limits as before: it follows the real run's model, a
 
 The smoothed low-side score separates best of all (0.99 at D2), which points to the next signal to build: a per-client score accumulated over rounds before any gate is applied, as FLDetector and FLTracer do (`LITERATURE_REVIEW.md`).
 
+### The trade-off between backdoor success and honest isolations: its causes (2026-12-21)
+
+GPU server, every logged run; full account in the experiment log (2026-12-21) and the literature review (Part 5).
+
+![Causes of the trade-off](../figures/tradeoff_causes.png)
+
+- **A backdoor is held only when its attackers miss about four rounds in five** (a): over 1,472 screen runs, half are held at 71% of attacker-rounds kept out, nine in ten at 82%. FedHEP keeps whatever gets through (8.2 above), and the global step bounds nothing that matters for a backdoor.
+- **The screen's scores cannot reach that without honest clients** (b): 8-39% of honest clients per round between 15 and 50 clients, against FLAME's 39-48%. The overlap grows with clients because each holds less data (667 to 200 images) and agrees less with the median.
+- **Permanence turns per-round errors into lost clients** (d): honest scores persist (lag-1 autocorrelation 0.74-0.77 on the whole update), and random honest scores with that persistence already give 1.2 to 11.7 isolations per run.
+- **The gap gate does not see a backdoor** (c): it opens in 74-98% of backdoor rounds and 75-95% of no-attack rounds, and its ratio grows with the client count even for random scores.
+- **Two benchmark confounds at 50 clients:** 200 images per client, and the partition's round-robin leftovers that make clients 0 to about 18 larger and balanced (isolated 50-59% of the time, high side).
+
+The fix under test is the tiered screen (`plus.permanent: both`, `plus.transient_cut`, `plus.clip_median`, chapter 9): isolation for good only when both signals condemn a client, round-by-round exclusion for everything else, kept updates clipped to their median norm. Replayed, it isolates 0-0.5 honest clients per run; whether it holds the backdoor is `gpu_c16` and `acer_c28` (P116-P124).
+
 ## 8.3 Phase 8 at scale (Acer)
 
 The shared signal, tested at 15 clients, cut honest isolations by three quarters at α = 0.5 but let the backdoor through on one seed in three, so it was not adopted (chapter 7.6). Its scale test asked how much of the honest-isolation problem at 30 and 50 clients is cause 2, which the shared signal removes, and how much is cause 1, which it does not.
@@ -317,6 +331,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 ## 8.4 What comes next
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
+- **The tiered screen** (2026-12-21, above): `gpu_c16_tiered` and `gpu_c17_data_per_client` first on the GPU, `acer_c28a` / `acer_c28b` after `acer_c27` on the Acer (P116-P124). If clipping cannot make up for the lower exclusion, the geometric screen has reached its limit and the next signal is one about the backdoor itself (BackdoorIndicator's indicator task, literature review Part 5).
 - **FLAME's clustering as a signal.** FLAME is the only rule that holds every backdoor run in every benchmark setting, including the D2 timed backdoor, at 5.6–11.3 points of accuracy with no attack (log 2026-12-21). Its clustering as one more exclusion signal inside FedHEP-Guard is the next design to test; not built yet.
 - **Acer** (deterministic): five new seeds for FedHEP-Guard and the candidate (`acer_c23_more_seeds.yaml`) and the backdoor's growth with 3 and 5 local epochs (`acer_c24_amplification_epochs.yaml`) are done (2026-12-18), and so is the handover after round 10 (`acer_c25_handover.yaml`, 2026-12-19); the candidate for 10 rounds, then FedHEP+ is done (`acer_c26a_candidate_handover.yaml`, `acer_c26b_candidate_handover_seeds.yaml`, 30 runs, 2026-12-21); next two handovers that keep the strict screen's evidence and rewind (`acer_c27a_handover_keep_union.yaml`, `acer_c27b_handover_keep_union_seeds.yaml`, 54 runs, P110–P115).
 - **A smoothed per-client score.** The replay's best separator is each client's low-side score averaged over rounds (8.2). A screen that gates on that score, rather than on the round's scores, is the next candidate; the replay can test it first. An observe-only mode (score and log every round, never exclude) would remove the replay's lower-bound limit.

@@ -1,0 +1,21 @@
+# Acer (XPU), 2026-12-21 (P116-P121), part b of acer_c28a_tiered.yaml: the tiered candidate under the three
+# backdoors on seeds 1-5 (twins: acer_c23, acer_c26b). 3 conditions x 5 seeds = 15 runs, about 6 hours; resumable.
+seeds: [1, 2, 3, 4, 5]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+  - guard_w5g6h20_tier: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+                         plus.reference: median, plus.regroup: true, plus.two_sided: true,
+                         plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
+                         plus.signal: weights_critical, plus.rewind: trunk_root, plus.isolation_window: 5,
+                         plus.gap_gate: 6, plus.high_gate: 20, plus.permanent: both, plus.transient_cut: 0.75,
+                         plus.clip_median: true}

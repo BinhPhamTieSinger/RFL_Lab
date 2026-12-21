@@ -148,6 +148,9 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `handover_round` | $T_h$ | 0 | above 0: after round $T_h$ the screen hands over; clients isolated so far stay isolated and everyone else starts again with zero evidence (8.2; under test: 10) |
 | `handover_to` | — | `plus` | what takes over after $T_h$: `plus` is FedHEP+'s screen and Global step (root-head signal, one-sided, no gap gate, one bad round isolates, SCCF, no rewind); `exclude_only` is the same screen, but nobody new is isolated and a client is only left out of a round in which $z < -z_{cut}$; `plus_keep` is `plus` with the evidence carried on from the strict screen and the rewind kept; `union` keeps the strict screen, its Global step and its rewind, and adds FedHEP+'s screen with its own evidence (zero at the handover): a client is left out when either screen's z is below $-z_{cut}$ and isolated when either evidence falls below $-1.5$ |
 | `shadow_isolated` | — | false | log only: keep scoring isolated clients against the kept clients' reference and spread, with their evidence carried on, and log it as `shadow_z` and `shadow_evidence`; nothing they send is used |
+| `permanent` | — | `union` | who is isolated for good: `union` (the union evidence, as before) or `both` (2026-12-21): each signal keeps its own evidence $E^{(s)}_i \leftarrow 0.7E^{(s)}_i + 0.3z^{(s)}_i$ with the screen's cut and patience, and a client is isolated (and the rewind fires) only when both signals isolate it; the union evidence then isolates nobody |
+| `transient_cut` | $\tau$ | 0.0 | above 0: a scored client whose union evidence is below $-\tau$ is left out of that round (and only that round) |
+| `clip_median` | — | false | the kept updates are scaled to $\Delta_i \min(1, \tilde{n} / \lVert\Delta_i\rVert)$, $\tilde{n}$ the median of their norms, before the Global step (as FLAME and AlignIns clip after filtering) |
 
 **Rewind:**
 
