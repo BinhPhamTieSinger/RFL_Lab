@@ -1319,3 +1319,23 @@ If clipping does not carry the backdoor at the lower exclusion, the geometric sc
 The replay scores only the rounds in which the real run still scored a client, so its attacker shares are measured on the attackers the real run had not yet isolated. It also keeps the real run's model trajectory. The exclusion curve pools many models and settings. It shows what accompanies a held backdoor, not that exclusion alone causes it. The partition and data-size findings are specific to this benchmark, which uses 10,000 images for every client count.
 
 Coverage: the papers were read through automatic summaries of their full text, not the text itself, so an exact number should be checked against the paper before it is reused; four were read only as abstracts and are marked. The FreqFed link is to its arXiv version because Crossref could not confirm the NDSS DOI. Sources: Lacuna Research, OpenAlex, SciSpace and web search, 2026-12-21; arXiv itself was not searched for the last few weeks.
+
+## Part 6 (2026-12-22): Changing the defense during training
+
+**Question.** Has a defense been proposed that screens for some rounds, pauses, readmits every excluded client and screens again (the cycle of log 2026-12-22)? Which parts of that idea are already in the literature?
+
+**Close prior work, by the part of the idea it shares.**
+
+| Part of the cycle | Prior work | What it does | How it differs |
+|---|---|---|---|
+| Readmit everyone periodically | SafeguardSGD, [Allen-Zhu et al. 2021](https://doi.org/10.48550/arXiv.2012.14368) (not read in full) | Byzantine-resilient SGD keeps a set of trusted workers and removes workers whose accumulated gradients drift; an optional variant resets the set to all workers every $T_1$ steps and restarts detection, so that transient failures and relabeled node IDs are tolerated. Their theory still holds within each window. | Screening never pauses; the reset is for transient faults, not for honest clients wrongly removed; no backdoor experiments. |
+| Defend hardest early | DeFL, [Yan et al. 2023](https://doi.org/10.1609/aaai.v37i9.26271) (not read in full) | Detects the critical learning period from the change in a federated gradient-norm vector and removes detected malicious clients during it, because poisoning there degrades the final model irreversibly. | The window is detected, not fixed; no readmission; untargeted model poisoning, not backdoors. |
+| Switch the aggregation rule during training | Moving-target defenses for decentralized FL: Voyager, [Feng et al. 2023](https://doi.org/10.48550/arXiv.2310.08739), and [Feng et al. 2024](https://doi.org/10.48550/arXiv.2409.19302) (both not read in full) | Change topology and aggregation function over time, proactively or when a reputation score triggers. | Decentralized setting; rules change, nobody is readmitted. |
+| | Learned rule selection: FedStrategist, [Haque et al. 2025](https://doi.org/10.48550/arXiv.2507.14322) (not read in full); trust-aware Q-learning (TARS) and anomaly-triggered switching (ABSA), both 2025–2026 (abstracts only) | A bandit or reinforcement-learning agent, or an anomaly monitor, picks the aggregation rule each round. | The choice follows observed signals, not a schedule; no readmission. |
+
+**What is not found.** A fixed schedule of screened rounds, quiet rounds and a full readmission, justified by when attackers and honest clients are isolated. The measured timing asymmetry (log 2026-12-22: on the Acer, 43 of 52 isolations of attackers that start in round 1 come in rounds 1–5, and 2 of 108 honest isolations do) is the part this project could claim, together with the cycle if it works. That the schedule is fixed is also its main weakness: an attacker who knows it can attack in the quiet rounds only, a threat none of the papers above face with a fixed schedule because none of them pauses.
+
+**FedSHGM** ("Federated Sharpness-Aware Hierarchical Gradient Matching", reported as accepted at AAMAS): not found on 2026-12-22 in Lacuna Research, OpenAlex or web search by its name or full title. The nearest titles are sharpness-aware gradient matching for domain generalization, [Wang et al. 2023](https://doi.org/10.1109/CVPR52729.2023.00367), and sharpness-aware federated learning without an attack model. It may not be indexed yet; a PDF or link is needed to review it.
+
+Coverage: SafeguardSGD and DeFL were read in excerpts of their full text through Lacuna Research; the others only as abstracts, and are marked. Sources searched: Lacuna Research, OpenAlex, SciSpace and web search, 2026-12-22.
+

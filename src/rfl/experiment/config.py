@@ -148,6 +148,11 @@ class PlusConfig:
                                        # -transient_cut (2026-12-21: attackers out of about 80% of their rounds)
     clip_median: bool = False          # scale the kept updates down to their median norm before the Global step
                                        # (FLAME's and AlignIns's clipping after filtering)
+    cycle_defend: int = 0              # > 0 (2026-12-22): a cycle of cycle_defend screened rounds, then
+    cycle_quiet: int = 0               # cycle_quiet rounds with no screening (nobody scored, left out or newly
+                                       # isolated); then every isolated client comes back with zero evidence
+    cycle_readmit: str = "defend"      # when isolated clients come back: "defend" (when the next screened rounds
+                                       # start; out through the quiet rounds) | "quiet" (when quiet rounds start)
 
 
 

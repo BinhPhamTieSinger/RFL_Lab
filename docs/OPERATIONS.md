@@ -293,7 +293,7 @@ run acer_c26b_candidate_handover_seeds                      # about 8 hours, don
 
 Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-21):
 ```bash
-run acer_c27a_handover_keep_union                           # about 9 hours (P110-P115)
+run acer_c27a_handover_keep_union                           # about 9 hours (P110-P115), done 2026-12-22
 run acer_c27b_handover_keep_union_seeds                     # about 11.5 hours
 ```
 
@@ -301,6 +301,13 @@ Then (same `--update`, the files are in the same push as the tiered screen, 2026
 ```bash
 run acer_c28a_tiered                                        # about 6 hours (P116-P124)
 run acer_c28b_tiered_seeds                                  # about 6 hours
+```
+
+Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-22). The cycle can go before `acer_c28` if it is wanted first; the two do not depend on each other:
+```bash
+run acer_c29a_cycle                                         # about 6 hours (P125-P131)
+run acer_c29b_cycle_seeds                                   # about 6 hours
+run acer_c29c_cycle_open                                    # about 6 hours
 ```
 
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.

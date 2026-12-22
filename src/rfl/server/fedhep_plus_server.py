@@ -53,7 +53,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  rewind_agree: bool = False, global_f_floor: float = 0.0,
                  isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus",
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
-                 clip_median: bool = False) -> None:
+                 clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "defend")) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -124,6 +124,33 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                                           patience=screen.isolation_patience,
                                                           window=screen.isolation_window)
                                     for name in (screen.signal.removesuffix("_critical"), "critical")}
+        # 2026-12-22: screened rounds, quiet rounds, then everyone back (attackers are mostly isolated early,
+        # honest clients mostly late)
+        self.cycle_defend, self.cycle_quiet, self.cycle_readmit = cycle
+        if self.cycle_defend < 0 or self.cycle_quiet < 0 or bool(self.cycle_defend) != bool(self.cycle_quiet):
+            raise ValueError("cycle needs both cycle_defend and cycle_quiet > 0 (or both 0: off)")
+        if self.cycle_readmit not in ("defend", "quiet"):
+            raise ValueError(f"unknown cycle_readmit {self.cycle_readmit!r}")
+        if self.cycle_defend and (screen.readmit or screen.sentence or handover_round or permanent == "both"):
+            raise ValueError("the cycle is not combined with readmission, a sentence, a handover or 'both'")
+
+    def _cycle_phase(self, round_idx: int) -> tuple[bool, bool]:
+        """(quiet, readmit) for this round: quiet rounds score nobody; readmit opens the round with everyone
+        isolated (except non-finite uploads) back at zero evidence."""
+        if not self.cycle_defend:
+            return False, False
+        pos = (round_idx - 1) % (self.cycle_defend + self.cycle_quiet)
+        quiet = pos >= self.cycle_defend
+        start = self.cycle_defend if self.cycle_readmit == "quiet" else 0
+        return quiet, pos == start and round_idx > 1
+
+    def _readmit_all(self) -> None:
+        for tracker in (self.evidence, *self.signal_evidence.values()):
+            tracker.evidence.clear()
+            tracker.streak.clear()
+            tracker.recent.clear()
+            tracker.isolated.intersection_update(self.banned)
+        self.exclusion_streak, self.both_recent = {}, {}
 
     def _hand_over(self) -> None:
         """The strong screen has done the early work (2026-12-17: FedHEP-Guard isolates nearly every attacker
@@ -206,6 +233,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
     def run_round(self, round_idx: int) -> None:
         if self.handover_round and round_idx == self.handover_round + 1:
             self._hand_over()
+        quiet, readmit = self._cycle_phase(round_idx)
+        if readmit:
+            self._readmit_all()
         start = self.global_vec.clone()
         if self.rewind != "none":
             self.stored[round_idx] = start.clone()
@@ -225,6 +255,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         # against the reference and spread of the clients currently kept.
         everyone = self.screen.readmit or self.screen.population == "all"
         scored = [c for c in ids if c not in self.banned and (everyone or c not in isolated)]
+        if quiet:
+            scored = []   # cycle: nobody is scored, left out or newly isolated this round
 
         score_stats: dict[str, object] = {}
         shadow_z: dict[int, float] = {}
@@ -359,6 +391,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                  "evidence": dict(self.evidence.evidence), "global_trust": global_trust,
                                  "regroup": event.value, "groups": dict(self.grouping.assignment),
                                  "rewind_target": rewind_target, "two_signal": sorted(self.two_signal()),
+                                 **({"cycle": {"quiet": quiet, "readmit": readmit}} if self.cycle_defend else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}
                                     if self.signal_evidence else {}),

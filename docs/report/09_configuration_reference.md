@@ -151,6 +151,8 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `permanent` | — | `union` | who is isolated for good: `union` (the union evidence, as before) or `both` (2026-12-21): each signal keeps its own evidence $E^{(s)}_i \leftarrow 0.7E^{(s)}_i + 0.3z^{(s)}_i$ with the screen's cut and patience, and a client is isolated (and the rewind fires) only when both signals isolate it; the union evidence then isolates nobody |
 | `transient_cut` | $\tau$ | 0.0 | above 0: a scored client whose union evidence is below $-\tau$ is left out of that round (and only that round) |
 | `clip_median` | — | false | the kept updates are scaled to $\Delta_i \min(1, \tilde{n} / \lVert\Delta_i\rVert)$, $\tilde{n}$ the median of their norms, before the Global step (as FLAME and AlignIns clip after filtering) |
+| `cycle_defend`, `cycle_quiet` | $D$, $Q$ | 0, 0 | both above 0 (2026-12-22): rounds repeat in cycles of $D + Q$; round $t$ is screened when $(t-1) \bmod (D+Q) < D$ and quiet otherwise. In a quiet round nobody is scored, so nobody is left out or newly isolated and the rewind cannot fire |
+| `cycle_readmit` | — | `defend` | when every isolated client comes back with zero evidence, streak and window: `defend` at the first screened round of each later cycle ($t = k(D+Q) + 1$, $k \ge 1$; isolated clients stay out through the quiet rounds), or `quiet` at the first quiet round of each cycle ($t = k(D+Q) + D + 1$). Clients banned for a non-finite upload never come back. Not combined with readmission, a sentence, a handover or `permanent: both` |
 
 **Rewind:**
 

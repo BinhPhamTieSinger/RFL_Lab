@@ -373,6 +373,8 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P106 (candidate, then FedHEP+, Acer, `acer_c26b`): at least 20 of 24 runs held under the stealth, sleeper and 2-on-1-off backdoors on 8 seeds (the candidate: 17) | **Refuted:** 18 of 24 (stealth 6, sleeper 6, 2-on-1-off 6); the better of the two models on each run would hold 21 | `x19_a05__*__guard_w5g6h20_h10plus` |
 | P107 (same): the sleeper held on at least 7 of 8 seeds | **Refuted:** 6 of 8 (the candidate 4); lost on seeds 3 and 4, which the candidate held | `acer_c26b` |
 | P109 (same): every run matches its candidate twin exactly through round 10 | **Held:** all 30 runs of `acer_c26a` and `acer_c26b` | `acer_c26a`, `acer_c26b` |
+| P114 (handover to both screens, Acer, `acer_c27a`): more honest isolations than the plain handover, with no attack and under the three backdoors | **Held:** 6.3 against 2.7 per run with no attack, 5.4 against 2.0 under the backdoors (seeds 42 / 123 / 7) | `x19_a05__*__guard_w5g6h20_h10union` |
+| P115 (same, both arms): every run matches its candidate twin through round 10 | **Held:** all 30 runs finished (24 of part a, 6 of part b) | `acer_c27a`, `acer_c27b` |
 | P57 (attack suite, GPU, `gpu_c11`, D2 complete 2026-12-21) | **Held at both:** D2 54.5 → 11.8% (17.6 / 10.5 / 7.2, seeds 123 / 42 / 7) | `gg20_a02__poisonedfl4__fedhep` |
 | P58 (same, D2 complete) | **Held:** every D2 attacker isolated in round 4 (seed 7: one in round 3) | `gg20_a02__poisonedfl4__guard` |
 | P59 (same, D2 complete) | **Refuted at both:** at D2 all 12 attackers isolated (rounds 3–23) | `gg20_a02__sign4_burst21__guard` |
@@ -404,3 +406,16 @@ Basis: log 2026-12-21 (the trade-off's causes) and literature review Part 5. Arm
 | P122 | At 50 clients with 50,000 images (`gpu_c17`), `guard_g6h20` isolates at most half as many honest clients per run with no attack as with 10,000, at both α | 0.5 | more than half at either α |
 | P123 | Acer, 8 seeds: `guard_w5g6h20_tier` holds at least as many of the 24 stealth, sleeper and 2-on-1-off runs as the candidate (17) | 0.35 | 16 or fewer |
 | P124 | Acer, no attack, seeds 42 / 123 / 7: `guard_w5g6h20_tier` isolates at most 1 honest client per run (the candidate: 4.0) | 0.7 | more than 1 |
+## Defend, pause, readmit everyone, repeat (`acer_c29a`, `acer_c29b`, `acer_c29c`, written 2026-12-22 before any run)
+
+Acer, deterministic, 15 clients, α 0.5, 3 attackers. Arm `guard_w5g6h20_cyc5q10`: the candidate screens rounds 1–5 and 16–20, nobody is scored in rounds 6–15 and 21–30, and every isolated client comes back with zero evidence at round 16. Arm `guard_w5g6h20_cyc5q10o`: the same, but isolated clients come back at rounds 6 and 21. Twins: the candidate on the same seeds. Basis: the isolation timing in the log (2026-12-22). "Held": backdoor success at round 30 at or below 5%.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P125 | Every run of both arms matches its candidate twin exactly through round 5 | 0.95 | any difference in isolations or evaluated accuracy by round 5 |
+| P126 | No attack, seeds 42 / 123 / 7: `cyc5q10` isolates fewer honest clients over the run than the candidate (4.0 per run) and is at least as accurate on average (46.9%) | 0.6 | as many or more, or less accurate |
+| P127 | Sleeper, 8 seeds: `cyc5q10` holds at most 2 runs (the candidate 4): the sleepers train unscreened in rounds 10–15 and the rewind cannot reach back before round 16 | 0.7 | 3 or more held |
+| P128 | Stealth, seed 7: `cyc5q10` loses the backdoor (the candidate holds it at 0.8% by isolating its third attacker in round 17) | 0.55 | at or below 5% |
+| P129 | Plain and stealth backdoor and 2 on / 1 off, all seeds run: `cyc5q10` holds fewer runs than the candidate (16 of 19) | 0.6 | as many or more |
+| P130 | `cyc5q10o` (everyone trains in rounds 6–15) holds fewer of the 12 attacked runs on seeds 42 / 123 / 7 than `cyc5q10` | 0.85 | as many or more |
+| P131 | Of the attackers `cyc5q10` isolated in rounds 1–5 and readmitted at round 16, at least 70% are isolated again by round 20 | 0.5 | fewer than 70% |

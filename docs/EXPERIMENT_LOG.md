@@ -2375,3 +2375,63 @@ Replay with gates 6 / 20 (union-screen logs, rounds while the real run still sco
 | `acer_c28a_tiered.yaml`, `acer_c28b_tiered_seeds.yaml` | Acer | 15 + 15 | `guard_w5g6h20_tier` on seeds 42 / 123 / 7 (no attack and four backdoors) and 1-5 (three backdoors); twin: the candidate |
 
 Predictions P116-P124.
+
+## 2026-12-22 · Results: two handovers that keep what the strict screen knows, seeds 42 / 123 / 7 (`acer_c27a`, 24 runs)
+
+**Runs:** `acer_c27a_handover_keep_union.yaml`, Acer (XPU), deterministic, 15 clients, α 0.5, 3 attackers, seeds 42 / 123 / 7. Arms: `guard_w5g6h20_h10keep` (`plus.handover_to: plus_keep`) and `guard_w5g6h20_h10union` (`union`). Twins: the candidate (`acer_c19`, `acer_c21`) and the plain handover (`acer_c26a`, `acer_c26b`). Part b (seeds 1–5) is running: so far the stealth backdoor on seeds 1–5 for `plus_keep` and seed 1 for `union`. **Pairing held (P115):** in all 30 runs finished, isolations and evaluated accuracy match the candidate twin exactly through round 10. Script `scripts/plot_c27a.py`, results `docs/results/acer_c27a.json`.
+
+Backdoor success at round 30 (%), seeds 42 / 123 / 7; "held": at or below 5%. Honest isolated: clients isolated at any time who were not attackers.
+
+| Model | Stealth | Sleeper (from round 10) | 2 on, 1 off | Held (of 9) | Accuracy under these attacks · honest isolated per run | No attack: accuracy · honest isolated per run |
+|---|---|---|---|---|---|---|
+| Candidate (`guard_w5g6h20`) | 0.3 / 0.2 / 0.8 | 0.3 / 0.4 / 60.1 | 0.5 / 0.5 / 75.6 | 7 | 44.8% · 3.1 | 46.9% · 4.0 |
+| Then FedHEP+ (`h10plus`) | 0.3 / 0.3 / 29.0 | 0.5 / 1.4 / 1.0 | 0.5 / 0.4 / 63.8 | 7 | 46.1% · 2.0 | 47.5% · 2.7 |
+| Then FedHEP+, evidence and rewind kept (`h10keep`) | 0.3 / 0.2 / 25.6 | 0.4 / 0.2 / 0.8 | 0.5 / 0.4 / 63.1 | 7 | 45.8% · 1.9 | 47.3% · 4.0 |
+| **Both screens after round 10 (`h10union`)** | 0.2 / 0.3 / 0.8 | 0.3 / 0.4 / 0.7 | 0.4 / 0.5 / 65.9 | **8** | 44.4% · 5.4 | 46.8% · 6.3 |
+
+![Handovers that keep what the strict screen knows](figures/acer_c27a_keep_union.png)
+
+- **The union of the two screens holds every run either screen holds alone on these seeds** (8 of 9): the candidate's stealth seed 7 and FedHEP+'s sleeper seed 7. The one loss, 2-on-1-off seed 7, is lost by every model: the candidate catches none of the three attackers before round 10 and FedHEP+ catches two in round 16.
+- **Why the two FedHEP+ handovers lose the stealth backdoor on seed 7.** The candidate isolates attackers 5 and 8 in round 4 and attacker 10 only in round 17. After the handover FedHEP+'s screen never isolates attacker 10, and the backdoor grows from 0.4% at round 15 to 1.6, 9.8 and 29.0% at rounds 20, 25 and 30. The union keeps the candidate's screen, isolates attacker 10 in round 17 and stays at 0.8%.
+- **The price is honest isolations:** 6.3 per run with no attack (the candidate 4.0, the plain handover 2.7) and 5.4 under attack (2.0), with about 1 point less accuracy than the plain handover in both. Keeping every isolation the candidate makes and adding FedHEP+'s keeps both screens' false positives.
+- **Keeping the evidence and the rewind (`h10keep`) changes little:** the same held runs as the plain handover on these seeds, the sleepers isolated one or two rounds earlier (seeds 42 and 123), and as many honest isolations as the candidate with no attack (4.0).
+- **Stealth backdoor, seeds 1–5 (part b so far):** `h10keep` 0.4 / 42.8 / 0.5 / 0.6 / 0.4% (seed 2 lost, as by the plain handover at 46.1% and the candidate at 62.4%); `union` seed 1 0.4%.
+- **Predictions:** P114 held (more honest isolations than the plain handover, with and without attack); P115 held (30 of 30 runs). P110–P113 wait for part b (seeds 1–5).
+
+## 2026-12-22 · Design: defend, pause, readmit everyone, repeat (`acer_c29`, queued)
+
+**The idea (from the user).** Attackers are mostly isolated in the first rounds; honest clients mostly later. So screen for a few rounds, stop screening, then let every isolated client back with a clean slate and screen again: defend rounds 1–5, train without screening in rounds 6–15, readmit everyone at round 16, defend 16–20, train 21–30.
+
+**What the logs say about the timing.** The candidate (`guard_w5g6h20`), Acer, all seeds run (3 for no attack and the plain backdoor, 8 for the others). First isolation of each client, by round:
+
+| Condition (runs) | Who | 1–5 | 6–10 | 11–15 | 16–20 | 21–30 |
+|---|---|---|---|---|---|---|
+| Plain backdoor (3) | attackers | 8 | 1 | 0 | 0 | 0 |
+| | honest | 0 | 5 | 10 | 0 | 0 |
+| Stealth (8) | attackers | 21 | 0 | 0 | 1 | 0 |
+| | honest | 0 | 8 | 12 | 4 | 1 |
+| 2 on, 1 off (8) | attackers | 14 | 5 | 0 | 1 | 1 |
+| | honest | 0 | 9 | 9 | 5 | 0 |
+| Sleeper from round 10 (8) | attackers | 0 | 2 | 13 | 4 | 2 |
+| | honest | 2 | 9 | 9 | 5 | 5 |
+| No attack (3) | honest | 0 | 4 | 4 | 4 | 0 |
+
+On the Acer the observation holds for attackers that start in round 1: 43 of their 52 isolations come in rounds 1–5, and only 2 of the 108 honest isolations do. It does not hold for the sleepers, which start in round 10, nor at larger scale: on the GPU (log 2026-12-21, union-screen logs, 15 to 50 clients) only 42% of the attackers in plain and stealth runs were isolated by round 5 and 79% by round 10, while 101 of 1,231 honest isolations in clean runs came in rounds 1–5.
+
+**Expected risks, stated before any run.**
+1. *An undefended window.* An attacker not isolated by round 5 trains unscreened in rounds 6–15. The stealth backdoor on seed 7 is the test: the candidate isolates its third attacker only in round 17.
+2. *A sleeper that starts inside the quiet rounds* (round 10) trains unscreened for 6 rounds. The rewind cannot undo those rounds: it goes back at most to the first round a client looked suspicious, and nobody is scored in rounds 6–15.
+3. *Readmission.* Attackers come back at round 16 and need at least 3 bad rounds to be isolated again (patience 3); FedHEP keeps a backdoor once it is in (log 2026-12-15), and the earlier readmission test raised backdoor success from 21% to 39%.
+4. *A public schedule.* An attacker who knows it can attack only in quiet rounds and never be scored. Any fixed schedule has this weakness; a random one does not remove it in expectation.
+
+**Code:** `plus.cycle_defend`, `plus.cycle_quiet`, `plus.cycle_readmit` (`PlusConfig`), `FedHEPPlusServer._cycle_phase` and `_readmit_all`; tests `tests/test_cycle.py`. Quiet rounds score nobody, so nobody is left out or newly isolated and the rewind cannot fire; isolated clients stay out (`cycle_readmit: defend`, the default) or come back when the quiet rounds start (`quiet`). Readmission clears every client's evidence, streaks and window, except clients banned for a non-finite upload. The Global step (`arc_nnm_tm`) runs in every round, with f lowered by the number of clients excluded, as before. Off (both 0) the model is unchanged (test).
+
+| Sweep | Runs | What |
+|---|---|---|
+| `acer_c29a_cycle.yaml` | 15 | `guard_w5g6h20_cyc5q10`: the candidate, cycle 5 + 10, readmission when screening restarts; seeds 42 / 123 / 7, no attack and four backdoors |
+| `acer_c29b_cycle_seeds.yaml` | 15 | the same arm on seeds 1–5, stealth, sleeper and 2 on / 1 off |
+| `acer_c29c_cycle_open.yaml` | 15 | `guard_w5g6h20_cyc5q10o`: readmission when the quiet rounds start (everyone trains in rounds 6–15); seeds 42 / 123 / 7, as part a |
+
+Twins: the candidate on the same seeds. Predictions P125–P131.
+
+**Prior work** (literature review Part 6): resetting the set of trusted workers periodically appears in SafeguardSGD; defending hardest in the early rounds appears in DeFL; switching aggregation rules during training appears in moving-target defenses and learned rule selectors. A fixed defend–pause–readmit schedule justified by the measured timing of attacker and honest isolations was not found.
