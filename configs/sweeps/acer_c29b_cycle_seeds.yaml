@@ -1,7 +1,8 @@
-# Acer (XPU), 2026-12-22 (P125-P131), part b. The cycle on the candidate (guard_w5g6h20): the candidate's screen for
-# 5 rounds, then 10 quiet rounds (nobody scored, left out or newly isolated; isolated clients stay out), then every
-# isolated client comes back with zero evidence and the cycle starts again (rounds 1-5, 16-20 screened; 6-15,
-# 21-30 quiet). Twins: the candidate (acer_c19, acer_c21, acer_c23). Rounds 1-5 must match the twin exactly (P131).
+# Acer (XPU), 2026-12-22 (P125-P131), part b. The cycle on the candidate (guard_w5g6h20): the candidate's screen
+# runs in every round, but may isolate only in rounds 1-5 and 16-20; in rounds 6-15 and 21-30 it still scores and
+# leaves clients out round by round, and isolated clients stay out. At round 16 every isolated client comes back
+# and everyone's evidence restarts from zero; the rewind can still reach back through the quiet rounds' z.
+# Twins: the candidate (acer_c19, acer_c21, acer_c23). Rounds 1-5 must match the twin exactly (P125).
 # Seeds 1-5 (the candidate's acer_c23 twins), stealth, sleeper and 2 on / 1 off: 15 runs, about 6 hours.
 seeds: [1, 2, 3, 4, 5]
 common:

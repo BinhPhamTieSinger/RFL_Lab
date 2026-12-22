@@ -307,7 +307,7 @@ Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-1
 ```bash
 run acer_c29a_cycle                                         # about 6 hours (P125-P131)
 run acer_c29b_cycle_seeds                                   # about 6 hours
-run acer_c29c_cycle_open                                    # about 6 hours
+run acer_c29c_cycle_off                                     # about 6 hours
 ```
 
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.

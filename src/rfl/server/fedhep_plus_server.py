@@ -53,7 +53,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  rewind_agree: bool = False, global_f_floor: float = 0.0,
                  isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus",
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
-                 clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "defend")) -> None:
+                 clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude")) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -124,25 +124,23 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                                           patience=screen.isolation_patience,
                                                           window=screen.isolation_window)
                                     for name in (screen.signal.removesuffix("_critical"), "critical")}
-        # 2026-12-22: screened rounds, quiet rounds, then everyone back (attackers are mostly isolated early,
-        # honest clients mostly late)
-        self.cycle_defend, self.cycle_quiet, self.cycle_readmit = cycle
+        # 2026-12-22: rounds in which the screen may isolate, quiet rounds in which it may not, then everyone back
+        # (attackers are mostly isolated early, honest clients mostly late)
+        self.cycle_defend, self.cycle_quiet, self.cycle_quiet_mode = cycle
         if self.cycle_defend < 0 or self.cycle_quiet < 0 or bool(self.cycle_defend) != bool(self.cycle_quiet):
             raise ValueError("cycle needs both cycle_defend and cycle_quiet > 0 (or both 0: off)")
-        if self.cycle_readmit not in ("defend", "quiet"):
-            raise ValueError(f"unknown cycle_readmit {self.cycle_readmit!r}")
+        if self.cycle_quiet_mode not in ("exclude", "off"):
+            raise ValueError(f"unknown cycle_quiet_mode {self.cycle_quiet_mode!r}")
         if self.cycle_defend and (screen.readmit or screen.sentence or handover_round or permanent == "both"):
             raise ValueError("the cycle is not combined with readmission, a sentence, a handover or 'both'")
 
     def _cycle_phase(self, round_idx: int) -> tuple[bool, bool]:
-        """(quiet, readmit) for this round: quiet rounds score nobody; readmit opens the round with everyone
-        isolated (except non-finite uploads) back at zero evidence."""
+        """(quiet, readmit) for this round. Quiet: nobody is newly isolated. Readmit: the round opens a new cycle,
+        with everyone isolated (except non-finite uploads) back and every client's evidence at zero."""
         if not self.cycle_defend:
             return False, False
         pos = (round_idx - 1) % (self.cycle_defend + self.cycle_quiet)
-        quiet = pos >= self.cycle_defend
-        start = self.cycle_defend if self.cycle_readmit == "quiet" else 0
-        return quiet, pos == start and round_idx > 1
+        return pos >= self.cycle_defend, pos == 0 and round_idx > 1
 
     def _readmit_all(self) -> None:
         for tracker in (self.evidence, *self.signal_evidence.values()):
@@ -236,6 +234,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         quiet, readmit = self._cycle_phase(round_idx)
         if readmit:
             self._readmit_all()
+        if self.cycle_defend:
+            self.evidence.frozen = quiet   # quiet rounds: the evidence runs on, but nobody new is isolated
         start = self.global_vec.clone()
         if self.rewind != "none":
             self.stored[round_idx] = start.clone()
@@ -255,8 +255,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         # against the reference and spread of the clients currently kept.
         everyone = self.screen.readmit or self.screen.population == "all"
         scored = [c for c in ids if c not in self.banned and (everyone or c not in isolated)]
-        if quiet:
-            scored = []   # cycle: nobody is scored, left out or newly isolated this round
+        if quiet and self.cycle_quiet_mode == "off":
+            scored = []   # nobody is scored, left out or newly isolated this round
 
         score_stats: dict[str, object] = {}
         shadow_z: dict[int, float] = {}

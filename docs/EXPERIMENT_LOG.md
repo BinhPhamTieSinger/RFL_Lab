@@ -2400,7 +2400,7 @@ Backdoor success at round 30 (%), seeds 42 / 123 / 7; "held": at or below 5%. Ho
 
 ## 2026-12-22 · Design: defend, pause, readmit everyone, repeat (`acer_c29`, queued)
 
-**The idea (from the user).** Attackers are mostly isolated in the first rounds; honest clients mostly later. So screen for a few rounds, stop screening, then let every isolated client back with a clean slate and screen again: defend rounds 1–5, train without screening in rounds 6–15, readmit everyone at round 16, defend 16–20, train 21–30.
+**The idea (from the user).** Attackers are mostly isolated in the first rounds; honest clients mostly later. So let the screen isolate only in the first rounds, keep it running without isolating, then let every isolated client back with a clean slate and start again: isolation allowed in rounds 1–5 and 16–20; in rounds 6–15 and 21–30 the screen still scores every client and leaves suspicious ones out round by round, but isolates nobody new; at round 16 every isolated client comes back and everyone's evidence restarts from zero.
 
 **What the logs say about the timing.** The candidate (`guard_w5g6h20`), Acer, all seeds run (3 for no attack and the plain backdoor, 8 for the others). First isolation of each client, by round:
 
@@ -2419,19 +2419,43 @@ Backdoor success at round 30 (%), seeds 42 / 123 / 7; "held": at or below 5%. Ho
 On the Acer the observation holds for attackers that start in round 1: 43 of their 52 isolations come in rounds 1–5, and only 2 of the 108 honest isolations do. It does not hold for the sleepers, which start in round 10, nor at larger scale: on the GPU (log 2026-12-21, union-screen logs, 15 to 50 clients) only 42% of the attackers in plain and stealth runs were isolated by round 5 and 79% by round 10, while 101 of 1,231 honest isolations in clean runs came in rounds 1–5.
 
 **Expected risks, stated before any run.**
-1. *An undefended window.* An attacker not isolated by round 5 trains unscreened in rounds 6–15. The stealth backdoor on seed 7 is the test: the candidate isolates its third attacker only in round 17.
-2. *A sleeper that starts inside the quiet rounds* (round 10) trains unscreened for 6 rounds. The rewind cannot undo those rounds: it goes back at most to the first round a client looked suspicious, and nobody is scored in rounds 6–15.
+1. *A window without isolation.* An attacker not isolated by round 5 is only left out in the rounds its z is below −2.5 until round 16. A backdoor is held only when its attackers are kept out of about 80% of their rounds (log 2026-12-21), and per-round exclusion alone did not reach that after round 10 (`guard_h10ex`, 4 of 12 held, log 2026-12-19). The stealth backdoor on seed 7 is the test: the candidate isolates its third attacker only in round 17.
+2. *A sleeper that starts inside the quiet rounds* (round 10) is only left out round by round until round 16. When it is isolated after round 16 the rewind can reach back through its z trail of the quiet rounds, but only 10 rounds (the stored models), so to round 6 at round 16 and to round 10 at round 20.
 3. *Readmission.* Attackers come back at round 16 and need at least 3 bad rounds to be isolated again (patience 3); FedHEP keeps a backdoor once it is in (log 2026-12-15), and the earlier readmission test raised backdoor success from 21% to 39%.
 4. *A public schedule.* An attacker who knows it can attack only in quiet rounds and never be scored. Any fixed schedule has this weakness; a random one does not remove it in expectation.
 
-**Code:** `plus.cycle_defend`, `plus.cycle_quiet`, `plus.cycle_readmit` (`PlusConfig`), `FedHEPPlusServer._cycle_phase` and `_readmit_all`; tests `tests/test_cycle.py`. Quiet rounds score nobody, so nobody is left out or newly isolated and the rewind cannot fire; isolated clients stay out (`cycle_readmit: defend`, the default) or come back when the quiet rounds start (`quiet`). Readmission clears every client's evidence, streaks and window, except clients banned for a non-finite upload. The Global step (`arc_nnm_tm`) runs in every round, with f lowered by the number of clients excluded, as before. Off (both 0) the model is unchanged (test).
+**Code:** `plus.cycle_defend`, `plus.cycle_quiet`, `plus.cycle_quiet_mode` (`PlusConfig`), `FedHEPPlusServer._cycle_phase` and `_readmit_all`; tests `tests/test_cycle.py`. In quiet rounds the evidence is frozen (`EvidenceTracker.frozen`): it keeps updating but isolates nobody new, so no rewind fires either; with `cycle_quiet_mode: exclude` (the default) the screen still scores and leaves clients out round by round, with `off` nobody is scored. Isolated clients stay out through the quiet rounds. Readmission, at the first round of each later cycle, clears every client's evidence, streaks and window, except clients banned for a non-finite upload. The Global step (`arc_nnm_tm`) runs in every round, with f lowered by the number of clients excluded, as before. Off (both 0) the model is unchanged (test).
 
 | Sweep | Runs | What |
 |---|---|---|
-| `acer_c29a_cycle.yaml` | 15 | `guard_w5g6h20_cyc5q10`: the candidate, cycle 5 + 10, readmission when screening restarts; seeds 42 / 123 / 7, no attack and four backdoors |
+| `acer_c29a_cycle.yaml` | 15 | `guard_w5g6h20_cyc5q10`: the candidate, cycle 5 + 10, the screen running in the quiet rounds; seeds 42 / 123 / 7, no attack and four backdoors |
 | `acer_c29b_cycle_seeds.yaml` | 15 | the same arm on seeds 1–5, stealth, sleeper and 2 on / 1 off |
-| `acer_c29c_cycle_open.yaml` | 15 | `guard_w5g6h20_cyc5q10o`: readmission when the quiet rounds start (everyone trains in rounds 6–15); seeds 42 / 123 / 7, as part a |
+| `acer_c29c_cycle_off.yaml` | 15 | `guard_w5g6h20_cyc5q10off`: the ablation, the screen off in the quiet rounds (nobody scored or left out); seeds 42 / 123 / 7, as part a |
 
 Twins: the candidate on the same seeds. Predictions P125–P131.
 
 **Prior work** (literature review Part 6): resetting the set of trusted workers periodically appears in SafeguardSGD; defending hardest in the early rounds appears in DeFL; switching aggregation rules during training appears in moving-target defenses and learned rule selectors. A fixed defend–pause–readmit schedule justified by the measured timing of attacker and honest isolations was not found.
+
+## 2026-12-22 · Analysis: comparing each client with its own past instead of with the others (replay, 347 runs)
+
+**Question.** Once the attackers are isolated, the screen still flags honest clients, because a robust z against the other clients always has tails. Would a rule that flags a client only when it departs from its own earlier behaviour spare them, and still catch attackers that start late or come and go?
+
+**Rule (replayed, not built).** Per signal (whole update, critical layers), from round 6: a client's residual is its robust z minus the mean of its own earlier z (at least 3 earlier scored rounds); the residuals are robust-z-scored across the round's clients ($d$); a CUSUM $S \leftarrow \max(0, S + |d| - 1 - k)$ alarms when $S > h$; a client alarms when either signal does. Compared with the population screen's real isolations from round 6 on. **Runs:** every logged union-screen run with both signals' scores, GPU (CUDA; `guard`, `guard_g6h20`, `guard_w5g6h20`, `r3wc`, `r3wc_g6h20`, `r3wc_w5g6h20`), no attack, backdoor from round 1, from round 10 and 2 on / 1 off, and the candidate on the Acer (XPU): 347 runs. Script `scripts/analyze_own_baseline.py`, results `docs/results/own_baseline_replay.json`.
+
+![Own-baseline replay](figures/own_baseline_replay.png)
+
+Rule k 1, h 6; "caught": attackers still in at round 6 that the rule flags after their attack starts.
+
+| Setting | No attack: honest flagged per run, rounds 6–30 (population · own baseline) | Sleeper and 2 on / 1 off: attackers caught (population · own baseline) |
+|---|---|---|
+| Acer, 15 clients, α 0.5 | 4.0 · 1.7 | 28 of 34 · 17 of 34 |
+| GPU, 15 clients, α 0.5 | 4.4 · 3.1 | 51 of 72 · 35 of 72 |
+| GPU, 20 clients, α 0.2 | 3.7 · 2.4 | 37 of 116 · 24 of 116 |
+| GPU, 30 clients, α 0.5 | 14.3 · 5.5 | 120 of 165 · 55 of 165 |
+| GPU, 50 clients, α 0.1 | 19.7 · 4.1 | 157 of 293 · 18 of 293 |
+
+- **It moves along the trade-off; it does not escape it.** Comparing a client with its own past removes most of the persistent honest outliers at 30 and 50 clients (14.3 → 5.5 and 19.7 → 4.1 per run), but it also loses most of the attackers the population screen catches there (120 → 55 and 157 → 18). At 15 clients with α 0.5 it is lower on both counts; at 15 clients with α 0.1 it flags more honest clients (2.1 against 1.3). With a stricter CUSUM (h 10) honest flags fall to 1.3–2.9 per run and catches fall further; with a looser one (k 0.5) both rise.
+- **Why it loses attackers: two likely reasons, not tested separately.** When 3 to 10 attackers start together they also move the round's median, so the other clients' z change too; and an attacker present from round 1 has a stable baseline, so this rule cannot see it by design (the population screen has to catch those early).
+- **Limits.** Replayed on the real runs' scores: a client the real run isolated is no longer scored, so the own-baseline counts are lower bounds; the model trajectory is the real one. No rule was tuned for these data beyond the three settings shown.
+
+**Reading.** Re-thresholding the same geometric scores, against the others or against oneself, trades honest isolations for missed attackers. What can change the trade-off is (a) making a wrong flag cheap: leave out for a round instead of isolating for good (the tiered screen, `gpu_c16`, `acer_c28`), or (b) information about the backdoor itself rather than about how unusual an update looks (literature review Part 5: BackdoorIndicator).

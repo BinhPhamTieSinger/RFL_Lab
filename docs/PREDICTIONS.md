@@ -408,14 +408,14 @@ Basis: log 2026-12-21 (the trade-off's causes) and literature review Part 5. Arm
 | P124 | Acer, no attack, seeds 42 / 123 / 7: `guard_w5g6h20_tier` isolates at most 1 honest client per run (the candidate: 4.0) | 0.7 | more than 1 |
 ## Defend, pause, readmit everyone, repeat (`acer_c29a`, `acer_c29b`, `acer_c29c`, written 2026-12-22 before any run)
 
-Acer, deterministic, 15 clients, α 0.5, 3 attackers. Arm `guard_w5g6h20_cyc5q10`: the candidate screens rounds 1–5 and 16–20, nobody is scored in rounds 6–15 and 21–30, and every isolated client comes back with zero evidence at round 16. Arm `guard_w5g6h20_cyc5q10o`: the same, but isolated clients come back at rounds 6 and 21. Twins: the candidate on the same seeds. Basis: the isolation timing in the log (2026-12-22). "Held": backdoor success at round 30 at or below 5%.
+Acer, deterministic, 15 clients, α 0.5, 3 attackers. Arm `guard_w5g6h20_cyc5q10`: the candidate's screen runs in every round but may isolate only in rounds 1–5 and 16–20; in rounds 6–15 and 21–30 it leaves clients out round by round; at round 16 every isolated client comes back and everyone's evidence restarts from zero. Arm `guard_w5g6h20_cyc5q10off`: the same, but nobody is scored or left out in the quiet rounds. Twins: the candidate on the same seeds. Basis: the isolation timing in the log (2026-12-22). "Held": backdoor success at round 30 at or below 5%.
 
 | # | Prediction | Probability | Refuted if |
 |---|---|---|---|
 | P125 | Every run of both arms matches its candidate twin exactly through round 5 | 0.95 | any difference in isolations or evaluated accuracy by round 5 |
 | P126 | No attack, seeds 42 / 123 / 7: `cyc5q10` isolates fewer honest clients over the run than the candidate (4.0 per run) and is at least as accurate on average (46.9%) | 0.6 | as many or more, or less accurate |
-| P127 | Sleeper, 8 seeds: `cyc5q10` holds at most 2 runs (the candidate 4): the sleepers train unscreened in rounds 10–15 and the rewind cannot reach back before round 16 | 0.7 | 3 or more held |
+| P127 | Sleeper, 8 seeds: `cyc5q10` holds at most 2 runs (the candidate 4): the sleepers are only left out round by round in rounds 10–15, and per-round exclusion alone held 4 of 12 after round 10 (`guard_h10ex`) | 0.6 | 3 or more held |
 | P128 | Stealth, seed 7: `cyc5q10` loses the backdoor (the candidate holds it at 0.8% by isolating its third attacker in round 17) | 0.55 | at or below 5% |
 | P129 | Plain and stealth backdoor and 2 on / 1 off, all seeds run: `cyc5q10` holds fewer runs than the candidate (16 of 19) | 0.6 | as many or more |
-| P130 | `cyc5q10o` (everyone trains in rounds 6–15) holds fewer of the 12 attacked runs on seeds 42 / 123 / 7 than `cyc5q10` | 0.85 | as many or more |
+| P130 | `cyc5q10off` (nobody scored or left out in the quiet rounds) holds fewer of the 12 attacked runs on seeds 42 / 123 / 7 than `cyc5q10` | 0.7 | as many or more |
 | P131 | Of the attackers `cyc5q10` isolated in rounds 1–5 and readmitted at round 16, at least 70% are isolated again by round 20 | 0.5 | fewer than 70% |

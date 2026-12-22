@@ -1,7 +1,6 @@
-# Acer (XPU), 2026-12-22 (P125-P131), part c. The cycle on the candidate (guard_w5g6h20): the candidate's screen for
-# 5 rounds, then every isolated client comes back with zero evidence and 10 quiet rounds follow (nobody scored, left
-# out or isolated: plain training with everyone), then the cycle starts again (rounds 1-5, 16-20 screened; 6-15,
-# 21-30 quiet). Twins: the candidate (acer_c19, acer_c21, acer_c23). Rounds 1-5 must match the twin exactly (P131).
+# Acer (XPU), 2026-12-22 (P125-P131), part c, the ablation of part a: the same cycle, but in the quiet rounds the
+# screen is off (nobody scored or left out; isolated clients stay out), so the rewind has no z trail from them.
+# Twins: the candidate (acer_c19, acer_c21, acer_c23). Rounds 1-5 must match the twin exactly (P125).
 # Seeds 42 / 123 / 7, no attack and the four backdoors: 15 runs, about 6 hours; resumable.
 seeds: [42, 123, 7]
 common:
@@ -19,9 +18,9 @@ axes:
                         attack.count: 3, attack.start_round: 10}
     x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
                        attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
-  - guard_w5g6h20_cyc5q10o: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+  - guard_w5g6h20_cyc5q10off: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
                          plus.reference: median, plus.regroup: true, plus.two_sided: true,
                          plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
                          plus.signal: weights_critical, plus.rewind: trunk_root, plus.isolation_window: 5,
                          plus.gap_gate: 6, plus.high_gate: 20, plus.cycle_defend: 5, plus.cycle_quiet: 10,
-                         plus.cycle_readmit: quiet}
+                         plus.cycle_quiet_mode: "off"}
