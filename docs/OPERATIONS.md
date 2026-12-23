@@ -294,7 +294,7 @@ run acer_c26b_candidate_handover_seeds                      # about 8 hours, don
 Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-21):
 ```bash
 run acer_c27a_handover_keep_union                           # about 9 hours (P110-P115), done 2026-12-22
-run acer_c27b_handover_keep_union_seeds                     # about 11.5 hours
+run acer_c27b_handover_keep_union_seeds                     # about 11.5 hours, done 2026-12-23
 ```
 
 Then (same `--update`, the files are in the same push as the tiered screen, 2026-12-21 evening):

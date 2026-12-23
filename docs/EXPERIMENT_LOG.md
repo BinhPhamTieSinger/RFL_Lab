@@ -2459,3 +2459,25 @@ Rule k 1, h 6; "caught": attackers still in at round 6 that the rule flags after
 - **Limits.** Replayed on the real runs' scores: a client the real run isolated is no longer scored, so the own-baseline counts are lower bounds; the model trajectory is the real one. No rule was tuned for these data beyond the three settings shown.
 
 **Reading.** Re-thresholding the same geometric scores, against the others or against oneself, trades honest isolations for missed attackers. What can change the trade-off is (a) making a wrong flag cheap: leave out for a round instead of isolating for good (the tiered screen, `gpu_c16`, `acer_c28`), or (b) information about the backdoor itself rather than about how unusual an update looks (literature review Part 5: BackdoorIndicator).
+
+## 2026-12-23 · Results: the two handovers that keep what the strict screen knows, 8 seeds (`acer_c27b`, 30 runs; `acer_c27` complete)
+
+**Runs:** `acer_c27b_handover_keep_union_seeds.yaml`, Acer (XPU), deterministic, 15 clients, α 0.5, 3 attackers, seeds 1–5, stealth, sleeper (from round 10) and 2-on-1-off backdoors; with `acer_c27a` (seeds 42 / 123 / 7) the comparison now covers 24 attacked runs per arm. Twins: the candidate (`acer_c19`, `acer_c21`, `acer_c23`) and the plain handover (`acer_c26a`, `acer_c26b`). **Pairing held:** all 54 runs of both parts match their candidate twin exactly through round 10. Script `scripts/plot_c27b.py`, results `docs/results/acer_c27b.json`.
+
+| Model | Stealth (of 8) | Sleeper (of 8) | 2 on, 1 off (of 8) | Held (of 24) | Accuracy under attack | Honest isolated per run under attack | No attack (3 seeds): accuracy · honest |
+|---|---|---|---|---|---|---|---|
+| Candidate (`guard_w5g6h20`) | 7 | 4 | 6 | 17 | 44.7% | 3.3 | 46.9% · 4.0 |
+| Then FedHEP+ (`h10plus`) | 6 | 6 | 6 | 18 | 45.8% | 2.2 | 47.5% · 2.7 |
+| Then FedHEP+, evidence and rewind kept (`h10keep`) | 6 | 7 | 6 | 19 | 45.6% | 2.6 | 47.3% · 4.0 |
+| **Both screens after round 10 (`h10union`)** | 7 | 7 | 6 | **20** | 44.4% | 5.5 | 46.8% · 6.3 |
+
+![The handovers on 8 seeds](figures/acer_c27b_keep_union_8seeds.png)
+
+- **Both screens after round 10 hold the most runs (20 of 24), at the highest honest cost** (5.5 per run under attack against 2.2 for the plain handover). Keeping the evidence and the rewind for FedHEP+ holds 19 at 2.6. The ordering is by one run each; on 24 runs none of these differences is statistically distinguishable.
+- **No model holds 21 or more.** Taking the best of the four arms on each run would hold 21: three runs are lost by every model (stealth seed 2, 2-on-1-off seeds 2 and 7). In each, at least one attacker is first isolated in round 16 or later, or never.
+- **Where both screens lose a run the candidate holds: sleeper seed 3, 7.2% at round 30** (the candidate 0.3%). From round 11 FedHEP+'s screen also leaves clients out, so the training and every later z differ from the candidate's; the union isolates sleepers 4 and 12 in rounds 19 and 18, against 12 and 13 for the candidate, and four honest clients at once in round 23. The backdoor grows from 1.3% at round 15 to 4.2, 5.5 and 7.2% at rounds 20, 25 and 30.
+- **Where it helps without holding:** on stealth seed 2 and 2-on-1-off seed 2 the union ends at 22.3% and 11.9%, against 42.8–62.4% and 30.9–37.2% for the others, by isolating the attacker the others never isolate (client 5), but only in rounds 23 and 19.
+- **Predictions:** P110 held (`plus_keep` holds the sleeper on seed 3, 0.3%); P111 held (it still loses seed 4, 13.6%); P112 held at its bound (20 of 24); P113 held at its bound (7 of 8); P114 held on 8 seeds (5.5 against 2.2 honest per run under attack); P115 held (54 of 54).
+
+**Reading.** The handover family has reached its ceiling on the Acer: 17 to 20 of 24, each extra run held paid for in honest isolations, and the three runs no arm holds are the ones where an attacker is found only after round 15. This is the trade-off of logs 2026-12-21 and 2026-12-22 again: more screening late catches late attackers and isolates more honest clients. The cycle (`acer_c29`) and the tiered screen (`acer_c28`) are the next tests; neither changes the information the screen sees.
+

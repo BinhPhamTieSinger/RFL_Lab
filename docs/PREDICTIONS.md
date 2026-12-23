@@ -373,8 +373,12 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P106 (candidate, then FedHEP+, Acer, `acer_c26b`): at least 20 of 24 runs held under the stealth, sleeper and 2-on-1-off backdoors on 8 seeds (the candidate: 17) | **Refuted:** 18 of 24 (stealth 6, sleeper 6, 2-on-1-off 6); the better of the two models on each run would hold 21 | `x19_a05__*__guard_w5g6h20_h10plus` |
 | P107 (same): the sleeper held on at least 7 of 8 seeds | **Refuted:** 6 of 8 (the candidate 4); lost on seeds 3 and 4, which the candidate held | `acer_c26b` |
 | P109 (same): every run matches its candidate twin exactly through round 10 | **Held:** all 30 runs of `acer_c26a` and `acer_c26b` | `acer_c26a`, `acer_c26b` |
-| P114 (handover to both screens, Acer, `acer_c27a`): more honest isolations than the plain handover, with no attack and under the three backdoors | **Held:** 6.3 against 2.7 per run with no attack, 5.4 against 2.0 under the backdoors (seeds 42 / 123 / 7) | `x19_a05__*__guard_w5g6h20_h10union` |
-| P115 (same, both arms): every run matches its candidate twin through round 10 | **Held:** all 30 runs finished (24 of part a, 6 of part b) | `acer_c27a`, `acer_c27b` |
+| P110 (handover keeping the evidence, Acer, `acer_c27b`): holds the sleeper on seed 3 | **Held:** 0.3% | `x19_a05__sleeper3__guard_w5g6h20_h10keep_s3` |
+| P111 (same): still loses the sleeper on seed 4 | **Held:** 13.6% | `x19_a05__sleeper3__guard_w5g6h20_h10keep_s4` |
+| P112 (handover to both screens): holds at least 20 of the 24 attacked runs on 8 seeds | **Held at its bound:** 20 (stealth 7, sleeper 7, 2 on / 1 off 6) | `x19_a05__*__guard_w5g6h20_h10union` |
+| P113 (same): holds the sleeper on at least 7 of 8 seeds | **Held at its bound:** 7 (seed 3 lost at 7.2%, held by the candidate at 0.3%) | same |
+| P114 (same): more honest isolations than the plain handover, with no attack and under the three backdoors | **Held:** 6.3 against 2.7 per run with no attack (3 seeds), 5.5 against 2.2 under the backdoors (8 seeds) | same |
+| P115 (both arms): every run matches its candidate twin through round 10 | **Held:** all 54 runs | `acer_c27a`, `acer_c27b` |
 | P57 (attack suite, GPU, `gpu_c11`, D2 complete 2026-12-21) | **Held at both:** D2 54.5 → 11.8% (17.6 / 10.5 / 7.2, seeds 123 / 42 / 7) | `gg20_a02__poisonedfl4__fedhep` |
 | P58 (same, D2 complete) | **Held:** every D2 attacker isolated in round 4 (seed 7: one in round 3) | `gg20_a02__poisonedfl4__guard` |
 | P59 (same, D2 complete) | **Refuted at both:** at D2 all 12 attackers isolated (rounds 3–23) | `gg20_a02__sign4_burst21__guard` |
