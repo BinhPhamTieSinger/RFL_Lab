@@ -379,6 +379,7 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P113 (same): holds the sleeper on at least 7 of 8 seeds | **Held at its bound:** 7 (seed 3 lost at 7.2%, held by the candidate at 0.3%) | same |
 | P114 (same): more honest isolations than the plain handover, with no attack and under the three backdoors | **Held:** 6.3 against 2.7 per run with no attack (3 seeds), 5.5 against 2.2 under the backdoors (8 seeds) | same |
 | P115 (both arms): every run matches its candidate twin through round 10 | **Held:** all 54 runs | `acer_c27a`, `acer_c27b` |
+| P124 (tiered screen on the candidate, Acer, `acer_c28a`): with no attack, at most 1 honest client isolated per run | **Refuted narrowly:** 1.3 per run (1, 1, 2; the candidate 4.0) | `x19_a05__clean__guard_w5g6h20_tier` |
 | P57 (attack suite, GPU, `gpu_c11`, D2 complete 2026-12-21) | **Held at both:** D2 54.5 → 11.8% (17.6 / 10.5 / 7.2, seeds 123 / 42 / 7) | `gg20_a02__poisonedfl4__fedhep` |
 | P58 (same, D2 complete) | **Held:** every D2 attacker isolated in round 4 (seed 7: one in round 3) | `gg20_a02__poisonedfl4__guard` |
 | P59 (same, D2 complete) | **Refuted at both:** at D2 all 12 attackers isolated (rounds 3–23) | `gg20_a02__sign4_burst21__guard` |

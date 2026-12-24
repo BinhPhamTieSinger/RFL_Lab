@@ -299,8 +299,8 @@ run acer_c27b_handover_keep_union_seeds                     # about 11.5 hours, 
 
 Then (same `--update`, the files are in the same push as the tiered screen, 2026-12-21 evening):
 ```bash
-run acer_c28a_tiered                                        # about 6 hours (P116-P124)
-run acer_c28b_tiered_seeds                                  # about 6 hours
+run acer_c28a_tiered                                        # about 6 hours (P116-P124), done 2026-12-24
+run acer_c28b_tiered_seeds                                  # about 6 hours (optional: on seeds 42 / 123 / 7 the tiered screen held 7 of 12 against 10; run the cycle first)
 ```
 
 Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-22). The cycle can go before `acer_c28` if it is wanted first; the two do not depend on each other:

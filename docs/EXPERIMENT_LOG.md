@@ -2481,3 +2481,22 @@ Rule k 1, h 6; "caught": attackers still in at round 6 that the rule flags after
 
 **Reading.** The handover family has reached its ceiling on the Acer: 17 to 20 of 24, each extra run held paid for in honest isolations, and the three runs no arm holds are the ones where an attacker is found only after round 15. This is the trade-off of logs 2026-12-21 and 2026-12-22 again: more screening late catches late attackers and isolates more honest clients. The cycle (`acer_c29`) and the tiered screen (`acer_c28`) are the next tests; neither changes the information the screen sees.
 
+## 2026-12-24 · Results: the tiered screen on the candidate, seeds 42 / 123 / 7 (`acer_c28a`, 15 runs)
+
+**Runs:** `acer_c28a_tiered.yaml`, Acer (XPU), deterministic, 15 clients, α 0.5, 3 attackers, seeds 42 / 123 / 7, no attack and the plain, stealth, sleeper (from round 10) and 2-on-1-off backdoors. Arm `guard_w5g6h20_tier`: the candidate with `plus.permanent: both` (isolated for good only when each signal's own evidence tracker crosses −1.5), `plus.transient_cut: 0.75` (left out for the round when the union evidence is below −0.75) and `plus.clip_median: true` (kept updates scaled to their median norm). The design follows FLAME and AlignIns (filter each round, clip after filtering; literature review Part 5). Twins: the candidate (`acer_c19`, `acer_c21`) and both screens after round 10 (`acer_c27a`). Script `scripts/plot_c28a.py`, results `docs/results/acer_c28a.json`.
+
+| Model | Plain | Stealth | Sleeper | 2 on, 1 off | Held (of 12) | Honest isolated per run (all 15 runs) | Honest client-rounds left out | No attack: accuracy · honest isolated |
+|---|---|---|---|---|---|---|---|---|
+| Candidate (`guard_w5g6h20`) | 3 | 3 | 2 | 2 | 10 | 3.7 | 18.2% | 46.9% · 4.0 |
+| Both screens after round 10 (`h10union`) | not run | 3 | 3 | 2 | 8 of 9 | 5.7 | 22.1% | 46.8% · 6.3 |
+| **Tiered screen (`tier`)** | 2 | 1 | 2 | 2 | **7** | **0.9** | 20.5% | 46.7% · 1.3 |
+
+![The tiered screen on the Acer](figures/acer_c28a_tiered.png)
+
+- **It does what it was built for, isolating few honest clients for good** (0.9 per run against 3.7; 1.3 with no attack against 4.0), **and loses the backdoor more often** (7 of 12 held against 10). It loses all four attacked runs on seed 7 (53.5–76.0%) and the stealth backdoor on seed 123 (56.0%); the candidate holds three of these five.
+- **Why it loses them.** On seed 7 it never isolates any attacker, and on stealth seed 123 it misses two of three. Isolation for good needs both signals' trackers below −1.5, and the critical-layer evidence of the attackers stays between −0.3 and −1.4 (plain backdoor, seed 7, rounds 2–12), while the whole-update evidence crosses −1.5 only twice. The attackers are then only left out while the union evidence is below −0.75, so they stay out of 21–72% of their rounds on the runs it loses, below the 80% at which a backdoor is reliably held (log 2026-12-21). On stealth seed 7 the gap gate shuts from round 7 (z set to 0), the evidence decays towards 0 and the attackers are no longer left out at all.
+- **Honest clients are not left out less.** Per round, 20.5% of honest client-rounds are left out against 18.2% for the candidate: the tiered screen turns permanent isolations into repeated one-round exclusions. Accuracy is about the same with no attack (46.7% against 46.9%) and 1.2 points higher under attack on these runs (45.7% against 44.5%, mean of the 12 attacked runs).
+- **Predictions:** P124 refuted narrowly (1.3 honest isolations per run with no attack; the bound was 1). P123 needs part b (seeds 1–5), but on seeds 42 / 123 / 7 the tiered screen holds 5 of the 9 stealth, sleeper and 2-on-1-off runs against the candidate's 7; to reach 17 of 24 it would need 12 of the 15 runs of part b, where the candidate held 10.
+
+**Where the line stands on the Acer** (stealth, sleeper and 2-on-1-off backdoors, 8 seeds, 24 runs, all XPU): FedHEP-Guard (`guard`) 7 held, the candidate 17, both screens after round 10 20. The improvements so far came from where and when the screen looks (window, gates, rewind, handover), not from the per-round filtering and clipping taken from the literature, which held fewer runs here.
+
