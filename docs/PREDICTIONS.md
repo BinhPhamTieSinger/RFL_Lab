@@ -424,3 +424,24 @@ Acer, deterministic, 15 clients, α 0.5, 3 attackers. Arm `guard_w5g6h20_cyc5q10
 | P129 | Plain and stealth backdoor and 2 on / 1 off, all seeds run: `cyc5q10` holds fewer runs than the candidate (16 of 19) | 0.6 | as many or more |
 | P130 | `cyc5q10off` (nobody scored or left out in the quiet rounds) holds fewer of the 12 attacked runs on seeds 42 / 123 / 7 than `cyc5q10` | 0.7 | as many or more |
 | P131 | Of the attackers `cyc5q10` isolated in rounds 1–5 and readmitted at round 16, at least 70% are isolated again by round 20 | 0.5 | fewer than 70% |
+## The shared-target test (`acer_c30a`, `acer_c30b`, `acer_c30c`, `gpu_c18`, written 2026-12-24 before any Acer or GPU run)
+
+Arms: `l0st`, L0 with the shared-target test and no similarity screen (`plus.signal: none`, `plus.class_energy: 4`); `l0ctl`, the same server with a cut the test never reaches; `guard_w5g6h20_st` (Acer) and `guard_g6h20_st` (GPU), the similarity screen with the test beside it. Basis: the pilot of log 2026-12-24 (recorded uploads and full runs on a cloud CPU, seeds 7, 42, 123 and 1–5). "Held": backdoor success at round 30 at or below 5%.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P132 | Acer, no attack, seeds 42 / 123 / 7: `l0st` isolates no honest client, and each run matches its `l0ctl` twin exactly | 0.65 | any honest isolation or any difference |
+| P133 | Acer, 8 seeds: `l0st` holds at least 22 of the 24 stealth, sleeper and 2-on-1-off runs (best so far: 20, `h10union`; the candidate 17) | 0.75 | 21 or fewer |
+| P134 | On the same 24 runs `l0st` isolates at most 0.5 honest clients per run (the candidate 3.3) | 0.7 | more than 0.5 |
+| P135 | Acer, the 12 attacked runs on seeds 42 / 123 / 7: `l0st` averages at least 46.5% accuracy (the candidate 44.5%) | 0.6 | below 46.5% |
+| P136 | `l0ctl` holds at most 3 of the same 12 runs, so what holds them is the test and not L0 | 0.85 | 4 or more |
+| P137 | Acer, 10% of the attackers' images relabelled (`backdoor3_p10`): `l0st` isolates at most 1 of the 9 attackers over 3 seeds | 0.7 | 2 or more |
+| P138 | Acer, attackers that shrink their target row (`backdoor3_row`): `l0st` isolates none of the 9 and loses at least 2 of 3 runs | 0.7 | any attacker isolated, or 2 or more held |
+| P139 | Acer, the 15 runs of `acer_c30c`: the candidate with the test holds at least as many as the candidate alone | 0.65 | fewer |
+| P140 | Acer, one attacker of 15 (`backdoor1`): `l0st` never isolates it (the test needs two clients on a class) | 0.9 | isolated in any run |
+| P141 | GPU, no attack: `l0st` isolates at most 0.2 honest clients per run at each of the seven settings (`guard_g6h20`: 2.7–17.2) | 0.55 | more at any setting |
+| P142 | GPU, seven settings: `l0st` holds at least 90% of the plain, stealth, 2-on-1-off and from-round-10 backdoor runs (84 runs) | 0.65 | below 90% |
+| P143 | GPU: over the benchmark's eight conditions `l0st` is at least 2 points more accurate than `guard_g6h20` on average | 0.7 | less than 2 |
+| P144 | GPU, sign flip, label flip, noise, ALIE and Min-Max: `l0st` is within 0.5 points of `l0ctl` in every condition's mean (the test does not see these attacks and should not react to them) | 0.7 | a larger gap in any |
+| P145 | GPU, 10% relabelled: `l0st` holds at most 3 more of the 21 runs than `l0ctl` | 0.6 | 4 or more |
+| P146 | GPU, attackers that shrink their target row: `guard_g6h20_st` holds more of the 21 runs than `l0st` | 0.8 | as many or fewer |

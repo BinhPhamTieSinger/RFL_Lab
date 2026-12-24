@@ -83,6 +83,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `backdoor_target` | — | 0 | the class the trigger maps to |
 | `backdoor_fraction` | — | 0.5 | share of an attacker's images that are stamped and relabelled |
 | `scale` | $\lambda$ | 1.0 | backdoor upload boost; above 1 is model replacement |
+| `backdoor_hide` | — | `""` | an attacker that knows `plus.class_energy` (kinds `backdoor`, `stealth_backdoor`): `row`, the change of its target row in the root head is shrunk to its median row's size; `head`, the root head is sent back unchanged |
 
 ## 9.7 `fedhep` (all FedHEP-family methods)
 
@@ -99,7 +100,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 
 | Key | Symbol | Default | Values and meaning |
 |---|---|---|---|
-| `signal` | $s_i$ | `root_head` | what each client is scored on: `root_head` (root-head rows of its classes, as SCCF), `weights` (whole update without BatchNorm, personal heads included), `critical` (the most disputed layers), `weights_critical` (union of the two, FedHEP-Guard), `shared` (whole update without BatchNorm and without the personal heads, Phase 8, 8.3), `shared_critical` (union of `shared` and `critical`), `sign_align` (AlignIns sign agreement), `probe_logits`, `head_gap` (predictions on server probe images) |
+| `signal` | $s_i$ | `root_head` | what each client is scored on: `root_head` (root-head rows of its classes, as SCCF), `weights` (whole update without BatchNorm, personal heads included), `critical` (the most disputed layers), `weights_critical` (union of the two, FedHEP-Guard), `shared` (whole update without BatchNorm and without the personal heads, Phase 8, 8.3), `shared_critical` (union of `shared` and `critical`), `sign_align` (AlignIns sign agreement), `probe_logits`, `head_gap` (predictions on server probe images), `none` (nobody is scored; only with `class_energy`) |
 | `reference` | $\tilde r$ | `mean_direction` | `mean_direction` (SCCF's mean of unit vectors), `median` (coordinate-wise median) or `peer` (a per-client median over its peers, Phase 7, 7.5, refuted) |
 | `peer_share` | $\kappa$ (7.5) | 0.333 | with `reference: peer` (Phase 7): each client's reference is the coordinate median of this share of the other clients, those holding the most similar classes (Jaccard of class masks) |
 | `shadow_reference` | — | `""` | also score every update against this reference (`median`, `peer`, `mean_direction`) and log it as `shadow_scores`, without acting on it |
@@ -153,6 +154,8 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `clip_median` | — | false | the kept updates are scaled to $\Delta_i \min(1, \tilde{n} / \lVert\Delta_i\rVert)$, $\tilde{n}$ the median of their norms, before the Global step (as FLAME and AlignIns clip after filtering) |
 | `cycle_defend`, `cycle_quiet` | $D$, $Q$ | 0, 0 | both above 0 (2026-12-22): rounds repeat in cycles of $D + Q$; in round $t$ the screen may isolate when $(t-1) \bmod (D+Q) < D$, and the round is quiet otherwise |
 | `cycle_quiet_mode` | — | `exclude` | what the screen does in quiet rounds: `exclude`, it scores every client and leaves out those below the cut round by round, and its evidence keeps updating, but nobody new is isolated (so no rewind fires; the z trail it logs lets a later rewind reach back through these rounds); `off`, nobody is scored or left out. In both, isolated clients stay out until the next cycle starts, when every isolated client comes back (except clients banned for a non-finite upload) and every client's evidence, streak and window restart from zero. Not combined with readmission, a sentence, a handover or `permanent: both` |
+| `class_energy` | $q$ | 0.0 | above 0 (2026-12-24; 4 is the calibrated value): the shared-target test (8.2). Per class $c$, $r_c = \frac{C}{n}\sum_i \max(0, s_{ic} - \mathrm{med}_j s_{jc})$ with $s_{ic} = \lVert\Delta W_{ic}\rVert^4 / \sum_{c'} \lVert\Delta W_{ic'}\rVert^4$ and $\Delta W_{ic}$ the change of class $c$'s row of client $i$'s root head. A class is caught when $r_c > q$ and $r_c > 2.5\,r_{(3)}$ (third-largest ratio); its clients with an excess of 0.15 or more are left out that round, if there are at least two of them or the class was caught before. Works beside any `signal`, or alone with `signal: none` |
+| `class_energy_patience` | — | 2 | flagged rounds, in total and not in a row, after which a client is isolated for good |
 
 **Rewind:**
 

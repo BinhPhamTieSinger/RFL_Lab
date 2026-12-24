@@ -118,6 +118,8 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 3-00:00:00 scripts/gpu_sweep.py \
 
 **From 2026-12-21 (evening):** after `bash scripts/runner_sync.sh pc --update`, put `configs/sweeps/gpu_c16_tiered.yaml configs/sweeps/gpu_c15_shadow.yaml configs/sweeps/gpu_c17_data_per_client.yaml` first, in that order, then the order below. `gpu_c16` is 430 new runs (the tiered screen, P116-P121); `gpu_c17` 54 runs at about five times the cost of a 50-client run (P122).
 
+**From 2026-12-24 (evening):** after `bash scripts/runner_sync.sh pc --update`, put `configs/sweeps/gpu_c18_shared_target.yaml` before all of these (756 runs, about 15 hours at 50 runs per hour, more for the 50-client settings; the shared-target test, P141–P146), then `gpu_c16`, `gpu_c15`, `gpu_c17` as above.
+
 **Status on 2026-12-21:** `gpu_c9`–`gpu_c14` are complete (`gpu_c11` included). `gpu_c15_shadow` has still not run: run `bash scripts/runner_sync.sh pc --update` first, then put it first. Left after it: `gpu_c8_gates` (12 runs), the benchmark (D1 266, 15 clients α 0.1 532, 30 clients α 0.1 532, 50 clients α 0.1 556, 50 clients α 0.5 364, 20 clients α 0.5 759, α 0.05 1,248: 4,257 runs, about 4 days at 50 runs per hour, more for the 50-client settings) and `gpu_c7_stealth` (168).
 
 Resubmit the same command each time the 3-day limit ends; finished runs are skipped. **From 2026-11-28** (replaces the 2026-11-26 order below) put, first and in this order: `configs/sweeps/gpu_c8_gates.yaml configs/sweeps/gpu_c12_fixed_f.yaml configs/sweeps/gpu_c13_fixes.yaml configs/sweeps/gpu_c13b_schedules.yaml configs/sweeps/gpu_c14_mixed.yaml configs/sweeps/gpu_c10_assumed_f.yaml configs/sweeps/gpu_c9_attack_strength.yaml configs/sweeps/gpu_c11_attack_suite.yaml`, then the benchmark files. `gpu_c12` now has 72 runs (the f floor added); `gpu_c13` (180 runs) and `gpu_c13b` (144) test the fixes of report 8.2 (P70–P72); `gpu_c14` (144) the mixed attacks (P73–P74). On 2026-12-03 `guard_w5g6h20`, on 2026-12-04 `guard_sw5g6h20` and on 2026-12-07 `guard_w5g6h20_b15` were added to `gpu_c13` (now 360 runs) and `gpu_c13b` (216): a job started before that runs them only after its next resubmission with updated code. These need the code of 2026-11-28 (`--update` first). The four new or changed files add 504 runs (36 + 180 + 144 + 144), about 12–17 hours on three GPUs.
@@ -308,6 +310,13 @@ Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-1
 run acer_c29a_cycle                                         # about 6 hours (P125-P131)
 run acer_c29b_cycle_seeds                                   # about 6 hours
 run acer_c29c_cycle_off                                     # about 6 hours
+```
+
+**From 2026-12-24 (evening), put these first**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the shared-target test. If time is short, `c30a` alone decides whether the test is worth more runs.
+```bash
+run acer_c30a_shared_target                                 # about 12 hours, 30 runs (P132-P136)
+run acer_c30b_shared_target_seeds                           # about 6 hours, 15 runs (P133, P134)
+run acer_c30c_shared_target_limits                          # about 18 hours, 45 runs: where it should fail (P137-P140)
 ```
 
 Detach with Ctrl-b then d; `tmux attach -t rfl11` brings it back. Check progress from anywhere: `ls ~/Documents/RFL_Lab/outputs | wc -l`. If `tmux ls` says "no server running", the Acer restarted (`uptime`); start the same sweep command again. Push results any time with `bash scripts/runner_sync.sh acer`.

@@ -43,7 +43,8 @@ class ScreenOptions:
     signal: str = "root_head"           # "root_head" | "weights" | "critical" | "sign_align" | "probe_logits" |
                                         # "head_gap" (rfl.defense.probe) | "weights_critical" (union of the
                                         # weights and critical screens, combined in the FedHEP+ server) |
-                                        # "shared" (whole update without the personal heads) | "shared_critical"
+                                        # "shared" (whole update without the personal heads) | "shared_critical" |
+                                        # "none" (nobody is scored: for the shared-target test alone)
     reference: str = "mean_direction"   # "mean_direction" | "median"
     z_cut: float = 2.5
     evidence_cut: float = 1.5
@@ -90,7 +91,7 @@ class ScreenOptions:
         if self.sentence and self.readmit:
             raise ValueError("sentence and readmit are two different readmission rules; use one")
         if self.signal not in ("root_head", "weights", "critical", "sign_align", "probe_logits", "head_gap",
-                               "weights_critical", "shared", "shared_critical"):
+                               "weights_critical", "shared", "shared_critical", "none"):
             raise ValueError(f"Unknown screening signal {self.signal!r}")
         if self.reference not in ("mean_direction", "median", "peer"):
             raise ValueError(f"Unknown screening reference {self.reference!r}")

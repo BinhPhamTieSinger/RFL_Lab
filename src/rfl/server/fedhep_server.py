@@ -113,6 +113,13 @@ class FedHEPServer:
             mask = ~flat_layout(self.template, {k for k, _ in self.model.named_parameters()}).buffer_mask
             to_global = self.attack.poison_batch(to_global, start, self.attackers, mask)
             to_parent = self.attack.poison_batch(to_parent, start, self.attackers, mask)
+        if getattr(self.attack, "hide", "") and self.attacking(round_idx):
+            at, where = 0, {}
+            for name, v in self.template.items():
+                where[name], at = slice(at, at + v.numel()), at + v.numel()
+            for up in (to_global, to_parent):
+                for c in self.attackers:
+                    up[c] = self.attack.hide_head(up[c], start, where["fc2_root.weight"], where["fc2_root.bias"])
         return to_global, to_parent
 
     def run_round(self, round_idx: int) -> None:

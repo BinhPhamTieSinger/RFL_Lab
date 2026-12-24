@@ -317,6 +317,22 @@ A replay of 347 logged runs (log 2026-12-22) asked whether comparing each client
 
 ![Own-baseline replay](../figures/own_baseline_replay.png)
 
+### The shared-target test: a signal about the backdoor itself (2026-12-24, pilot)
+
+On the 127 benchmark runs that 12 models share, L0 is as accurate as the best models (47.6%) and isolates nobody, but holds no backdoor; every model that holds at least 70% of them pays 7 to 8 honest clients per run or 4 to 6 points of accuracy (log 2026-12-24).
+
+![Every benchmark model on the same runs](../figures/benchmark_frontier.png)
+
+So the next design keeps L0 and adds one test that reacts only to backdoors. Attackers that relabel images to one class push that class's row of the shared head. With $\Delta W_{ic}$ the change of class $c$'s row in client $i$'s root head, $n$ clients and $C$ classes, the **shared-target test** (`plus.class_energy`, chapter 9) computes
+
+$$s_{ic} = \frac{\lVert\Delta W_{ic}\rVert^4}{\sum_{c'}\lVert\Delta W_{ic'}\rVert^4}, \qquad r_c = \frac{C}{n}\sum_i \max\big(0,\ s_{ic} - \mathrm{median}_j\, s_{jc}\big),$$
+
+and catches a class whose ratio $r_c$ is above 4 and above 2.5 times the third-largest ratio. The clients behind it are left out that round and isolated after two such rounds. A skewed honest client also has a dominant row, but honest clients' main classes differ, so their rows do not add up.
+
+![The shared-target pilot](../figures/shared_target_pilot.png)
+
+In the pilot (uploads recorded on a cloud CPU; no Acer or GPU run yet) it found 64 of 65 attackers and flagged 0 of 260 honest uploads on seeds it was not calibrated on. The closest published rule, LFighter, found 58 and flagged 10, and with no attack it flagged 98 of 450 where the test flagged none. LFighter is better on weak attacks (14 of 18 attackers against 3 when only 10–20% of the images are relabelled). In full runs on seed 7, which the similarity screens lose most often, L0 with the test kept the sleeper at 0.3% and the 2-on-1-off backdoor at 0.4% (the candidate: 60.1% and 75.6%, on the Acer, so not paired). Known limits: it sees only relabelling to a shared class, needs at least two attackers and many classes, and **an attacker that knows it can shrink the row it reads: the backdoor then reached 75.5%**. `acer_c30a`–`c30c` and `gpu_c18` test it at scale, including those limits (P132–P146). Prior work: literature review Part 7.
+
 ## 8.3 Phase 8 at scale (Acer)
 
 The shared signal, tested at 15 clients, cut honest isolations by three quarters at α = 0.5 but let the backdoor through on one seed in three, so it was not adopted (chapter 7.6). Its scale test asked how much of the honest-isolation problem at 30 and 50 clients is cause 2, which the shared signal removes, and how much is cause 1, which it does not.
@@ -343,6 +359,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 ## 8.4 What comes next
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
+- **The shared-target test** (2026-12-24, above) goes first on both machines: `acer_c30a`, `acer_c30b`, `acer_c30c` (90 runs) and `gpu_c18_shared_target` (756 runs). If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** (2026-12-21, above): `gpu_c16_tiered` and `gpu_c17_data_per_client` first on the GPU, `acer_c28a` / `acer_c28b` after `acer_c27` on the Acer (P116-P124). If clipping cannot make up for the lower exclusion, the geometric screen has reached its limit and the next signal is one about the backdoor itself (BackdoorIndicator's indicator task, literature review Part 5).
 - **FLAME's clustering as a signal.** FLAME is the only rule that holds every backdoor run in every benchmark setting, including the D2 timed backdoor, at 5.6–11.3 points of accuracy with no attack (log 2026-12-21). Its clustering as one more exclusion signal inside FedHEP-Guard is the next design to test; not built yet.
 - **Acer** (deterministic): five new seeds for FedHEP-Guard and the candidate (`acer_c23_more_seeds.yaml`) and the backdoor's growth with 3 and 5 local epochs (`acer_c24_amplification_epochs.yaml`) are done (2026-12-18), and so is the handover after round 10 (`acer_c25_handover.yaml`, 2026-12-19); the candidate for 10 rounds, then FedHEP+ is done (`acer_c26a_candidate_handover.yaml`, `acer_c26b_candidate_handover_seeds.yaml`, 30 runs, 2026-12-21); the two handovers that keep the strict screen's evidence and rewind are done on 8 seeds (`acer_c27a`, `acer_c27b`, 2026-12-23): both screens after round 10 hold 20 of 24 attacked runs at 5.5 honest isolations per run, keeping the evidence for FedHEP+ 19 at 2.6, the plain handover 18 at 2.2 and the candidate 17 at 3.3; three runs are lost by every model; the tiered screen on seeds 42 / 123 / 7 (`acer_c28a`, 2026-12-24) isolates 0.9 honest clients per run against 3.7 but holds 7 of 12 backdoor runs against 10, and leaves out as many honest client-rounds (20.5% against 18.2%); next the cycle (`acer_c29a_cycle.yaml`, `acer_c29b_cycle_seeds.yaml`, `acer_c29c_cycle_off.yaml`, 45 runs, P125–P131).

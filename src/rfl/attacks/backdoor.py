@@ -25,9 +25,12 @@ def stamp_trigger(images: torch.Tensor, size: int = 3) -> torch.Tensor:
 
 class BackdoorAttack:
     def __init__(self, target: int = 0, fraction: float = 0.5, scale: float = 1.0, seed: int = 0,
-                 size: int = 3) -> None:
+                 size: int = 3, hide: str = "") -> None:
         if not 0.0 < fraction <= 1.0:
             raise ValueError("backdoor fraction must be in (0, 1]")
+        if hide not in ("", "row", "head"):
+            raise ValueError(f"Unknown backdoor hide {hide!r}")
+        self.hide = hide
         self.target, self.fraction, self.scale, self.seed, self.size = target, fraction, scale, seed, size
         self._cache: dict[int, ClientData] = {}
 
@@ -49,6 +52,19 @@ class BackdoorAttack:
 
     def poison_labels(self, labels: torch.Tensor, num_classes: int) -> torch.Tensor:
         return labels
+
+    def hide_head(self, upload: torch.Tensor, start: torch.Tensor, weight: slice, bias: slice) -> torch.Tensor:
+        """Adaptive to the shared-target test (2026-12-24): what the upload shows of the root head. "row": the
+        target row's change is shrunk to the median row's size. "head": the root head goes back as it came."""
+        out = upload.clone()
+        if self.hide == "head":
+            out[weight], out[bias] = start[weight], start[bias]
+            return out
+        change = (upload[weight] - start[weight]).view(bias.stop - bias.start, -1)
+        size = change.norm(dim=1)
+        change[self.target] *= float(min(1.0, size.median() / size[self.target].clamp_min(1e-12)))
+        out[weight] = start[weight] + change.reshape(-1)
+        return out
 
     def poison_upload(self, trained: torch.Tensor, start: torch.Tensor) -> torch.Tensor:
         return trained if self.scale == 1.0 else start + self.scale * (trained - start)

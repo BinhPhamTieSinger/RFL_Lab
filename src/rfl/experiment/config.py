@@ -58,6 +58,9 @@ class AttackConfig:
     backdoor_target: int = 0
     backdoor_fraction: float = 0.5       # share of an attacker's training images stamped and relabelled
     scale: float = 1.0                   # backdoor upload boost; > 1 is model replacement
+    backdoor_hide: str = ""              # attacker adaptive to plus.class_energy (backdoor, stealth_backdoor):
+                                         # "row" (shrinks its target row's change to its median row) | "head"
+                                         # (sends the root head back unchanged)
     mix: tuple = ()                      # kind "mixed": attacker subgroups, each a dict of attack keys with its
                                          # own "kind", "count" and optional "start_round" (rfl.attacks.mixed);
                                          # the run's attacker count is the sum of the counts
@@ -153,7 +156,11 @@ class PlusConfig:
                                        # client comes back and everyone's evidence restarts from zero
     cycle_quiet_mode: str = "exclude"  # quiet rounds: "exclude" (the screen still scores and leaves clients out
                                        # round by round; its z trail feeds a later rewind) | "off" (nobody scored)
-
+    class_energy: float = 0.0          # > 0 (2026-12-24; 4 is the calibrated cut): the shared-target test flags
+                                       # the clients that push the same class row of the root head, when its ratio
+                                       # is above this (rfl.defense.shared_target); flagged clients are left out
+                                       # that round. Works beside any signal, or alone with signal "none"
+    class_energy_patience: int = 2     # flagged rounds (in total, not in a row) after which a client is isolated
 
 
 @dataclass(frozen=True)

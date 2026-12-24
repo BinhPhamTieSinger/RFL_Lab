@@ -2500,3 +2500,82 @@ Rule k 1, h 6; "caught": attackers still in at round 6 that the rule flags after
 
 **Where the line stands on the Acer** (stealth, sleeper and 2-on-1-off backdoors, 8 seeds, 24 runs, all XPU): FedHEP-Guard (`guard`) 7 held, the candidate 17, both screens after round 10 20. The improvements so far came from where and when the screen looks (window, gates, rewind, handover), not from the per-round filtering and clipping taken from the literature, which held fewer runs here.
 
+
+## 2026-12-24 · Analysis: every benchmark model on the same runs (GPU, 127 shared cells)
+
+**Question.** Over everything run so far, which model is accurate, holds backdoors and keeps its honest clients?
+
+**Runs:** the GPU server's benchmark (CUDA), 12 models, only the 127 cells (setting, condition, seed) that all 12 have run: 8 settings from 15 to 50 clients, no attack and seven attacks, up to 3 seeds. The table shows eight of the 12; the figure shows all. Averages earlier in this log were over whatever each model had run, so they were not matched. Script `scripts/plot_benchmark_frontier.py`, results `docs/results/benchmark_frontier.json`.
+
+![Every benchmark model on the same runs](figures/benchmark_frontier.png)
+
+| Model | Accuracy, mean of the 8 conditions | Backdoors held (26 runs) | Honest isolated per run | with no attack |
+|---|---|---|---|---|
+| FedHEP | 39.3% | 0% | 0 | 0 |
+| Defended FedHEP | 47.6% | 0% | 0 | 0 |
+| **L0** | **47.6%** | 0% | **0** | 0 |
+| FedHEP+ | 47.8% | 0% | 4.7 | 6.2 |
+| Union screen, gates 6 / 20 (`r3wc_g6h20`) | 47.5% | 73% | 7.5 | 8.8 |
+| FedHEP-Guard, gates 6 / 20 (`guard_g6h20`) | 44.4% | 85% | 7.9 | 9.3 |
+| Bulyan | 43.2% | 77% | 0 (leaves clients out every round) | 0 |
+| FLAME | 41.6% | 100% | 0 (leaves clients out every round) | 0 |
+
+- **No model does all three.** Holding at least 70% of the backdoors costs either 7 to 8 honest clients per run or 4 to 6 points of accuracy.
+- **L0 already solves everything except backdoors.** Its robust global step keeps accuracy under sign flips, noise, ALIE and Min-Max without isolating anyone. The screen's main contribution over L0 is the backdoor, and that is where all the honest isolations come from.
+- **This changes the question:** instead of a better score for "unusual", L0 needs one test that sees backdoors and nothing else.
+
+## 2026-12-24 · Pilot: the shared-target test, a signal about the backdoor instead of about unusual updates
+
+**Idea.** A backdoor attacker relabels many images to one class, so the row of the shared (root) head that scores this class changes more than the others. A skewed honest client has such a row too. But honest clients' main classes differ, while colluding attackers share their target, so the server adds the rows up over clients and asks whether one class stands out (`plus.class_energy`, `rfl.defense.shared_target`; prior work: literature review Part 7).
+
+With $\Delta W_{ic}$ the change of class $c$'s row of client $i$'s root head, $n$ clients and $C$ classes:
+
+$$s_{ic} = \frac{\lVert\Delta W_{ic}\rVert^4}{\sum_{c'}\lVert\Delta W_{ic'}\rVert^4}, \qquad x_{ic} = \max\big(0,\ s_{ic} - \mathrm{median}_j\, s_{jc}\big), \qquad r_c = \frac{C}{n}\sum_i x_{ic}$$
+
+- $s_{ic}$: share of client $i$'s head change that sits in class $c$'s row (energies squared, so many even rows count for little).
+- $x_{ic}$: what is left after taking off what a typical client gives that class. $r_c$: the class ratio.
+- **Caught:** a class with $r_c > 4$ (`plus.class_energy`) and $r_c > 2.5\, r_{(3)}$, the third-largest ratio.
+- **Flagged:** in a caught class, the clients with $x_{ic} \ge 0.15$, if there are at least two of them or the class was caught before; never more than half of the clients. A flagged client is left out that round and isolated after 2 flagged rounds (`plus.class_energy_patience`).
+
+**How it was tested.** Client uploads were recorded round by round on a cloud CPU and every rule was scored on the same uploads, with the attackers known: CIFAR-100, 10,000 images, 20% attackers with half their images relabelled, plain or stealth backdoor. The constants were chosen on the calibration rounds (seeds 7 and 42) and then tested on other seeds. Script `scripts/shared_target_pilot.py`, results `docs/results/shared_target_pilot.json`. **No Acer or GPU run exists yet.**
+
+![The shared-target pilot](figures/shared_target_pilot.png)
+
+| Attackers found · honest uploads flagged | Calibration, attacked (108 · 432) | No attack, 30 rounds (450) | **New seeds (65 · 260)** | 10–20% relabelled (18 · 72) |
+|---|---|---|---|---|
+| **Shared-target test** | 108 · 0 | 0 | **64 · 0** | 3 · 0 |
+| Same share, one client at a time | 71 · 4 | 4 | 45 · 4 | 6 · 1 |
+| LFighter (closest published rule) | 102 · 20 | 98 | 58 · 10 | **14 · 0** |
+| DeepSight, its first step only | 6 · 2 | 0 | 6 · 1 | 0 · 0 |
+| FLAB | 13 · 22 | 30 | 1 · 18 | 3 · 5 |
+| Last-layer bias outliers | 88 · 377 | 375 | 53 · 220 | 18 · 56 |
+
+New seeds: 15 clients at α 0.5 (seeds 123, 1–5) and α 0.05 (seeds 42, 123), and 50 clients at α 0.1 (seed 42), first two rounds each (one round for seed 5).
+
+- **Adding up over clients is what works at high skew.** One client at a time, the same share finds 9 of 20 attackers at 50 clients, α 0.1, and 3 of 12 at 15 clients, α 0.05; summed, 19 of 20 and 12 of 12. At α 0.5 on the new seeds both find all 33.
+- **LFighter already adds the classes up**, and is better on weak attacks (14 of 18). Its weakness here is a round without an attack: 98 of 450 honest uploads flagged, the same clients again and again (two of the 15 clients in 20 and 16 of 30 rounds), so patience would not help it. The contribution here is the level below which nobody is removed.
+
+**Full runs, 30 rounds, seed 7** (cloud CPU; the candidate's numbers are from the Acer, so these are not paired). L0 with the test and no similarity screen:
+
+| Condition | Last evaluated round | Backdoor success | Accuracy | Attackers isolated | Honest isolated | The candidate on this seed, round 30 (Acer) |
+|---|---|---|---|---|---|---|
+| No attack (first version) | 30 | — | 47.1% | — | 2 (rounds 28–29) | 46.8% accuracy, no attack |
+| Sleeper, from round 10 (first version) | 30 | **0.3%** | 47.1% | 3 of 3, round 11 | 2 (round 28) | 60.1% backdoor success |
+| 2 on, 1 off | 25 | **0.4%** | 44.7% | 3 of 3, round 3 | 0 | 75.6% backdoor success |
+| Attackers that shrink their target row | 25 | **75.5%** | 45.3% | 0 of 3 | 0 | not run |
+
+- **It holds the sleeper and the 2-on-1-off backdoor on seed 7**, the seed the similarity screens lose most often (the 2-on-1-off run was lost by every model so far). The sleepers are caught in the round they start (class ratio 17.8, next class 1.9).
+- **The first version isolated two honest clients in rounds 28–29 in both of its runs.** It had only the cut of 4. Late in training every client's change concentrates on its main class and the honest ratios rise together, from 2.1 in round 1 to 7.9 by round 30; two clients that share a main class then passed the cut. The condition "2.5 times the third-largest ratio" was added for this. Replayed on the recorded uploads of the no-attack run, the final rule flags 0 of 450; the full run has not been repeated with it.
+- **An attacker that knows the test defeats it.** With the target row shrunk to the size of the median row, nothing is flagged and the backdoor reaches 75.5% at round 25 (L0 alone against the plain backdoor on this seed, GPU server: 54.0% at round 25, 68.8% at round 30). The similarity screen has to stay as a second line, or a signal is needed that such an attacker cannot switch off.
+- **Stopped runs.** A machine restart ended the last two runs after rounds 27 and 26, so their last evaluation is at round 25. They were not repeated.
+
+**A result that was withdrawn.** The first version of this pilot read the head's biases and seemed to separate the groups perfectly. That came from a bug in the fast CPU training (the bfloat16 weight cache was never refreshed within a round), noticed because accuracy at round 5 was 7.5% instead of 23%. With the training fixed, the biases find 0 of 3 attackers. All numbers above are from the corrected training, which was checked against float32 (update cosine 0.984–0.997, and one full round with the same ratios, 14.4 against 14.5) and against the logged twins (22.9% against 22.5% and 23.4% at round 5).
+
+**Limits, known before any large run.**
+- It sees relabelling to a shared class, nothing else. Sign flips, noise, ALIE and Min-Max are left to L0.
+- Weak attacks: with 20% of the images relabelled it finds 3 of 9 attackers, with 10% none. Whether such backdoors succeed against L0 is part of `acer_c30c`.
+- An attacker that knows the test can shrink its target row. The test alone then sees nothing (`attack.backdoor_hide`, tested above and in `acer_c30c`, `gpu_c18`).
+- It needs at least two attackers on one target, and many classes; it is not meant for 10-class data.
+- The recordings cover the first rounds of an attack, and the constants come from one model and one dataset.
+
+**Next.** `acer_c30a`, `acer_c30b`, `acer_c30c` (90 runs) and `gpu_c18_shared_target` (756 runs), predictions P132–P146. **Idea for weak attacks, not built:** at 10–20% relabelled images the attacked class was LFighter's top class in all six rounds, while with no attack no class led for more than three rounds in a row; adding the class ratios up over rounds may find attacks that one round cannot.

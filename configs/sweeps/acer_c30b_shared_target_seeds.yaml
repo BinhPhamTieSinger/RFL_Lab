@@ -1,0 +1,17 @@
+# Acer (XPU), 2026-12-24 (P133, P134), part b. The shared-target test on L0 on five more seeds, so that all 24
+# attacked runs of the candidate (17 held) have a twin. 3 conditions x 5 seeds = 15 runs, about 6 hours.
+seeds: [1, 2, 3, 4, 5]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+axes:
+  - x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+  - l0st: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+           plus.signal: none, plus.global_rule: arc_nnm_tm, plus.class_energy: 4}

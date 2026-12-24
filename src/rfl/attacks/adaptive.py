@@ -193,8 +193,8 @@ def stealth_blend(update: torch.Tensor, honest: torch.Tensor) -> tuple[torch.Ten
 class StealthBackdoorAttack(BackdoorAttack):
     """BadNets training, then each attacker's update is blended toward the honest mean (stealth_blend)."""
 
-    def __init__(self, target: int = 0, fraction: float = 0.5, seed: int = 0) -> None:
-        super().__init__(target, fraction, 1.0, seed)
+    def __init__(self, target: int = 0, fraction: float = 0.5, seed: int = 0, hide: str = "") -> None:
+        super().__init__(target, fraction, 1.0, seed, hide=hide)
         self.blend: list[float] = []   # lambda of every attacker upload, for inspection
 
     def poison_batch(self, uploads: Mapping[int, torch.Tensor], start: torch.Tensor,

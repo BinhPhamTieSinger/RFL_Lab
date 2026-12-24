@@ -99,8 +99,11 @@ def _attack(cfg: ExperimentConfig, num_clients: int) -> tuple[Attack | None, fro
 
 def _one_attack(a: AttackConfig, seed: int) -> Attack:
     stealth = a.kind == "stealth_backdoor"
-    return (BackdoorAttack(a.backdoor_target, a.backdoor_fraction, a.scale, seed) if a.kind == "backdoor" else
-            StealthBackdoorAttack(a.backdoor_target, a.backdoor_fraction, seed) if stealth else
+    if a.backdoor_hide and not (stealth or a.kind == "backdoor"):
+        raise ValueError("attack.backdoor_hide needs kind backdoor or stealth_backdoor")
+    return (BackdoorAttack(a.backdoor_target, a.backdoor_fraction, a.scale, seed, hide=a.backdoor_hide)
+            if a.kind == "backdoor" else
+            StealthBackdoorAttack(a.backdoor_target, a.backdoor_fraction, seed, a.backdoor_hide) if stealth else
             CoordinatedAttack(a.kind, a.ipm_epsilon if a.kind == "ipm" else a.alie_z, a.knowledge,
                               a.perturbation, seed)
             if a.kind in ("alie", "min_max", "ipm", "min_sum", "fang_trim") else
@@ -165,7 +168,8 @@ def build_fedhep_plus(cfg: ExperimentConfig, model: torch.nn.Module, clients: Se
                             isolation_budget=p.isolation_budget, handover_round=p.handover_round,
                             handover_to=p.handover_to, shadow_isolated=p.shadow_isolated,
                             permanent=p.permanent, transient_cut=p.transient_cut, clip_median=p.clip_median,
-                            cycle=(p.cycle_defend, p.cycle_quiet, p.cycle_quiet_mode))
+                            cycle=(p.cycle_defend, p.cycle_quiet, p.cycle_quiet_mode),
+                            class_energy=p.class_energy, class_energy_patience=p.class_energy_patience)
 
 
 def _probe_set(cfg: ExperimentConfig, clients: Sequence[ClientData], size: int) -> torch.Tensor:

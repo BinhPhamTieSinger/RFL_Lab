@@ -36,6 +36,7 @@ from rfl.defense.screening import (
     robust_z,
     screening_scores,
 )
+from rfl.defense.shared_target import class_excess, energy_shares, excess_rows
 from rfl.defense.soft_cosine import coordinate_median
 from rfl.grouping.similarity import Regroup, SimilarityGrouping
 from rfl.models.resnet9 import MultiHeadResNet9
@@ -53,7 +54,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  rewind_agree: bool = False, global_f_floor: float = 0.0,
                  isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus",
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
-                 clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude")) -> None:
+                 clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
+                 class_energy: float = 0.0, class_energy_patience: int = 2) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -133,6 +135,19 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError(f"unknown cycle_quiet_mode {self.cycle_quiet_mode!r}")
         if self.cycle_defend and (screen.readmit or screen.sentence or handover_round or permanent == "both"):
             raise ValueError("the cycle is not combined with readmission, a sentence, a handover or 'both'")
+        # 2026-12-24: shared-target test on the root head's rows (rfl.defense.shared_target)
+        if class_energy and class_energy <= 1.0:
+            raise ValueError("class_energy is a ratio to an even class, above 1 (0: off)")
+        if class_energy_patience < 1:
+            raise ValueError("class_energy_patience must be positive")
+        if screen.signal == "none" and not class_energy:
+            raise ValueError("signal 'none' screens nobody: it needs class_energy")
+        self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
+        self.energy_rounds: dict[int, int] = {}   # client -> rounds flagged by the shared-target test
+        self.energy_targets: set[int] = set()     # classes it has caught so far
+        sizes = [(name, v.numel()) for name, v in self.template.items()]
+        first = sum(n for _, n in sizes[:[name for name, _ in sizes].index("fc2_root.weight")])
+        self.root_weight = slice(first, first + dict(sizes)["fc2_root.weight"])
 
     def _cycle_phase(self, round_idx: int) -> tuple[bool, bool]:
         """(quiet, readmit) for this round. Quiet: nobody is newly isolated. Readmit: the round opens a new cycle,
@@ -257,6 +272,23 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         scored = [c for c in ids if c not in self.banned and (everyone or c not in isolated)]
         if quiet and self.cycle_quiet_mode == "off":
             scored = []   # nobody is scored, left out or newly isolated this round
+        energy_flagged: set[int] = set()
+        energy_classes: dict[int, float] = {}
+        energy_top = 0.0
+        if self.class_energy:
+            senders = [c for c in ids if c not in isolated]
+            heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders])
+            shares = energy_shares(heads.view(len(senders), self.trainer.num_classes, -1))
+            energy_top = float(class_excess(shares)[1].max())
+            rows, energy_classes = excess_rows(shares, self.class_energy, (len(ids) - 1) // 2 - len(isolated),
+                                               frozenset(self.energy_targets))
+            self.energy_targets |= set(energy_classes)
+            energy_flagged = {senders[i] for i in rows}
+            for c in energy_flagged:
+                self.energy_rounds[c] = self.energy_rounds.get(c, 0) + 1
+            isolated |= {c for c in energy_flagged if self.energy_rounds[c] >= self.class_energy_patience}
+        if self.screen.signal == "none":
+            scored = []
 
         score_stats: dict[str, object] = {}
         shadow_z: dict[int, float] = {}
@@ -322,6 +354,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         left_out = {c for c, v in z.items() if v < -self.screen.z_cut
                     and self.exclusion_streak[c] >= self.screen.exclusion_patience}
         left_out |= {c for c, v in z_plus.items() if v < -self.screen.z_cut}   # union: FedHEP+'s one-round cut
+        left_out |= energy_flagged
         if self.transient_cut:
             left_out |= {c for c in scored if self.evidence.evidence.get(c, 0.0) < -self.transient_cut}
         if self.screen.drill_mode == "exclude":
@@ -392,6 +425,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                  "regroup": event.value, "groups": dict(self.grouping.assignment),
                                  "rewind_target": rewind_target, "two_signal": sorted(self.two_signal()),
                                  **({"cycle": {"quiet": quiet, "readmit": readmit}} if self.cycle_defend else {}),
+                                 **({"class_energy": {"flagged": sorted(energy_flagged), "ratio": energy_classes,
+                                                      "top": energy_top}}
+                                    if self.class_energy else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}
                                     if self.signal_evidence else {}),

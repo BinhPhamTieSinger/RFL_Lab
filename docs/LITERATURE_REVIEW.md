@@ -1339,3 +1339,28 @@ Coverage: the papers were read through automatic summaries of their full text, n
 
 Coverage: SafeguardSGD and DeFL were read in excerpts of their full text through Lacuna Research; the others only as abstracts, and are marked. Sources searched: Lacuna Research, OpenAlex, SciSpace and web search, 2026-12-22.
 
+
+## Part 7 (2026-12-24): What the last layer shows, and who has used it
+
+**Question.** Every screen in this project compares how unusual clients' updates are, and moves along the same trade-off between backdoor success and honest isolations (Part 5). Is there a published signal about the backdoor itself that the server can read from the uploads, without data and without mistaking label skew for an attack?
+
+**How wide the search was.** OpenAlex lists 7,533 works that mention "federated learning" with backdoor, poisoning, Byzantine or malicious in the title or abstract. The records of 1,478 of them were downloaded (by relevance, overall and per year from before 2024 to 2026) and sorted by keyword with code; 1,088 look like defenses. **They were counted and sorted, not read.** By keyword, 217 of these mention layer or parameter selection, 130 similarity or clustering of updates, 114 trust or history, 64 server probes or synthetic data, 54 repair, 11 trigger inversion and only 7 the last layer or label distributions. This part covers that last topic: the six closest papers, most of them found by separate searches, read in full except where marked.
+
+**What each one computes from the last layer.**
+
+| Paper | Statistic | Adds up over clients? | When nobody attacks |
+|---|---|---|---|
+| LFighter, [Jebreel et al. 2023](https://doi.org/10.1016/j.neunet.2023.11.019) | size of each output neuron's gradient, summed over clients, picks the two classes under attack; 2-means on those neurons' gradients splits the clients | **yes** | no threshold is given: one cluster is always discarded (its branch for iid and mildly skewed data) |
+| DeepSight, [Rieger et al. 2022](https://doi.org/10.14722/ndss.2022.23156) | each output neuron's share of the update energy; a model whose energy sits in few neurons is suspicious | no | suspicious below half the median count; clusters are dropped only if a third of their models are suspicious |
+| FLAB, [Wang et al. 2025](https://doi.org/10.1016/j.eswa.2025.130415) | how far each client's most extreme last-layer bias stands out; 2-means, then a vote for one class | votes, not sizes | no threshold: every client that names the elected class is removed |
+| Partial model inspection, [Wilkerson et al. 2025](https://doi.org/10.1109/iccst63435.2025.11293948) | minimum, maximum, spread and skewness of each client's last-layer bias update, against percentiles of the round | no | percentiles always exclude some clients |
+| BoBa, [Jiang et al. 2025](https://doi.org/10.3233/faia250914) | which classes a client holds, from its last-layer gradient; overlapping clusters by class, then votes and trust | no | trust-weighted; clients below the median trust are dropped |
+| FedDSG, [Zhang et al. 2026](https://doi.org/10.1186/s42400-026-00625-z) (not read in full) | a "semantic bias filter" on the last-layer bias, then a trusted anchor set | not known | not known |
+
+**What this leaves for the shared-target test** (log 2026-12-24, `plus.class_energy`). Three of its parts are known: reading a client's labels from the last layer (all of the above), the energy share of an output neuron (DeepSight) and adding the neurons up over clients to find the attacked class (LFighter). What was not found in these papers is the decision that nobody attacks: a level for the summed statistic that honest, skewed clients stay below, so that a round without an attack removes nobody. **It should be presented as a calibrated extension of LFighter and DeepSight, not as a new signal**, and FedDSG has to be read before any claim about its novelty.
+
+**What the papers warn about.** FLAB's authors report that it fails when the attacker keeps its label distribution unchanged. DeepSight reports no detection at a 5% poison rate in its test. DeepSight tests an attacker that freezes its output layer and reports that it gains nothing in their setting, and BoBa tests clients that falsely claim classes; the other three test no attacker that knows the defense. In this project's pilot, few or no attackers are found at 10–20% relabelled images, and an attacker that shrinks the row the test reads is not found while its backdoor reaches 75.5%.
+
+**Settings differ.** These papers evaluate mostly 10-class data (MNIST, Fashion-MNIST, CIFAR-10, digits). The shared-target test needs many classes: in a simulation of label shares with 10 classes, its first version (cut 3) found no attacker at any poison rate.
+
+Coverage: the papers came through an automatic summary of their full text, not the text itself, so an exact number should be checked in the paper before it is reused. DeepSight was read in two parts that may not cover all of it. Sources: OpenAlex, SciSpace, Lacuna Research and web search, 2026-12-24; arXiv itself was not searched for the last few weeks.

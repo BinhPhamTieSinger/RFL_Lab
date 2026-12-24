@@ -24,6 +24,8 @@ the kept updates are clipped to their median norm (plus.clip_median). Tests whet
 breaks the trade-off between backdoor success and honest isolations (P116-P121).
 gpu_c17_data_per_client.yaml (same date): 50 clients with five times the training images (50,000, so about 1,000
 per client instead of 200), to test whether honest isolations at 50 clients come from the small local datasets.
+gpu_c18_shared_target.yaml (2026-12-24, log of that date): the shared-target test (plus.class_energy) on L0 alone and
+on FedHEP-Guard, over seven settings, every benchmark attack, the schedules and an attacker that knows the test.
 
 Both use the benchmark's settings, models and run names (scripts/make_benchmark.py), GPU server only."""
 import importlib.util
@@ -136,6 +138,22 @@ def tiered_conditions(n: int) -> dict:
     m = round(0.2 * n)
     return {k: c[k] for k in ("clean", f"sign{m}", f"backdoor{m}", f"stealth{m}", f"backdoor{m}_burst21",
                               f"backdoor{m}_sleeper10")}
+
+
+# 2026-12-24: the shared-target test on L0 alone (control: the same server, a cut it never reaches) and on the guard
+_L0P = {**mb.MODELS["l0"][2], "method": "fedhep_plus", "plus.reference": "median", "plus.signal": "none",
+        "plus.global_rule": "arc_nnm_tm"}
+del _L0P["robust.rule"]
+SHARED = {"l0st": {**_L0P, "plus.class_energy": 4}, "l0ctl": {**_L0P, "plus.class_energy": 1000000},
+          "guard_g6h20_st": {**mb.MODELS["guard_g6h20"][2], "plus.class_energy": 4}}
+
+
+def shared_conditions(n: int) -> dict:
+    m = round(0.2 * n)
+    f = {"attack.count": m, "robust.assumed_attackers": m, "plus.global_f": m, "attack.kind": "backdoor"}
+    return {**mb.conditions(n, False), **schedule_conditions(n),
+            f"backdoor{m}_p10": {**f, "attack.backdoor_fraction": 0.1},
+            f"backdoor{m}_row": {**f, "attack.backdoor_hide": "row"}}
 
 
 # the global step's assumed attacker count set to 0, otherwise the benchmark models
@@ -286,6 +304,19 @@ def main() -> None:
             f"five times a benchmark 50-client run. Written by scripts/make_followups.py. {runs} runs.\n")
     (out / "gpu_c17_data_per_client.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False,
                                                                             allow_unicode=True))
+
+    settings = [mb.SETTINGS[i] for i in (0, 1, 3, 2, 4, 5, 6)]   # D1, D2, 15 a 0.1, 30 a 0.5 and 0.1, 50 a 0.1, 0.5
+    spec = {"seeds": [42, 123, 7], "common": mb.COMMON,
+            "axes": [setting_axis(settings, shared_conditions), SHARED]}
+    runs = 3 * len(spec["axes"][0]) * len(SHARED)
+    head = ("# GPU server (2026-12-24, predictions P141-P146): the shared-target test (plus.class_energy 4) on L0 "
+            "alone (l0st) and on FedHEP-Guard (guard_g6h20_st); l0ctl is the same server as l0st with a cut the "
+            "test never reaches.\n# Seven settings; the benchmark's conditions, backdoor 2 on 1 off and from round "
+            "10, backdoor with 10% relabelled images, and a backdoor whose attackers shrink their target row to "
+            "hide from the test.\n# Compare with guard_g6h20, flame, l0 and r3wc of the benchmark, c11 and c16. "
+            f"Written by scripts/make_followups.py. {runs} runs; put it first.\n")
+    (out / "gpu_c18_shared_target.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False,
+                                                                          allow_unicode=True))
 
 
 if __name__ == "__main__":
