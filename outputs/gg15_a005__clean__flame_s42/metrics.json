@@ -1,0 +1,1861 @@
+{
+  "name": "gg15_a005__clean__flame",
+  "method": "fedhep_robust",
+  "seed": 42,
+  "alpha": 0.05,
+  "final": {
+    "pooled": 53.2,
+    "mean_client": 55.05592510775219,
+    "bottom10": 38.87207324394637,
+    "per_client": {
+      "0": 34.98098859315589,
+      "1": 42.76315789473684,
+      "2": 53.92670157068063,
+      "3": 46.53739612188366,
+      "4": 60.62992125984252,
+      "5": 51.89873417721519,
+      "6": 57.72357723577236,
+      "7": 44.166666666666664,
+      "8": 57.72727272727273,
+      "9": 64.96815286624204,
+      "10": 52.06896551724138,
+      "11": 64.64646464646465,
+      "12": 68.51851851851852,
+      "13": 66.08695652173913,
+      "14": 59.195402298850574
+    }
+  },
+  "history": [
+    {
+      "round": 5,
+      "pooled_acc": 40.7,
+      "mean_client_acc": 41.89276147661427,
+      "bottom10": 25.358649789029535,
+      "elapsed_s": 23.447458505630493,
+      "head_agreement": {
+        "pooled_acc": 40.7,
+        "bottom10": 25.358649789029535,
+        "overrule_rate": 0.0013333333333333333
+      },
+      "guarded": {
+        "pooled_acc": 42.86666666666667,
+        "bottom10": 25.56698312236287,
+        "clean_flag_rate": 0.055
+      }
+    },
+    {
+      "round": 10,
+      "pooled_acc": 49.666666666666664,
+      "mean_client_acc": 51.445510377227635,
+      "bottom10": 36.4164701352457,
+      "elapsed_s": 46.251790285110474,
+      "head_agreement": {
+        "pooled_acc": 49.666666666666664,
+        "bottom10": 36.4164701352457,
+        "overrule_rate": 0.0003333333333333333
+      },
+      "guarded": {
+        "pooled_acc": 51.666666666666664,
+        "bottom10": 38.12509024401983,
+        "clean_flag_rate": 0.06433333333333334
+      }
+    },
+    {
+      "round": 15,
+      "pooled_acc": 55.36666666666667,
+      "mean_client_acc": 56.89839864172321,
+      "bottom10": 39.02962610899873,
+      "elapsed_s": 68.87725448608398,
+      "head_agreement": {
+        "pooled_acc": 55.333333333333336,
+        "bottom10": 39.02962610899873,
+        "overrule_rate": 0.0006666666666666666
+      },
+      "guarded": {
+        "pooled_acc": 55.766666666666666,
+        "bottom10": 38.8212927756654,
+        "clean_flag_rate": 0.059
+      }
+    },
+    {
+      "round": 20,
+      "pooled_acc": 57.2,
+      "mean_client_acc": 58.36738316346378,
+      "bottom10": 37.870722433460074,
+      "elapsed_s": 92.16117811203003,
+      "head_agreement": {
+        "pooled_acc": 57.233333333333334,
+        "bottom10": 38.07905576679341,
+        "overrule_rate": 0.002
+      },
+      "guarded": {
+        "pooled_acc": 57.46666666666667,
+        "bottom10": 37.662389100126745,
+        "clean_flag_rate": 0.042666666666666665
+      }
+    },
+    {
+      "round": 25,
+      "pooled_acc": 56.86666666666667,
+      "mean_client_acc": 58.20289718878794,
+      "bottom10": 40.83174904942966,
+      "elapsed_s": 115.40358233451843,
+      "head_agreement": {
+        "pooled_acc": 56.833333333333336,
+        "bottom10": 40.83174904942966,
+        "overrule_rate": 0.0003333333333333333
+      },
+      "guarded": {
+        "pooled_acc": 57.233333333333334,
+        "bottom10": 41.248415716096325,
+        "clean_flag_rate": 0.022333333333333334
+      }
+    },
+    {
+      "round": 30,
+      "pooled_acc": 53.2,
+      "mean_client_acc": 55.05592510775219,
+      "bottom10": 38.87207324394637,
+      "elapsed_s": 138.50927567481995,
+      "head_agreement": {
+        "pooled_acc": 53.3,
+        "bottom10": 39.391134680808484,
+        "overrule_rate": 0.0013333333333333333
+      },
+      "guarded": {
+        "pooled_acc": 53.9,
+        "bottom10": 38.87207324394637,
+        "clean_flag_rate": 0.025666666666666667
+      }
+    }
+  ],
+  "device": "cuda",
+  "evaluation_scope": "all honest clients with test data, including isolated clients",
+  "client_label_stats": [
+    {
+      "client": 0,
+      "classes": 100,
+      "label_entropy": 3.1431374549865723
+    },
+    {
+      "client": 1,
+      "classes": 80,
+      "label_entropy": 3.1246726512908936
+    },
+    {
+      "client": 2,
+      "classes": 50,
+      "label_entropy": 2.91312837600708
+    },
+    {
+      "client": 3,
+      "classes": 39,
+      "label_entropy": 3.170785427093506
+    },
+    {
+      "client": 4,
+      "classes": 22,
+      "label_entropy": 2.520833969116211
+    },
+    {
+      "client": 5,
+      "classes": 24,
+      "label_entropy": 2.5448362827301025
+    },
+    {
+      "client": 6,
+      "classes": 27,
+      "label_entropy": 2.764850616455078
+    },
+    {
+      "client": 7,
+      "classes": 21,
+      "label_entropy": 2.6314544677734375
+    },
+    {
+      "client": 8,
+      "classes": 22,
+      "label_entropy": 2.6548640727996826
+    },
+    {
+      "client": 9,
+      "classes": 22,
+      "label_entropy": 2.291844606399536
+    },
+    {
+      "client": 10,
+      "classes": 30,
+      "label_entropy": 2.9000682830810547
+    },
+    {
+      "client": 11,
+      "classes": 27,
+      "label_entropy": 2.610114574432373
+    },
+    {
+      "client": 12,
+      "classes": 17,
+      "label_entropy": 2.1570305824279785
+    },
+    {
+      "client": 13,
+      "classes": 15,
+      "label_entropy": 2.153254985809326
+    },
+    {
+      "client": 14,
+      "classes": 16,
+      "label_entropy": 2.3681726455688477
+    }
+  ],
+  "client_train_sizes": [
+    635,
+    400,
+    669,
+    1216,
+    427,
+    545,
+    888,
+    831,
+    776,
+    556,
+    1051,
+    675,
+    364,
+    410,
+    557
+  ],
+  "attackers": [],
+  "detection": [
+    {
+      "round": 1,
+      "flagged": [
+        0,
+        2,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 2,
+      "flagged": [
+        0,
+        2,
+        3,
+        5,
+        6,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 3,
+      "flagged": [
+        0,
+        2,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 4,
+      "flagged": [
+        0,
+        2,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 5,
+      "flagged": [
+        0,
+        2,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 6,
+      "flagged": [
+        0,
+        2,
+        3,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 7,
+      "flagged": [
+        0,
+        2,
+        3,
+        5,
+        6,
+        7,
+        10
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 8,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 9,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 10,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 11,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 12,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 13,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 14,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 15,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 16,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 17,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 18,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 19,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 20,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+        11
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 21,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 22,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 23,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 24,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 25,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 26,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 27,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 28,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 29,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    },
+    {
+      "round": 30,
+      "flagged": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        11,
+        14
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "auroc": null,
+      "false_positives": 7,
+      "true_positives": 0,
+      "false_exclusion_rate": 0.4666666666666667,
+      "malicious_groups": []
+    }
+  ],
+  "model_floats": 1722900,
+  "resources": {
+    "seconds_total": 140.69480395317078,
+    "seconds_per_round": [
+      6.29013729095459,
+      4.794901132583618,
+      4.200898170471191,
+      4.165294170379639,
+      3.9403510093688965,
+      3.8933207988739014,
+      3.9411203861236572,
+      4.199852466583252,
+      4.139466047286987,
+      4.081823110580444,
+      4.155510663986206,
+      4.13851261138916,
+      3.9917373657226562,
+      3.993434190750122,
+      4.234269857406616,
+      4.096076726913452,
+      4.252793312072754,
+      4.281343936920166,
+      4.272731065750122,
+      3.9577839374542236,
+      4.13264799118042,
+      4.051002264022827,
+      4.389247894287109,
+      4.19122838973999,
+      4.126361131668091,
+      4.297745704650879,
+      3.9981675148010254,
+      4.268480539321899,
+      4.08118462562561,
+      4.102437973022461
+    ],
+    "peak_process_mb": 2878.64453125,
+    "peak_device_mb": 1835.87939453125
+  },
+  "diagnostics": [
+    {
+      "round": 1,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        5,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 1.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 2,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 1.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 3,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        5,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 1.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 4,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        5,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 1.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 5,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        5,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 1.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 6,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        5,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 1.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 7,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        4,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 1.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 8,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 9,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 10,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 11,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 12,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 13,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 14,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 15,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 16,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 17,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 18,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 19,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 20,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        12,
+        13,
+        14
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 0.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 1.0
+      },
+      "banned": []
+    },
+    {
+      "round": 21,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 22,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 23,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 24,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 25,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 26,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 27,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 28,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 29,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    },
+    {
+      "round": 30,
+      "attackers": [],
+      "rule": "flame",
+      "accepted": [
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "scores": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 0.0,
+        "4": 1.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 1.0,
+        "9": 1.0,
+        "10": 1.0,
+        "11": 0.0,
+        "12": 1.0,
+        "13": 1.0,
+        "14": 0.0
+      },
+      "banned": []
+    }
+  ]
+}
