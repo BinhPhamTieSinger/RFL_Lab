@@ -2924,7 +2924,7 @@ Scripts: `scripts/architecture_bank.py heads`, `scripts/plot_private_view.py`. R
 | Part | Runs | Role |
 |---|---|---|
 | Old lab runs, repeated | 152 (98 with a backdoor) | the card's error, and the twins with the private head on the same card |
-| Twins the lab never ran (`gpu_c19b_twins.yaml`; D1, seed 123, backdoor and stealth) | 10 | complete the twins; found while preparing this test |
+| Twins the lab had not run yet (`gpu_c19b_twins.yaml`; D1, seed 123, backdoor and stealth) | 10 | complete the twins. *Correction, same evening: they are in `bench_1`, which the lab's current job runs, so they are only needed on a card that does not reproduce the lab* |
 | New: `gpu_c19_private_head.yaml` (`fedhep.private_head_sent: false`) | 315 | P158–P163 |
 
 With $d_i$ the card's accuracy minus the lab's for run $i$, and $H$ the number of held backdoor runs out of 98, the error is called not considerable if
@@ -2934,3 +2934,25 @@ $$\left|\frac{1}{152}\sum_{i=1}^{152} d_i\right| \le 0.5 \text{ points} \quad\te
 Predictions P165–P167. Whatever the verdict, the new runs are compared with the twins made on the same card, so the private-head question does not depend on it. The verdict decides whether lab and card numbers may stand in one table (for P163, the sign-flip and ALIE twins exist only at the lab). If the first eight runs come out bit-identical to the lab's, the other 144 are skipped, because the card then reproduces the lab.
 
 **Tools:** `scripts/cloud_gpu.sh` (pack and run), `scripts/compare_lab_runs.py` (comparison and verdict), `scripts/plot_machine_pairs.py` (table and chart above; numbers in `docs/results/machine_pairs.json`). The whole script was rehearsed on a cloud CPU with runs shrunk to 2 rounds; it has not run on a GPU yet. Steps and cost: OPERATIONS.md, "Rented GPUs".
+
+## 2026-12-25 (late evening) · Design: the repair, tested while the lab runs its queue (`gpu_c20a`, `gpu_c20b`, 153 runs, rented GPU)
+
+**Why.** If `gpu_c19` confirms that the screens lose the backdoor without the clients' private heads, the lab needs a defense that does not read them. The shared-target test (`plus.class_energy`, formula in the entry of 2026-12-24) reads only the root head, which every client shares. In the pilot it found 64 of 65 attackers and flagged none of 710 honest uploads (260 under attack, 450 with no attack), and in full runs on one seed (cloud CPU, seed 7) it held the sleeper (0.3%) and the 2-on-1-off backdoor (0.4%). It also has a known gap: attackers that shrink their target row reached 75.5%. No Acer or GPU run exists. The lab server is busy with `gpu_c13` to `gpu_c11` and the benchmark; none of the runs below are in that queue.
+
+**Models** (all with `fedhep.private_head_sent: false`):
+
+| Name | What it is | Configuration |
+|---|---|---|
+| `l0st_np` | L0 (robust global step, no screen) with the shared-target test | `plus.signal: none`, `plus.class_energy: 4` |
+| `guard_g6h20_st_np` | FedHEP-Guard, gates 6 / 20, with the shared-target test | `plus.gap_gate: 6`, `plus.high_gate: 20`, `plus.class_energy: 4` |
+
+**Runs** (D1, D2, 30 clients with α 0.5; seeds 42 / 123 / 7; 30 rounds), in this order, so that sign flip and ALIE without the private head come last:
+
+| File | Runs | Question |
+|---|---|---|
+| `gpu_c19a_private_head_backdoors.yaml` | 189 | the first part of `gpu_c19`: no attack, backdoor, stealth backdoor, seven models (P158–P161) |
+| `gpu_c20a_repaired_guard.yaml` | 45 | does the test repair FedHEP-Guard (P168, P169) |
+| `gpu_c20b_repaired_hard.yaml` | 108 | both models against 2 on 1 off, from round 10, 10% relabelled images, and attackers that hide from the test: `row`, `features`, `both` (P170–P172) |
+| `gpu_c19_private_head.yaml` | 126 left | sign flip and ALIE (P163) |
+
+Every run is also scored with private-view prediction (`fedhep.private_view`, evaluation only). Predictions P168–P172. No result yet.

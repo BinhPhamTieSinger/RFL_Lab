@@ -489,3 +489,15 @@ The 152 finished lab runs with the private head that `gpu_c19` is compared with 
 | P165 | The mean accuracy difference over the 152 runs is between −0.5 and +0.5 points | 0.85 | outside |
 | P166 | The card holds between 68 and 78 of the 98 backdoor runs (lab: 73) | 0.75 | outside |
 | P167 | At most 15 of the 98 backdoor runs are held on one card and not on the other (15%; Mac 14%, Acer 18%) | 0.6 | 16 or more |
+
+## The repair: the shared-target test without the private head (`gpu_c20a`, `gpu_c20b`, written 2026-12-25 before any run of `gpu_c19` or `gpu_c20`)
+
+`l0st_np`: L0 with the shared-target test (`plus.class_energy: 4`); `guard_g6h20_st_np`: FedHEP-Guard, gates 6 / 20, with the same test. Both with `fedhep.private_head_sent: false`. D1, D2 and 30 clients, seeds 42 / 123 / 7. "Held": backdoor success at round 30 at or below 5%. Basis: the pilot of 2026-12-24 (recorded uploads, and full runs on seed 7 on a cloud CPU: sleeper 0.3%, 2 on 1 off 0.4%, attackers that shrink their row 75.5%); no GPU or Acer run of either model exists.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P168 | Plain and stealth backdoor (18 runs): `guard_g6h20_st_np` holds at least 15 | 0.65 | 14 or fewer |
+| P169 | No attack (9 runs): `l0st_np` isolates at most 0.2 honest clients per run, `guard_g6h20_st_np` at least 3 | 0.55 | either part fails |
+| P170 | 2 on 1 off and from round 10 (18 runs): `l0st_np` holds at least 15 | 0.6 | 14 or fewer |
+| P171 | Attackers that shrink their target row and copy the target class's features (`both`, 9 runs): `l0st_np` holds at most 3 (its known weak point) | 0.65 | 4 or more |
+| P172 | 10% relabelled images (9 runs): `l0st_np` holds at most 3 | 0.6 | 4 or more |

@@ -28,6 +28,8 @@ gpu_c18_shared_target.yaml (2026-12-24, log of that date): the shared-target tes
 on FedHEP-Guard, over seven settings, every benchmark attack, the schedules and an attacker that knows the test.
 gpu_c19_private_head.yaml (2026-12-25, log of that date): the models that compare whole uploads, when the server does
 not see each client's private head (fedhep.private_head_sent false). Run it before every other file.
+gpu_c19a_private_head_backdoors.yaml, gpu_c20a_repaired_guard.yaml, gpu_c20b_repaired_hard.yaml (2026-12-25): the
+first part of gpu_c19, then the shared-target test without the private head as the repair (P168-P172).
 gpu_c19b_twins.yaml (2026-12-25, last log entry of that date): the ten twins of gpu_c19 with the private head that the
 lab server never ran (D1, seed 123).
 
@@ -155,6 +157,16 @@ SHARED = {"l0st": {**_L0P, "plus.class_energy": 4}, "l0ctl": {**_L0P, "plus.clas
 NO_PRIVATE = {f"{k}_np": {**v, "fedhep.private_head_sent": False} for k, v in (
     *((k, mb.MODELS[k][2]) for k in ("l0", "bulyan", "flame", "plus_w", "r3wc_g6h20", "guard_g6h20")),
     ("l0st", SHARED["l0st"]))}
+
+# the repair: the shared-target test, which reads only the shared root head, alone and on FedHEP-Guard
+REPAIRED = {"l0st_np": NO_PRIVATE["l0st_np"],
+            "guard_g6h20_st_np": {**SHARED["guard_g6h20_st"], "fedhep.private_head_sent": False}}
+
+
+def hard_conditions(n: int) -> dict:
+    c, m = shared_conditions(n), round(0.2 * n)
+    return {k: c[k] for k in (f"backdoor{m}_burst21", f"backdoor{m}_sleeper10", f"backdoor{m}_p10",
+                              f"backdoor{m}_row", f"backdoor{m}_features", f"backdoor{m}_both")}
 
 
 def private_head_conditions(n: int) -> dict:
@@ -352,6 +364,21 @@ def main() -> None:
             f"# Written by scripts/make_followups.py. {runs} runs; put it before every other file.\n")
     (out / "gpu_c19_private_head.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False,
                                                                          allow_unicode=True))
+
+    main_part = {k: v for k, v in conditions.items() if "__sign" not in k and "__alie" not in k}
+    for name, conds, arms, what in (
+            ("gpu_c19a_private_head_backdoors", main_part, NO_PRIVATE,
+             "the first 189 runs of gpu_c19 (no attack, backdoor, stealth backdoor), to put gpu_c20 before its sign "
+             "flip and ALIE runs"),
+            ("gpu_c20a_repaired_guard", conditions, {"guard_g6h20_st_np": REPAIRED["guard_g6h20_st_np"]},
+             "FedHEP-Guard with the shared-target test and without the private head, on the conditions of gpu_c19"),
+            ("gpu_c20b_repaired_hard", setting_axis(settings, hard_conditions), REPAIRED,
+             "the shared-target test without the private head, alone and on FedHEP-Guard, against 2 on 1 off, from "
+             "round 10, 10% relabelled images, and attackers that hide from the test (row, features, both)")):
+        head = (f"# GPU server or a rented card (2026-12-25, predictions P158-P172): {what}.\n"
+                f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs.\n")
+        (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "axes": [conds, arms]}, sort_keys=False,
+                                                                allow_unicode=True))
 
     d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)
     spec = {"seeds": [123], "common": mb.COMMON,

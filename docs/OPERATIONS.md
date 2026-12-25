@@ -128,7 +128,9 @@ bash scripts/cloud_gpu.sh pack          # on the Mac: committed code and 152 fin
 # on the rented machine, in /workspace, after uploading the file:
 tar xzf rfl_cloud.tgz
 S=configs/sweeps
-nohup bash RFL_Lab/scripts/cloud_gpu.sh run $S/gpu_c19b_twins.yaml $S/gpu_c19_private_head.yaml > cloud.log 2>&1 &
+nohup bash RFL_Lab/scripts/cloud_gpu.sh run $S/gpu_c19a_private_head_backdoors.yaml $S/gpu_c20a_repaired_guard.yaml \
+    $S/gpu_c20b_repaired_hard.yaml $S/gpu_c19_private_head.yaml > cloud.log 2>&1 &
+# on a card that does not reproduce the lab, put $S/gpu_c19b_twins.yaml first (the lab runs those ten itself)
 tail -f cloud.log                       # Ctrl-C stops the display, not the work
 ```
 What it does, in order:
@@ -138,17 +140,18 @@ What it does, in order:
 | 3. Quick check | 8 old lab runs | does the setup work, how fast is the card, are the results bit-identical | 0.5 |
 | 4. Trial | one round of about 50 new runs | a crash shows after minutes, not hours | under 0.5 |
 | 5. Baseline | the other 144 old lab runs | how large this card's error is (P165–P167), and the comparison models for the new runs on the same card. Skipped if the eight are identical | 8.6 |
-| 6. Sweeps | 10 comparison runs the lab never made (`gpu_c19b`), then 315 new runs (`gpu_c19`) | the private-head question (P158–P163) | 0.6 + 18.1 |
+| 6. Sweeps | 315 runs of `gpu_c19` and 153 of `gpu_c20a` and `gpu_c20b` | the private-head question (P158–P163) and the repair (P168–P172) | 18.1 + 9.8 |
 
 The old runs are the six benchmark models of `gpu_c19` with the private head (`l0`, `bulyan`, `flame`, `plus_w`, `r3wc_g6h20`, `guard_g6h20`), no attack, backdoor and stealth backdoor, D1, D2 and 30 clients. `scripts/compare_lab_runs.py` prints the comparison with the lab's results and one line `Error of this card: not considerable` or `considerable`, by the rule fixed in `docs/PREDICTIONS.md`. Everything is written to `outputs_cards/<card>/`, never to `outputs/`, so a run never replaces the lab's run of the same name; `card_check.json` there holds the comparison. At the end the script writes `/workspace/rfl_results_part1of1.tgz`; unpack it in the Mac's repository root. Repeating the command after an interruption skips finished runs. Two machines with the same number of the same card share the sweeps with `PART=1/2` and `PART=2/2` in front of `bash`; the first also makes the baseline.
 
-**Budget (RunPod, prices of 2026-12-25).** All steps need about 28 GPU-hours at the lab card's speed, plus the setup, during which every card is billed (allow 15 minutes). `gpu_c19` runs no attack, backdoor and stealth backdoor first (189 runs, about 11 GPU-hours) and sign flip and ALIE last (126 runs, about 7), so if the money ends early only P163 stays open. With $25, keeping $2 in reserve:
+**Budget (RunPod, prices of 2026-12-25).** All steps need about 29 GPU-hours at the lab card's speed if the card reproduces the lab, and about 38 if it does not (the baseline is added), plus the setup, during which every card is billed (allow 15 minutes). `gpu_c19` without sign flip and ALIE and `gpu_c20` run first (342 runs), so if the money ends early only sign flip and ALIE (126 runs, about 7 GPU-hours, P163) stay open. $25, keeping $2 in reserve:
 
-| Card | Price per GPU-hour | GPU-hours for $23 | Enough for (at the lab card's speed) | Time limit with 8 cards |
+| Card | Price per GPU-hour | GPU-hours for $23 | Speed against the lab card (RunPod's image benchmarks, not our runs) | In stock on 2026-12-25, 22:00 |
 |---|---|---|---|---|
-| RTX PRO 4500 | $0.72 | 32 | everything (30 with setup) | 4 h |
-| RTX 4090 | $0.89 | 26 | everything but part of sign flip and ALIE (23 without them) | 3 h 10 min |
-| RTX 5090 | $1.39 | 16.5 | the main question only if it is at least 1.4 times as fast as the lab card (unmeasured) | 2 h |
+| RTX PRO 4500 | $0.72 | 32 | 1 | 3 to 4 per machine |
+| A40 | $0.59 | 39 | 0.7 to 0.85 | 8 per machine |
+| RTX PRO 4000 | $0.57 | 40 | 0.67 to 0.85 | 5 per machine |
+| RTX 4090 | $0.89 | 26 | not measured there | 3 to 4 per machine |
 
 Fewer cards cost the same and take longer: time limit = 23 / (cards × price). Set that limit when the pod starts (Edit Pod, Lifecycle, "Stop automatically"), because a pod is billed until it is stopped, also after the runs have finished. A stopped pod keeps `/workspace`; a pod without a network volume is deleted with its files when the balance reaches $0, so download the results first and leave Auto-Pay off if the credit is the cap. If the pod stops before step 7, start it again and pack what exists: `cd /workspace/RFL_Lab && tar czf ../rfl_results_partial.tgz outputs_cards outputs_env logs`.
 

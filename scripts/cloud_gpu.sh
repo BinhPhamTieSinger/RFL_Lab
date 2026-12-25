@@ -74,7 +74,7 @@ python scripts/compare_lab_runs.py "$out" --quick | tee outputs_env/quick_check.
 
 echo "== 4. Trial: one round of about 50 runs spread over the sweeps, so that a crash costs minutes and not hours"
 if [ ! -f outputs_smoke/ok ]; then
-  python scripts/gpu_sweep.py "$@" --part 1/6 --set data.root=data run.rounds=1 run.eval_every=1 \
+  python scripts/gpu_sweep.py "$@" --part 1/12 --set data.root=data run.rounds=1 run.eval_every=1 \
     run.output_dir=outputs_smoke || { tail -n 25 logs/gpu_sweep_*.log; exit 1; }
   touch outputs_smoke/ok
 fi
