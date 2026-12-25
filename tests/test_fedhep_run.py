@@ -14,7 +14,7 @@ from rfl.server.fedhep_server import FedHEPServer
 class ShiftTrainer:
     """Adds 1 to every float parameter (so all clients' updates point the same way) and keeps a local head."""
 
-    def train(self, model, data, round_idx, memory: HeadMemory, targets=None):
+    def train(self, model, data, round_idx, memory: HeadMemory, targets=None, random_patches=0.0):
         with torch.no_grad():
             for p in model.parameters():
                 p.add_(1.0)
