@@ -2894,3 +2894,43 @@ Scripts: `scripts/architecture_bank.py heads`, `scripts/plot_private_view.py`. R
 **Predictions:** P123 refuted (10 of 24; the bound was 17). P68, P70–P72, P74 and P124 were judged on runs with the bug; notes are in `PREDICTIONS.md`.
 
 **What changes in the plan.** `gpu_c16_tiered` (430 runs) goes to the end of the GPU queue: its arms use the option that was wrong, and as designed it isolates almost nobody. `gpu_c17` keeps its place for the other two models. The Acer continues with `acer_c32`, then stops until its results are read. The cycle (`acer_c29`) waits for them too: it isolates on the same whole-update signal and expects to find readmitted attackers again in rounds 16–20, where the screen sees little (its prediction P131 stays as written).
+
+## 2026-12-25 (evening) · Design: does another GPU model change the results? Old lab runs as the baseline on a rented card
+
+**Why.** Other users occupy the lab's GPUs, so `gpu_c19` (the defenses without the private head) goes to a rented machine, probably with a different card. If the card changed the results, the new runs could not be compared with the lab's. This entry measures how much a machine has changed a run so far, and fixes the test and its rule before the card is rented. No new training run was made.
+
+**What another machine has changed so far (156 pairs, D1, 30 rounds).** A pair is one configuration and seed, run on the lab GPU (RTX PRO 4500 Blackwell, `cuda`) and on the Mac (`mps`) or the Acer (`xpu`). `scripts/plot_machine_pairs.py outputs` checks that every configuration key both runs hold is equal. "Held": backdoor success at round 30 at or below 5%.
+
+| | Mac against the lab GPU | Acer against the lab GPU |
+|---|---|---|
+| Pairs | 56 | 100 |
+| Mean accuracy difference (points) | +0.04 | −0.04 |
+| Mean size of the difference, largest | 0.98, 2.75 | 1.18, 5.04 |
+| Backdoor pairs | 56 | 79 |
+| Held there / on the lab GPU | 22 / 16 | 54 / 58 |
+| Held on one machine only | 8 (14%) | 14 (18%) |
+
+![The same runs on two machines](figures/machine_pairs.png)
+
+*Left: each point is one pair, the black line is the mean, the grey band is the seed-to-seed standard deviation of one configuration (0.79 points, lab GPU, no attack). Right: backdoor success of the same run on both machines (log axes, values below 0.12% drawn at 0.12%); runs in the shaded corners hold the backdoor on one machine only.*
+
+- **Accuracy:** no shift on average. A single run moves by about one point, slightly more than from one seed to another.
+- **Backdoor:** nearly every run ends either low or high (only 5 of the 270 values lie between 5 and 20%), so a tiny difference early on can decide the outcome. About one run in six changes sides. The Acer does the same against itself: without deterministic kernels, four repeats of one run (union screen, stealth backdoor, seed 7) gave 4.9, 0.7, 81.7 and 46.0% (`acer_c18`, 2026-12-03). A change of sides in one run is therefore no evidence of a wrong machine, and no conclusion should rest on one seed.
+- **Where:** the on-off backdoor changes sides most often (7 of 21), the plain backdoor with 3 attackers least (Mac 2 of 21, Acer 1 of 19).
+- **Limits:** these pairs also differ in PyTorch backend, and they cover D1 only, while 72 of the 98 backdoor runs of the test below are D2 or 30 clients. Two NVIDIA cards with the same PyTorch and CUDA should differ less, but PyTorch does not promise equal results across GPU models, so it is measured.
+
+**The test.** On the rented card, same configuration files, seeds, PyTorch 2.7.1, CUDA 12.8 and `run.deterministic: true`:
+
+| Part | Runs | Role |
+|---|---|---|
+| Old lab runs, repeated | 152 (98 with a backdoor) | the card's error, and the twins with the private head on the same card |
+| Twins the lab never ran (`gpu_c19b_twins.yaml`; D1, seed 123, backdoor and stealth) | 10 | complete the twins; found while preparing this test |
+| New: `gpu_c19_private_head.yaml` (`fedhep.private_head_sent: false`) | 315 | P158–P163 |
+
+With $d_i$ the card's accuracy minus the lab's for run $i$, and $H$ the number of held backdoor runs out of 98, the error is called not considerable if
+
+$$\left|\frac{1}{152}\sum_{i=1}^{152} d_i\right| \le 0.5 \text{ points} \quad\text{and}\quad |H_{\text{card}} - H_{\text{lab}}| \le 5, \qquad H_{\text{lab}} = 73 .$$
+
+Predictions P165–P167. Whatever the verdict, the new runs are compared with the twins made on the same card, so the private-head question does not depend on it. The verdict decides whether lab and card numbers may stand in one table (for P163, the sign-flip and ALIE twins exist only at the lab). If the first eight runs come out bit-identical to the lab's, the other 144 are skipped, because the card then reproduces the lab.
+
+**Tools:** `scripts/cloud_gpu.sh` (pack and run), `scripts/compare_lab_runs.py` (comparison and verdict), `scripts/plot_machine_pairs.py` (table and chart above; numbers in `docs/results/machine_pairs.json`). The whole script was rehearsed on a cloud CPU with runs shrunk to 2 rounds; it has not run on a GPU yet. Steps and cost: OPERATIONS.md, "Rented GPUs".

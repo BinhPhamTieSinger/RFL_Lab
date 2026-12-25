@@ -122,15 +122,27 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 3-00:00:00 scripts/gpu_sweep.py \
 
 **Status on 2026-12-21:** `gpu_c9`–`gpu_c14` are complete (`gpu_c11` included). `gpu_c15_shadow` has still not run: run `bash scripts/runner_sync.sh pc --update` first, then put it first. Left after it: `gpu_c8_gates` (12 runs), the benchmark (D1 266, 15 clients α 0.1 532, 30 clients α 0.1 532, 50 clients α 0.1 556, 50 clients α 0.5 364, 20 clients α 0.5 759, α 0.05 1,248: 4,257 runs, about 4 days at 50 runs per hour, more for the 50-client settings) and `gpu_c7_stealth` (168).
 
-**Rented GPUs (2026-12-25), when the lab server is occupied.** `scripts/cloud_gpu.sh` runs sweeps on a rented machine with the lab's software (PyTorch 2.7.1 + CUDA 12.8, Python 3.11) and without GitHub access there. Rent the lab's own card, the RTX PRO 4500 Blackwell; one run fills it, so only more cards make a sweep faster.
+**Rented GPUs (2026-12-25), when the lab server is occupied.** `scripts/cloud_gpu.sh` runs sweeps on a rented machine with the lab's software (PyTorch 2.7.1 + CUDA 12.8, Python 3.11) and without GitHub access there. It needs a machine with a terminal (a GPU "pod" or virtual machine, not a serverless endpoint) and works on any NVIDIA card PyTorch 2.7.1 supports, such as the lab's RTX PRO 4500 Blackwell or an RTX 5090 or 4090. All cards of one machine must be the same model.
 ```bash
-bash scripts/cloud_gpu.sh pack          # on the Mac: committed code and 8 finished lab runs -> outputs_export/rfl_cloud.tgz
+bash scripts/cloud_gpu.sh pack          # on the Mac: committed code and 152 finished lab runs -> outputs_export/rfl_cloud.tgz
 # on the rented machine, in /workspace, after uploading the file:
 tar xzf rfl_cloud.tgz
-nohup bash RFL_Lab/scripts/cloud_gpu.sh run configs/sweeps/gpu_c19_private_head.yaml > cloud.log 2>&1 &
+S=configs/sweeps
+nohup bash RFL_Lab/scripts/cloud_gpu.sh run $S/gpu_c19b_twins.yaml $S/gpu_c19_private_head.yaml > cloud.log 2>&1 &
 tail -f cloud.log                       # Ctrl-C stops the display, not the work
 ```
-It repeats the 8 lab runs first and compares every evaluation (`outputs_env/lab_match.json`): if they are identical, runs made there are twins of the lab's runs; if not, the comparison models have to run there too. Then it tries one round of about 50 runs of the sweep, runs the sweep and writes `/workspace/rfl_results_part1of1.tgz`. Unpack that file in the Mac's repository root. Repeating the command after an interruption skips finished runs. Two machines with the same number of GPUs share one sweep with `PART=1/2` and `PART=2/2` in front of `bash`. Runs made there count as the GPU server's only if the comparison is identical; otherwise name the machine beside every number.
+What it does, in order:
+
+| Step | Runs | What for | GPU-hours at the lab card's speed (with 25% margin) |
+|---|---|---|---|
+| 3. Quick check | 8 old lab runs | does the setup work, how fast is the card, are the results bit-identical | 0.5 |
+| 4. Trial | one round of about 50 new runs | a crash shows after minutes, not hours | under 0.5 |
+| 5. Baseline | the other 144 old lab runs | how large this card's error is (P165–P167), and the comparison models for the new runs on the same card. Skipped if the eight are identical | 8.6 |
+| 6. Sweeps | 10 comparison runs the lab never made (`gpu_c19b`), then 315 new runs (`gpu_c19`) | the private-head question (P158–P163) | 0.6 + 18.1 |
+
+The old runs are the six benchmark models of `gpu_c19` with the private head (`l0`, `bulyan`, `flame`, `plus_w`, `r3wc_g6h20`, `guard_g6h20`), no attack, backdoor and stealth backdoor, D1, D2 and 30 clients. `scripts/compare_lab_runs.py` prints the comparison with the lab's results and one line `Error of this card: not considerable` or `considerable`, by the rule fixed in `docs/PREDICTIONS.md`. Everything is written to `outputs_cards/<card>/`, never to `outputs/`, so a run never replaces the lab's run of the same name; `card_check.json` there holds the comparison. At the end the script writes `/workspace/rfl_results_part1of1.tgz`; unpack it in the Mac's repository root. Repeating the command after an interruption skips finished runs. Two machines with the same number of the same card share the sweeps with `PART=1/2` and `PART=2/2` in front of `bash`; the first also makes the baseline.
+
+New runs are compared with the runs of the same card, whatever the verdict; the verdict only decides whether lab and card numbers may stand in one table. Name the card beside every number.
 
 Resubmit the same command each time the 3-day limit ends; finished runs are skipped. **From 2026-11-28** (replaces the 2026-11-26 order below) put, first and in this order: `configs/sweeps/gpu_c8_gates.yaml configs/sweeps/gpu_c12_fixed_f.yaml configs/sweeps/gpu_c13_fixes.yaml configs/sweeps/gpu_c13b_schedules.yaml configs/sweeps/gpu_c14_mixed.yaml configs/sweeps/gpu_c10_assumed_f.yaml configs/sweeps/gpu_c9_attack_strength.yaml configs/sweeps/gpu_c11_attack_suite.yaml`, then the benchmark files. `gpu_c12` now has 72 runs (the f floor added); `gpu_c13` (180 runs) and `gpu_c13b` (144) test the fixes of report 8.2 (P70–P72); `gpu_c14` (144) the mixed attacks (P73–P74). On 2026-12-03 `guard_w5g6h20`, on 2026-12-04 `guard_sw5g6h20` and on 2026-12-07 `guard_w5g6h20_b15` were added to `gpu_c13` (now 360 runs) and `gpu_c13b` (216): a job started before that runs them only after its next resubmission with updated code. These need the code of 2026-11-28 (`--update` first). The four new or changed files add 504 runs (36 + 180 + 144 + 144), about 12–17 hours on three GPUs.
 

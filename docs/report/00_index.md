@@ -97,6 +97,7 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | The fixes for these failures, replayed offline | `figures/replay_fixes.png` | 8.2 |
 | Do the fixes work live? (window, gate 6, single-signal sentence) | `figures/acer_fixes.png` | 8.2 |
 | Are Acer runs reproducible, and does a backdoor fade after the attack stops? | `figures/acer_repeats_rewind.png` | 8.2 |
+| How much does another machine change the same run? | `figures/machine_pairs.png` | 1 |
 | Which honest clients are isolated? (the smaller parents) | `figures/parent_cascade.png` | 8.2 |
 | Every candidate on paired, deterministic runs: robustness against accuracy | `figures/acer_guard_fixes.png`, `figures/acer_guard_tradeoff.png` | 5.9, 7.6, 8.2 |
 | An isolation budget, replayed offline | `figures/replay_budget.png` | 8.2 |

@@ -477,3 +477,15 @@ FedHEP keeps the private head at the client, but in every run so far the server'
 | P162 | Acer, 12 attacked runs of seeds 42 / 123 / 7: the candidate holds at most 6 (with the private head 10), `l0st` at least 10 | 0.55 | either part fails |
 | P163 | GPU, sign flip and ALIE: every arm's mean accuracy is within 2 points of its twin's, because these attacks change all weights and not only what the private head shows | 0.65 | a larger gap in any arm |
 | P164 | Acer, seeds 42 / 123 / 7, added 2026-12-25 midday before any result of `acer_c32` was seen: without the private head the candidate holds at most 1 of the 3 stealth runs (with it 3) and at least as many sleeper as stealth runs. Basis: in its 8-seed runs the whole update alone isolated 14 of 22 stealth attackers but 2 of 21 sleepers | 0.6 | either part fails |
+
+## The same runs on another GPU model (`scripts/compare_lab_runs.py`, written 2026-12-25 before any run on a rented card)
+
+The 152 finished lab runs with the private head that `gpu_c19` is compared with (six models; no attack, backdoor and stealth backdoor; D1, D2 and 30 clients; seeds 42 / 123 / 7) are repeated on the rented card with the same configuration, seed, PyTorch and CUDA version and deterministic kernels. 98 of them have a backdoor; the lab's RTX PRO 4500 held 73 (success at round 30 at or below 5%).
+
+**Rule, fixed now.** The card's error is "not considerable" if both hold: the mean accuracy difference (card minus lab, 152 runs) is between −0.5 and +0.5 points, and the number of held backdoor runs is between 68 and 78 of 98. The number of single runs that change sides is reported but is not part of the rule: it is known not to be zero (P167), also between two runs on one machine without deterministic kernels (`acer_c18`). Basis (log of this date, last entry): the Mac against the lab GPU passes the first test (+0.04 points) and fails the second (22 instead of 16 of 56); the Acer passes both (−0.04 points; 54 instead of 58 of 79).
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P165 | The mean accuracy difference over the 152 runs is between −0.5 and +0.5 points | 0.85 | outside |
+| P166 | The card holds between 68 and 78 of the 98 backdoor runs (lab: 73) | 0.75 | outside |
+| P167 | At most 15 of the 98 backdoor runs are held on one card and not on the other (15%; Mac 14%, Acer 18%) | 0.6 | 16 or more |

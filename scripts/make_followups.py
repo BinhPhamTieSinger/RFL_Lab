@@ -28,6 +28,8 @@ gpu_c18_shared_target.yaml (2026-12-24, log of that date): the shared-target tes
 on FedHEP-Guard, over seven settings, every benchmark attack, the schedules and an attacker that knows the test.
 gpu_c19_private_head.yaml (2026-12-25, log of that date): the models that compare whole uploads, when the server does
 not see each client's private head (fedhep.private_head_sent false). Run it before every other file.
+gpu_c19b_twins.yaml (2026-12-25, last log entry of that date): the ten twins of gpu_c19 with the private head that the
+lab server never ran (D1, seed 123).
 
 Both use the benchmark's settings, models and run names (scripts/make_benchmark.py), GPU server only."""
 import importlib.util
@@ -347,6 +349,15 @@ def main() -> None:
             f"# Written by scripts/make_followups.py. {runs} runs; put it before every other file.\n")
     (out / "gpu_c19_private_head.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False,
                                                                          allow_unicode=True))
+
+    d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)
+    spec = {"seeds": [123], "common": mb.COMMON,
+            "axes": [{k: v for k, v in d1.items() if k.endswith(("backdoor3", "stealth3"))},
+                     {k.removesuffix("_np"): mb.MODELS[k.removesuffix("_np")][2] for k in NO_PRIVATE if k != "l0st_np"}]}
+    head = ("# GPU server or a rented card (2026-12-25): twins of gpu_c19 with the private head, D1, backdoor and "
+            "stealth backdoor, seed 123.\n# 12 runs, ten of which the lab server never ran; the other two are skipped "
+            "where they exist.\n# Written by scripts/make_followups.py.\n")
+    (out / "gpu_c19b_twins.yaml").write_text(head + yaml.safe_dump(spec, sort_keys=False, allow_unicode=True))
 
 
 if __name__ == "__main__":
