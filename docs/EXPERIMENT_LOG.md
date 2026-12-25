@@ -3076,8 +3076,50 @@ All on the rented RTX PRO 4500, private heads not sent, D1, D2 and 30 clients. "
 | Backdoor with copied features | 47.9% · 0.4% · 0.2 | the same 43.6% · 0.4% · 8.3 | best of the two models run |
 | Sign flip | 48.1% · – · 0 | union screen 46.3% (6.0 honest isolated) | best, through the server and not the test |
 | ALIE (D1 and D2) | 51.0% · – · 0 | L0 51.1% | level with L0; 30 clients missing |
-| Label flip, random noise, Min-Max | not run | – | open |
+| Label flip, random noise, Min-Max | run later, see 05:20 below | – | behind under label flip and Min-Max |
 
 In the lab benchmark, where the server saw the private heads, L0 without the test was 1.0 points behind FedHEP+ and the union screen under label flip (45.9% against 46.9%), 0.9 behind trimmed mean under random noise (47.2% against 48.1%) and first under Min-Max (47.3%, FLTrust 47.2%). Those numbers are not the new model's: its server treats the updates differently.
 
 **Queued before everything else** (`gpu_c24a` to `gpu_c24d`, predictions P189–P192): the three missing attacks and ALIE at 30 clients for the new model, L0 and FedHEP+; the same three for Defended FedHEP, trimmed mean, median and FLTrust; the defense told twice the true attacker count; the missing backdoor runs of FedHEP+ and L0.
+
+### The missing attacks, and three more tests of the shared head (05:20)
+
+All on the rented RTX PRO 4500, private heads not sent, D1, D2 and 30 clients, seeds 42 / 123 / 7, 9 runs per cell. Accuracy is the mean over the three settings; "honest" is the number of honest clients isolated per run.
+
+**1. The open rows of the table above (`gpu_c24a`).** L0 with the shared-target test (`l0st_np`) is not the best model on every general attack:
+
+| Attack | L0 + shared-target test | L0 | FedHEP+ | Reading |
+|---|---|---|---|---|
+| Label flip | 46.0% · honest 0 | 45.7% | **46.8%** · honest 6.6 | 0.8 points behind FedHEP+; trimmed mean is ahead of both at D1 and D2 combined (46.0 and 53.0 against 44.3 and 52.3) |
+| Random noise | **47.8%** · honest 0 | 47.1% | 46.6% · honest 5.2 | best of the three |
+| Min-Max | 46.2% · honest 0 | **47.0%** | 46.9% · honest 1.6 | 0.8 points behind L0 |
+| ALIE | **49.1%** · honest 0 | 48.8% | 48.9% · honest 2.3 | level |
+
+**2. A guess of the attacker count that is twice too high (`gpu_c24c`,** 40% of the clients assumed): `l0st_np` loses 1.1 points with no attack (47.5% against 48.6%), 1.7 under sign flip (46.3% against 48.1%) and 0.7 under label flip (45.4% against 46.0%).
+
+**3. Why it was behind.** Under these attacks the shared-target test never fires, so the attackers stay in and the global step has to absorb them. Each of them leaves its own trace in the change $\Delta W_i$ of the root head that client $i$ uploads. $W$ is the root head the round started from, $W'$ is $W$ minus its mean row, $c$ a class.
+
+| Test | Question | Statistic | Flagged when | Key |
+|---|---|---|---|---|
+| Shared target | Do several clients push the same class? | report 8.2 | report 8.2 | `plus.class_energy: 4` |
+| Zero sum | Does the change add up as cross-entropy training makes it? | $\lVert g_i-\mathrm{median}_j\,g_j\rVert/\lVert\Delta W_i\rVert$, $g_i=\sum_c\Delta W_{ic}$ | above 0.05 | `plus.zero_sum: 0.05` |
+| Undo (new) | Does it undo what the head has learned? | $\cos(\Delta W_i, W')$ | below 0, from round 2 | `plus.undo_test: true` |
+| Label (new) | Do the images taught as class $c$ look like class $c$? | $t_i=\sum_c u_{ic}\cos(\Delta W_{ic},W'_c)/\sum_c u_{ic}$, $u_{ic}=\max(0,\sum_k\Delta W_{ick})$ | $t_i/\mathrm{median}_j\,t_j$, averaged since round 3, below 0.6 | `plus.label_test: 0.6` |
+
+A flagged client is left out that round and isolated for good after two flagged rounds (`plus.class_energy_patience: 2`). At most a minority can be out.
+
+**4. A first version failed.** The undo test alone was expected to catch label flippers (P194). In four runs it caught all sign flippers in round 3 and, with the zero-sum check, all Min-Max attackers in round 2, but only 2 of 3 and 2 of 4 label flippers. Those runs (`gpu_c25a`, `l0t3_np`) were stopped. Five label-flip runs were then recorded on the same cards and the label test was calibrated on them: 19 of 19 remaining attackers below 0.6 by round 7. The lowest of 90 honest clients in seven other recorded runs was 0.69. Because the cut was chosen on seeds 42, 123 and 7, `gpu_c26c` repeats the main attacks on seeds 1, 2 and 3.
+
+**5. First results with all four tests (`gpu_c26a`, 12 of 108 runs, label flip at D1 and D2).** `l0t4_np` keeps L0's global step, `t4f0_np` averages the clients that pass and assumes no attacker count.
+
+| Model | D1 | D2 | Attackers isolated | Honest isolated |
+|---|---|---|---|---|
+| **`l0t4_np`** | **46.6%** | **53.8%** | 21 of 21, in rounds 4 to 9 | 0 |
+| **`t4f0_np`** | 46.6% | 53.7% | 20 of 21 | 0 |
+| FedHEP+ | 46.6% | 51.5% | 21 of 21 | 37 in 6 runs |
+| Median | 46.5% | 52.4% | – | – |
+| Trimmed mean | 46.0% | 53.0% | – | – |
+| L0 + shared-target test | 44.3% | 52.3% | 1 of 21 | 0 |
+
+The other attacks, the backdoors and the new seeds are running.
+

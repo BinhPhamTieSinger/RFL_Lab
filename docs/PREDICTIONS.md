@@ -558,7 +558,7 @@ Every run of `l0st_np` so far used target class 0 and, on the rented cards, the 
 | P187 | No attack (9 pairs): `l0st_np` and `l0ctl_np` are identical in every run | 0.75 | any difference |
 | P188 | Sign flip (9 pairs): `l0st_np` within 0.5 points of `l0ctl_np` in the mean | 0.6 | a larger gap |
 
-**Outcome, provisional (2026-12-26, 03:45, rented RTX PRO 4500).** P183 confirmed: 18 of 18. P185 confirmed: none. P186 confirmed: 0 of 18 held. P187 confirmed: equal in all 9 pairs. P188 confirmed: equal in all 9 pairs. P184 open: none isolated in the first 3 of 9 runs. Log 2026-12-26 (night).
+**Outcome, provisional (2026-12-26, 03:45, rented RTX PRO 4500).** P183 confirmed: 18 of 18. P185 confirmed: none. P186 confirmed: 0 of 18 held. P187 confirmed: equal in all 9 pairs. P188 confirmed: equal in all 9 pairs. P184 confirmed: none isolated in 9 runs. Log 2026-12-26 (night).
 
 ## The attacks the shared-target test has not met (`gpu_c24`, written 2026-12-26 at 03:43, before any run)
 
@@ -570,6 +570,8 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P190 | Label flip: `l0st_np` is behind FedHEP+ in mean accuracy, by at most 1.5 points | 0.5 | ahead of it, or further behind |
 | P191 | Random noise and Min-Max: `l0st_np` is at least as accurate as L0 minus 0.5 points in both, but not the most accurate of the seven models in random noise | 0.5 | either part fails |
 | P192 | Twice the true count (no attack, sign flip, label flip): `l0st_np` loses at most 2 points of mean accuracy in each | 0.5 | a larger loss in any |
+
+**Outcome (2026-12-26, 05:10, rented RTX PRO 4500).** P189 confirmed: none in 27 runs. P190 confirmed: 46.0% against 46.8%. P191 refuted: 0.7 points ahead of L0 under random noise, but 0.8 behind under Min-Max. P192 confirmed: losses of 1.1, 1.7 and 0.7 points.
 
 ## Three tests of the shared head (`gpu_c25`, written 2026-12-26 at 04:44, before any run)
 
