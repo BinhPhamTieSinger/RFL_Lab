@@ -43,8 +43,19 @@ started from and W' = W minus its mean row,
 Training on true labels makes the head surer of what it knows and agrees with it, whatever classes a client holds:
 from round 2 on, all 2,610 honest client-rounds of seven recorded runs (15 clients, alpha 0.5, two seeds) gave
 0.027 or more.
-Training on wrong labels (label flip) and uploading the opposite (sign flip) disagree. The cut is zero, so there
-is no constant to choose. In round 1 the head is random and the test is off."""
+Uploading the opposite (sign flip) disagrees. The cut is zero, so there is no constant to choose. In round 1 the
+head is random and the test is off.
+
+Label test (2026-12-26): do the images that a client teaches as class c look like class c to the shared head? Wrong
+labels pass the undo test too often, because most rows of a skewed client's change only say "none of the classes I
+do not hold". So only the rows it pushes up count, u[i, c] = max(0, sum_k dW[i, c, k]) (features are not negative):
+
+    taught[i] = sum_c u[i, c] cos(dW[i, c], W'_c) / sum_c u[i, c]
+
+A client is flagged while its taught[i] / median_j taught[j], averaged over the rounds since round 3, is below 0.6.
+Calibrated on five recorded label-flip runs (15 to 30 clients, alpha 0.2 and 0.5): all 19 attackers that no other
+test had taken out were below it by round 7, 17 of them in round 4; the lowest of 90 honest clients in seven other
+runs was 0.69. One round alone does not do: late in training an honest client gave 0.40 to 0.47 for four rounds."""
 from __future__ import annotations
 
 import torch
@@ -82,6 +93,16 @@ def head_agreement(head_change: torch.Tensor, head: torch.Tensor) -> torch.Tenso
     change = head_change.float()
     size = change.flatten(1).norm(dim=1) * centred.norm()
     return (change * centred).sum(dim=(1, 2)) / size.clamp_min(1e-12)
+
+
+def taught_agreement(head_change: torch.Tensor, head: torch.Tensor) -> torch.Tensor:
+    """(clients,) mean cosine of the rows a client pushes up with the shared head's rows of the same classes,
+    weighted by the push."""
+    centred = (head - head.mean(dim=0)).float()
+    change = head_change.float()
+    push = change.sum(dim=2).clamp_min(0.0)
+    cosine = (change * centred).sum(dim=2) / (change.norm(dim=2) * centred.norm(dim=1)).clamp_min(1e-9)
+    return (push * cosine).sum(dim=1) / push.sum(dim=1).clamp_min(1e-9)
 
 
 def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset()

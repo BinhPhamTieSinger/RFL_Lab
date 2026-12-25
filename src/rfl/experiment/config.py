@@ -183,8 +183,12 @@ class PlusConfig:
                                        # nothing else, works beside any signal or alone
     undo_test: bool = False            # True (2026-12-26): from round 2 on, also flag clients whose root-head
                                        # change points against the head the round started from (cosine below 0),
-                                       # as wrong labels and reversed updates do; no constant to choose, same
-                                       # patience (rfl.defense.shared_target.head_agreement)
+                                       # as reversed updates do; no constant to choose, same patience
+                                       # (rfl.defense.shared_target.head_agreement)
+    label_test: float = 0.0            # > 0 (2026-12-26; 0.6 is the calibrated cut): also flag clients whose
+                                       # images do not look like the classes they teach to the shared head, on
+                                       # average since round 3 below this share of the median client; same
+                                       # patience (rfl.defense.shared_target.taught_agreement)
 
 
 @dataclass(frozen=True)

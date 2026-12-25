@@ -585,3 +585,20 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P198 | No attack: `t3f0_np` is more accurate than `l0t3_np` by at least 0.3 points in the mean | 0.6 | a smaller gain |
 | P199 | Label flip, random noise, Min-Max, ALIE and sign flip: in each of the five, `l0t3_np` or `t3f0_np` has the highest mean of all models run without the private head | 0.35 | another model leads in any |
 | P200 | The five backdoors (45 runs): `t3f0_np` holds at least 43 | 0.6 | 42 or fewer |
+
+**Outcome (04:55, after four runs of `l0t3_np` with seed 42).** P194 refuted: under label flip it isolated 2 of 3 attackers at D1 and 2 of 4 at D2, in rounds 4 to 29. Most rows of a skewed client's change only say "none of the classes I do not hold", and that part of a label flipper's change agrees with the head. Under sign flip it isolated all 3 attackers in round 3, under Min-Max all 3 in round 2 (gap 9.5, honest clients at most 0.004), and no honest client. The sweep was stopped there and the other predictions stay open: the model was changed, see the next section.
+
+## Four tests of the shared head (`gpu_c26`, written 2026-12-26 at 05:05, before any run)
+
+`l0t4_np` is `l0t3_np` with the label test (`plus.label_test: 0.6`): do the images that a client teaches as class c look like class c to the shared head? It counts only the rows a client pushes up and averages over the rounds since round 3. The cut was chosen on five label-flip runs recorded for this purpose (D1 seeds 42 and 7, D2 seeds 42 and 123, 30 clients seed 42), so seeds 42, 123 and 7 are not independent of it. `gpu_c26c` therefore repeats label flip, no attack, Min-Max, sign flip and the plain backdoor on seeds 1, 2 and 3, together with L0 and FedHEP+. `t4f0_np` is the same model with a plain mean of the clients that pass and no assumed attacker count.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P201 | Label flip, seeds 42 / 123 / 7 (9 runs): `l0t4_np` isolates every attacker in at least 8 | 0.75 | 7 or fewer |
+| P202 | Sign flip, random noise, ALIE and Min-Max (36 runs): `l0t4_np` isolates every attacker in at least 34 | 0.7 | 33 or fewer |
+| P203 | All 11 conditions (99 runs): `l0t4_np` isolates at most 8 honest clients in total | 0.5 | 9 or more |
+| P204 | Label flip: `l0t4_np` or `t4f0_np` is at least as accurate as FedHEP+ (46.8%) in the mean | 0.65 | both below |
+| P205 | No attack: `t4f0_np` is more accurate than `l0t4_np` by at least 0.3 points in the mean | 0.55 | a smaller gain |
+| P206 | Label flip, random noise, Min-Max, ALIE and sign flip: in each, `l0t4_np` or `t4f0_np` has the highest mean of all models run without the private head | 0.4 | another model leads in any |
+| P207 | The five backdoors (45 runs): `t4f0_np` holds at least 43 | 0.6 | 42 or fewer |
+| P208 | New seeds, label flip (9 runs): `l0t4_np` isolates every attacker in at least 8 and at most 2 honest clients in total | 0.55 | either part fails |

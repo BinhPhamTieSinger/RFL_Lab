@@ -36,7 +36,14 @@ from rfl.defense.screening import (
     robust_z,
     screening_scores,
 )
-from rfl.defense.shared_target import class_excess, energy_shares, excess_rows, head_agreement, zero_sum_gap
+from rfl.defense.shared_target import (
+    class_excess,
+    energy_shares,
+    excess_rows,
+    head_agreement,
+    taught_agreement,
+    zero_sum_gap,
+)
 from rfl.defense.soft_cosine import coordinate_median
 from rfl.grouping.similarity import Regroup, SimilarityGrouping
 from rfl.models.resnet9 import MultiHeadResNet9
@@ -56,7 +63,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
                  clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
                  class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
-                 undo_test: bool = False) -> None:
+                 undo_test: bool = False, label_test: float = 0.0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -143,10 +150,14 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError("class_energy_patience must be positive")
         if zero_sum < 0:
             raise ValueError("zero_sum is a share of the head's change, above 0 (0: off)")
-        if screen.signal == "none" and not class_energy and not zero_sum and not undo_test:
-            raise ValueError("signal 'none' screens nobody: it needs class_energy, zero_sum or undo_test")
+        self.head_tests = bool(class_energy or zero_sum or undo_test or label_test)
+        if screen.signal == "none" and not self.head_tests:
+            raise ValueError("signal 'none' screens nobody: it needs a test of the shared head")
+        if not 0 <= label_test < 1:
+            raise ValueError("label_test is a share of the median client's agreement, below 1 (0: off)")
         self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
-        self.zero_sum, self.undo_test = zero_sum, undo_test
+        self.zero_sum, self.undo_test, self.label_test = zero_sum, undo_test, label_test
+        self.taught: dict[int, list[float]] = {}   # client -> agreement over the median client's, since round 3
         self.energy_rounds: dict[int, int] = {}   # client -> rounds flagged by the shared-target test
         self.energy_targets: set[int] = set()     # classes it has caught so far
         sizes = [(name, v.numel()) for name, v in self.template.items()]
@@ -283,7 +294,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         sum_gaps: dict[int, float] = {}
         undo_flagged: set[int] = set()
         agreements: dict[int, float] = {}
-        if self.class_energy or self.zero_sum or self.undo_test:
+        label_flagged: set[int] = set()
+        taught_mean: dict[int, float] = {}
+        if self.head_tests:
             senders = [c for c in ids if c not in isolated]
             heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders]
                                 ).view(len(senders), self.trainer.num_classes, -1)
@@ -305,10 +318,22 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
             against = [c for c, a in agreements.items() if a < 0 and c not in energy_flagged | sum_flagged]
             undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
-        if self.class_energy or self.zero_sum or self.undo_test:
-            for c in energy_flagged | sum_flagged | undo_flagged:
+        if self.label_test and round_idx > 2:
+            taught = taught_agreement(heads, start[self.root_weight].view(self.trainer.num_classes, -1))
+            middle = float(taught.median())
+            if middle > 0:
+                for c, t in zip(senders, (taught / middle).tolist(), strict=True):
+                    self.taught.setdefault(c, []).append(t)
+            taught_mean = {c: sum(self.taught[c]) / len(self.taught[c]) for c in senders if c in self.taught}
+            others = energy_flagged | sum_flagged | undo_flagged
+            room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
+            low = [c for c, t in taught_mean.items() if t < self.label_test and c not in others]
+            label_flagged = set(sorted(low, key=lambda c: taught_mean[c])[:room])
+        head_flagged = energy_flagged | sum_flagged | undo_flagged | label_flagged
+        if self.head_tests:
+            for c in head_flagged:
                 self.energy_rounds[c] = self.energy_rounds.get(c, 0) + 1
-            isolated |= {c for c in energy_flagged | sum_flagged | undo_flagged
+            isolated |= {c for c in head_flagged
                          if self.energy_rounds[c] >= self.class_energy_patience}
         if self.screen.signal == "none":
             scored = []
@@ -378,7 +403,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         left_out = {c for c, v in z.items() if v < -self.screen.z_cut
                     and self.exclusion_streak[c] >= self.screen.exclusion_patience}
         left_out |= {c for c, v in z_plus.items() if v < -self.screen.z_cut}   # union: FedHEP+'s one-round cut
-        left_out |= energy_flagged | sum_flagged | undo_flagged
+        left_out |= head_flagged
         if self.transient_cut:
             left_out |= {c for c in scored if self.evidence.evidence.get(c, 0.0) < -self.transient_cut}
         if self.screen.drill_mode == "exclude":
@@ -456,6 +481,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                     if self.zero_sum else {}),
                                  **({"undo_test": {"flagged": sorted(undo_flagged), "agreement": agreements}}
                                     if self.undo_test else {}),
+                                 **({"label_test": {"flagged": sorted(label_flagged), "mean": taught_mean}}
+                                    if self.label_test else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}
                                     if self.signal_evidence else {}),

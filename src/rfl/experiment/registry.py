@@ -172,7 +172,7 @@ def build_fedhep_plus(cfg: ExperimentConfig, model: torch.nn.Module, clients: Se
                             permanent=p.permanent, transient_cut=p.transient_cut, clip_median=p.clip_median,
                             cycle=(p.cycle_defend, p.cycle_quiet, p.cycle_quiet_mode),
                             class_energy=p.class_energy, class_energy_patience=p.class_energy_patience,
-                            zero_sum=p.zero_sum, undo_test=p.undo_test)
+                            zero_sum=p.zero_sum, undo_test=p.undo_test, label_test=p.label_test)
 
 
 def _probe_set(cfg: ExperimentConfig, clients: Sequence[ClientData], size: int) -> torch.Tensor:
