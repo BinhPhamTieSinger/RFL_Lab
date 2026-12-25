@@ -3143,6 +3143,20 @@ $D_{ic}$ is the direction of client $i$'s row for class $c$ after subtracting wh
 | L0 + shared-target test | 44.3% | 52.3% | 41.5% | 46.0% | 3 of 39 | 0 |
 | L0 | 44.1% | 51.3% | 41.5% | 45.7% | – | – |
 
-No attack, 15 and 20 clients (6 runs): 49.1% and 54.6%, against 48.1% and 53.9% for L0, no client isolated. Sign flip, 20 clients (3 runs): 53.9%, all 12 attackers isolated by round 3, no honest client.
+**8. `h4_np` on eight of the eleven conditions (72 of 99 runs, read at 06:16).** Means over D1, D2 and 30 clients, 9 runs each. All 273 attackers in the seven attacks were isolated: sign flip by round 3, label flip by round 4, the others in round 2 or, for the backdoor from round 10, in round 11. "Honest" is the number of honest clients isolated in all 9 runs.
 
-The other conditions and the new seeds are running.
+| Condition | `h4_np`: accuracy | Backdoor success (held) | Honest | Best other model on the same runs | Reading |
+|---|---|---|---|---|---|
+| No attack | **49.5%** | – | 0 | L0 48.8% | first |
+| Label flip | **47.8%** | – | 0 | FedHEP+ 46.8% (honest 59) | first; trimmed mean 46.0% and 53.0% at D1 and D2, against 46.5% and 53.6% |
+| Min-Max | **47.7%** | – | 0 | L0 47.0% | first |
+| Random noise | **48.0%** | – | 2 | L0 + shared-target test 47.8% | first, by 0.2 points |
+| Sign flip | 48.0% | – | 0 | L0 + shared-target test 48.1% | level |
+| ALIE | 47.7% | – | 0 | L0 + shared-target test 49.1% | 1.4 points behind |
+| Plain backdoor | 47.6% | **0.4%** (9 of 9) | 0 | L0 + shared-target test 47.6%, 0.4% | level with it, ahead of all others |
+| Backdoor from round 10 | **48.8%** | **0.4%** (9 of 9) | 1 | L0 + shared-target test 48.3%, 0.4% | first |
+
+- **Why it is behind under ALIE.** The attack as configured ($z = 0.431$) does no harm: L0 has 48.8% under it and 48.8% without any attack. The attackers train on their own true images before they shift their upload, so a model that isolates them loses a fifth of the clients' data and gains nothing. Under Min-Max, ALIE and the plain backdoor `h4_np` ends in nearly the same runs (D1: 46.05, 46.83 and 46.53% in all three), which is the accuracy of training without the attackers. A stronger ALIE has not been run with it.
+- **Honest clients isolated:** 3 in 72 runs, all by the shared-target test: two in round 27 (30 clients, seed 7, the clients with the same main class as in point 6) and one in round 11 (D2, seed 42).
+
+The other three backdoors and the new seeds are running.

@@ -621,3 +621,5 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P214 | The five backdoors: mean accuracy at least that of L0 with the shared-target test (47.6 to 48.3%) in each | 0.6 | lower in any |
 | P215 | New seeds, label flip (9 runs): every attacker isolated in all 9 and no honest client | 0.6 | either part fails |
 | P216 | New seeds, all nine conditions (81 runs): at most 6 honest clients isolated in total, and every backdoor run held | 0.5 | either part fails |
+
+**Outcome, provisional (06:16, 72 of 99 runs of `gpu_c27a`).** P209 confirmed: every attacker isolated in all 45 runs. P212 confirmed: 49.5% against 48.8%. P213 refuted: first under label flip, Min-Max and random noise, but 0.1 points behind L0 with the shared-target test under sign flip and 1.4 behind it under ALIE. P211 on course: 3 honest clients so far. P210, P214 to P216 wait for the other runs.
