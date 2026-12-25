@@ -1,6 +1,6 @@
 # 3. Defended FedHEP: the published defense
 
-Defended FedHEP is FedHEP with the authors' defense. This chapter describes what the defense adds, changes and removes, with its formulas and the reason for each part. Its reproduction is in chapter 6.2, and how it fares under attack, including a backdoor the paper did not test, in chapter 6.4.
+Defended FedHEP is FedHEP with its authors' defense. Like FedHEP it is their work, not ours; our own models start at FedHEP+ ([chapter 4](04_fedhep_plus.md)). This chapter describes what the defense adds, changes and removes, with its formulas and the reason for each part. Its reproduction is in chapter 6.2, and how it fares under attack, including a backdoor the paper did not test, in chapter 6.4.
 
 ## 3.1 What Defended FedHEP adds to FedHEP
 

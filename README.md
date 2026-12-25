@@ -1,6 +1,6 @@
 # RFL Lab
 
-A modular PyTorch framework for robust federated learning research. It reproduces **FedHEP** (*Federated Hierarchical Ensemble Personalization*) and its defended variant (**Defended FedHEP**), benchmarks them against established robust aggregation rules under untargeted, adaptive, and backdoor poisoning attacks, and serves as the test bench for **FedHEP+** and **FedHEP-Guard**.
+A modular PyTorch framework for robust federated learning research. It reproduces **FedHEP** (*Federated Hierarchical Ensemble Personalization*) and its defended variant (**Defended FedHEP**), both the work of the FedHEP paper's authors ([Topology-aware-FDL](https://github.com/nam200718/Topology-aware-FDL)), benchmarks them against established robust aggregation rules under untargeted, adaptive, and backdoor poisoning attacks, and serves as the test bench for this project's own models, which start at **FedHEP+** and lead to **FedHEP-Guard**.
 
 **Start with the research report, [`docs/report/00_index.md`](docs/report/00_index.md).** It explains federated learning, every model from FedHEP to FedHEP-Guard (formulas, legends, diagrams, what each changes, what improved and what failed), the canonical benchmark, and every configuration key. It also has a presenting kit that maps each question to its chart and table.
 

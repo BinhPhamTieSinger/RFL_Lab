@@ -8,7 +8,7 @@ In **federated learning**, many devices ("clients") train one shared model toget
 
 The weakness: the server cannot see the data, so it cannot check whether a client is honest. A few **malicious clients** can send harmful updates and damage the shared model. A **defense** is a rule on the server that tries to limit that damage.
 
-Our goal: find, test and improve defenses for **FedHEP**, our team's personalized federated learning method, and eventually propose a new defense that is both stronger and cheaper to run.
+Our goal: find, test and improve defenses for **FedHEP**, a personalized federated learning method published by other authors, and eventually propose a new defense that is both stronger and cheaper to run.
 
 ## A few words used throughout
 

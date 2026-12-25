@@ -1,6 +1,6 @@
 # 2. FedHEP: the model we start from
 
-FedHEP is our team's published method for personalized federated learning. This chapter describes the model: its parts, one training round, its formulas and why each part is there. Its reproduction and results are in chapter 6.2 and 6.3; FedHEP has no defense, which [chapter 3](03_defended_fedhep.md) adds.
+FedHEP is a published method for personalized federated learning. It is its authors' work (*FedHEP: Efficient Hierarchical Ensemble Personalization in Federated Learning*, code: [Topology-aware-FDL](https://github.com/nam200718/Topology-aware-FDL)), not ours; we ported and reproduced it. This chapter describes the model: its parts, one training round, its formulas and why each part is there. Its reproduction and results are in chapter 6.2 and 6.3; FedHEP has no defense, which [chapter 3](03_defended_fedhep.md) adds.
 
 ## 2.1 What FedHEP is
 

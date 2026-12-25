@@ -148,7 +148,7 @@ Top five so far: 1. FedHEP+, whole update, no regroup (8.5 points); 2. FedHEP-Gu
 
 [//]: # (BENCH:index END)
 
-**Read this first (2026-12-25).** In every run of this benchmark the server's rules could compare the clients' private heads, which FedHEP keeps at the client. Without them backdoor success on one seed rises from 0.6 to 81.9% for FLAME and from 0.4 to 78.9% for FedHEP-Guard ([chapter 8.2](08_open_problems.md)). The backdoor columns of Bulyan, FLAME, `plus_w`, the union screens and FedHEP-Guard are being repeated without the private head (`gpu_c19`).
+**Read this first (2026-12-25).** In every run of this benchmark the rules and screens that compare whole uploads, all added by us, also compared the clients' private heads, which FedHEP keeps at the client. FedHEP, Defended FedHEP and FedHEP+ do not judge clients by it. Without them backdoor success on one seed rises from 0.6 to 81.9% for FLAME and from 0.4 to 78.9% for FedHEP-Guard ([chapter 8.2](08_open_problems.md)). The backdoor columns of Bulyan, FLAME, `plus_w`, the union screens and FedHEP-Guard are being repeated without the private head (`gpu_c19`).
 
 **Update (2026-12-24: 8,476 of 11,232 runs; nine settings).** Every model on the 156 cells that all 52 models share, and where the backdoor sits: experiment log of 2026-12-24 (evening).
 

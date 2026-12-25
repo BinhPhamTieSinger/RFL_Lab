@@ -167,7 +167,7 @@ Efficiency results will be reported per device (Apple M5 MPS, Intel Arc XPU), ne
 - **Colluder similarity can be evaded** by adding independent noise to each colluder's update (DarkFed adds a loss term for this). The defense-aware adaptive attack must include this evasion.
 - **Two-vantage scoring needs groups of useful size**; with 3 parents and 15 clients a group has about 5 members. Test with 3 and 5 parents.
 - **Compute**: Stage 3 may need cloud GPU time if laptops are too slow at 100 clients; decided after Stage 1.
-- **FedHEP citation**: the review could not find the FedHEP paper in any public index; the paper must cite the team's own copy.
+- **FedHEP citation**: the review could not find the FedHEP paper in any public index; the paper must cite the copy in its authors' repository ([Topology-aware-FDL](https://github.com/nam200718/Topology-aware-FDL)). FedHEP and Defended FedHEP are their work; ours starts at FedHEP+.
 
 ## 7. Phases and progress
 

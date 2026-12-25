@@ -14,6 +14,8 @@ Working titles (pick after the method results):
 1. *Different Is Not Malicious: Robust Hierarchical Personalized Federated Learning under Data Heterogeneity*
 2. *When Robust Aggregation Punishes the Honest Minority: A Study and a Defense for Hierarchical Personalized FL*
 
+**Whose work is what.** FedHEP and Defended FedHEP are the work of the FedHEP paper's authors ([Topology-aware-FDL](https://github.com/nam200718/Topology-aware-FDL)). The paper must cite them as prior work and baselines, never as ours. Our contribution starts at FedHEP+.
+
 ## 2. Claims and their status
 
 | # | Claim | Status | Evidence |
@@ -84,7 +86,7 @@ From the literature review (dates must be rechecked on official pages before rel
 - 30 rounds and full participation; the field expects 100+ rounds and partial participation (E6).
 - Attacker fraction fixed at 20% in most settings; q runs vary it.
 - The first held-out seed (2026) has been used once and is now a development data point; new held-out settings are reserved.
-- **Until 2026-12-25 the server saw the clients' private heads** (C10). Every backdoor number of a whole-upload defense in the paper must come from runs with `fedhep.private_head_sent: false`.
+- **Until 2026-12-25 the rules and screens we added saw the clients' private heads** (C10). Defended FedHEP's own trust score does not. Every backdoor number of a whole-upload defense in the paper must come from runs with `fedhep.private_head_sent: false`.
 - Results on the Mac (Apple GPU) and the Acer (Intel GPU) are never mixed within a comparison.
 
 ## 8. Sources consulted for this plan (new since the literature review)
