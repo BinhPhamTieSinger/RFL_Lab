@@ -14,7 +14,7 @@ What FedHEP-Guard does not solve yet, why, and what is being tested. Each proble
 | 5 | **Removing ALIE attackers costs accuracy** | catching all 9 ALIE attackers leaves the union screen 2.5 points below FedHEP+, which never catches them (GPU); fixing $f$ made it worse (7.4f) | open |
 | 6 | **Untested attacks** | colluders that report one class mask. IPM, Min-Sum, Fang, PoisonedFL, XFED and mixed attacker subgroups are now tested (6.14: FedHEP-Guard has the best worst case; mixing did not open a gap). `gpu_c11` at D2 is complete (2026-12-21): FedHEP-Guard's worst accuracy over its ten attacks is again the highest (50.4%, FLAME 36.9%, Bulyan 32.0%) | class-mask colluders not scheduled |
 | 7 | **Timed backdoors on some seeds** | a sleeper from round 10 and a backdoor 2 rounds on, 1 off: on seed 7 every model lets them through (55–78%), the candidate included; the attackers' scores sit below every honest client but the gap ratio stays low (8.2). Over 8 seeds (`acer_c23`) the candidate holds 10 of 16 timed-backdoor runs, FedHEP-Guard 1; seeds 2 and 7 defeat both. At D2 (GPU, 2026-12-21) the 2-on-1-off backdoor beats every FedHEP-based model on seeds 42 and 123 (34–43%), while FLAME holds all three seeds (0.6 / 4.8 / 0.2%) and Bulyan two | no fix yet. Leaving out the f lowest-scoring clients every round would have covered only 10–58% of the attackers' rounds on seed 7 (offline), so it was not built |
-| 8 | **Our whole-upload screens read a head that FedHEP never sends** (found 2026-12-25; Defended FedHEP and FedHEP+ are not affected) | our uploads hold each client's private head; without it FLAME lets in 133 of 135 backdoor uploads instead of 18, and full runs go from 0.6 to 81.9% success (FLAME) and from 0.4 to 78.9% (FedHEP-Guard) (8.2) | the backdoor results of every model that compares whole uploads have to be repeated without it: `gpu_c19`, `acer_c32` first (P158-P163) |
+| 8 | **Our whole-upload screens read a head that FedHEP never sends** (found 2026-12-25; Defended FedHEP and FedHEP+ are not affected) | our uploads hold each client's private head; without it FLAME lets in 133 of 135 backdoor uploads instead of 18, and full runs go from 0.6 to 81.9% success (FLAME) and from 0.4 to 78.9% (FedHEP-Guard) (8.2) | `acer_c32` (2026-12-25): without it the candidate holds 9 of 12 runs (10 with it) but isolates 6.5 honest clients per run (3.6); L0 with the shared-target test holds 12 of 12 and isolates none. Next: `gpu_c19`, and attackers that hide from the test (`gpu_c20b`) (P158-P163, P168-P172) |
 
 ## 8.2 Why honest clients are isolated
 
@@ -353,6 +353,18 @@ FedHEP keeps the private head $W_l$ at the client (chapter 2). The simulation pa
 
 An attacker can send any private head at no cost, and in FedHEP it is not sent at all. So no result may rest on it. `fedhep.private_head_sent: false` (chapter 9.7) hides it from the server; `gpu_c19_private_head` and `acer_c32_private_head` repeat the main backdoor comparisons that way, before every other sweep.
 
+**First full repeats (`acer_c32`, Acer, 15 clients, α 0.5, 3 attackers, seeds 42 / 123 / 7, 30 runs, 2026-12-25).**
+
+![Without the private head](../figures/acer_c32_private_head.png)
+
+| Model | Held (of 12) | Honest isolated per run, attacked · no attack | Accuracy, attacked · no attack |
+|---|---|---|---|
+| Candidate (`guard_w5g6h20`), private head sent | 10 | 3.6 · 4.0 | 44.5% · 46.9% |
+| Candidate, not sent | 9 | 6.5 · 9.0 | 43.4% · 44.2% |
+| **L0 + shared-target test (`l0st`), not sent** | **12** | **0 · 0** | **45.9% · 46.9%** |
+
+Without the private head the candidate keeps most backdoors out, but only by isolating far more honest clients. The shared-target test asks another question: not "is this client unusual?" but "do several clients push the same class of the shared head?". Honest clients rarely do, so it can be strict without hitting them. Its ratio was 11.5 to 18.1 in rounds with a catch and at most 6.7 with no attack. It is not finished: an attacker who knows it can shrink the row it reads (75.5% success in the pilot), and one attacker alone shares its target with nobody.
+
 ### Private-view prediction: the client refuses the backdoor (2026-12-25, pilot)
 
 Under L0 the backdoor sits in the heads that clients share: in 40 GPU runs the root head falls for it in 76.8% of cases, the parent head in 67.7%, the private head in 12.6%.
@@ -395,7 +407,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 ## 8.4 What comes next
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
-- **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs) and `acer_c32_private_head` (30 runs).
+- **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs, running on a rented GPU since 2026-12-25, with the repair `gpu_c20`) and `acer_c32_private_head` (30 runs, done 2026-12-25).
 - **The shared-target test and private-view prediction** (above) come next on both machines: `acer_c30a`, `acer_c31`, `acer_c30b`, `acer_c30c` (123 runs) and `gpu_c18_shared_target` (882 runs). Every run is scored with both predictions. If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** is done on the Acer and not adopted (2026-12-25, 7.8); `gpu_c16_tiered` moves to the end of the GPU queue, `gpu_c17_data_per_client` stays. The geometric screen has reached its limit here, and the next signal is one about the backdoor itself: the shared-target test above, or BackdoorIndicator's indicator task (literature review Part 5).
 - **FLAME's clustering as a signal.** FLAME is the only rule that holds every backdoor run in every benchmark setting, including the D2 timed backdoor, at 5.6–11.3 points of accuracy with no attack (log 2026-12-21). Its clustering as one more exclusion signal inside FedHEP-Guard is the next design to test; not built yet.

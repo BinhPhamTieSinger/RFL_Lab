@@ -478,6 +478,8 @@ FedHEP keeps the private head at the client, but in every run so far the server'
 | P163 | GPU, sign flip and ALIE: every arm's mean accuracy is within 2 points of its twin's, because these attacks change all weights and not only what the private head shows | 0.65 | a larger gap in any arm |
 | P164 | Acer, seeds 42 / 123 / 7, added 2026-12-25 midday before any result of `acer_c32` was seen: without the private head the candidate holds at most 1 of the 3 stealth runs (with it 3) and at least as many sleeper as stealth runs. Basis: in its 8-seed runs the whole update alone isolated 14 of 22 stealth attackers but 2 of 21 sleepers | 0.6 | either part fails |
 
+**Outcome of `acer_c32` (2026-12-25, 30 runs).** P162 refuted: `l0st` held 12 of 12, but the candidate held 9 and not at most 6. P164 refuted: the candidate held 2 of the 3 stealth runs and not at most 1 (the second part, as many sleeper as stealth runs, held: 3 against 2). Log 2026-12-25 (night).
+
 ## The same runs on another GPU model (`scripts/compare_lab_runs.py`, written 2026-12-25 before any run on a rented card)
 
 The 152 finished lab runs with the private head that `gpu_c19` is compared with (six models; no attack, backdoor and stealth backdoor; D1, D2 and 30 clients; seeds 42 / 123 / 7) are repeated on the rented card with the same configuration, seed, PyTorch and CUDA version and deterministic kernels. 98 of them have a backdoor; the lab's RTX PRO 4500 held 73 (success at round 30 at or below 5%).

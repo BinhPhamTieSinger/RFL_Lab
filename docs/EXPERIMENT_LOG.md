@@ -2956,3 +2956,27 @@ Predictions P165–P167. Whatever the verdict, the new runs are compared with th
 | `gpu_c19_private_head.yaml` | 126 left | sign flip and ALIE (P163) |
 
 Every run is also scored with private-view prediction (`fedhep.private_view`, evaluation only). Predictions P168–P172. No result yet.
+
+## 2026-12-25 (night) · Results: without the private head, the shared-target test holds 12 of 12 backdoors and isolates no honest client (`acer_c32`, 30 runs)
+
+**Runs:** `acer_c32_private_head.yaml`, Acer (XPU), deterministic, 15 clients, α 0.5, 3 attackers, 30 rounds, seeds 42 / 123 / 7; no attack and the plain, stealth, sleeper (from round 10) and 2-on-1-off backdoors; `fedhep.private_head_sent: false`. Two models: the candidate (`guard_w5g6h20_np`) and L0 with the shared-target test (`l0st_np`; `plus.signal: none`, `plus.class_energy: 4`, `plus.class_energy_patience: 2`). Twins of the candidate with the private head: `acer_c19`, `acer_c21`, `acer_c23`. Script `scripts/plot_c32.py`, results `docs/results/acer_c32.json`. "Held": backdoor success at round 30 at or below 5%.
+
+| Model | Plain | Stealth | Sleeper | 2 on, 1 off | Held (of 12) | Honest isolated per run, attacked · no attack | Accuracy, attacked · no attack | Weakest 10% of clients, no attack |
+|---|---|---|---|---|---|---|---|---|
+| Candidate, private head sent | 3 | 3 | 2 | 2 | 10 | 3.6 · 4.0 | 44.5% · 46.9% | 39.8% |
+| Candidate, not sent | 3 | 2 | 3 | 1 | 9 | 6.5 · 9.0 | 43.4% · 44.2% | 37.0% |
+| **L0 + shared-target test, not sent** | **3** | **3** | **3** | **3** | **12** | **0 · 0** | **45.9% · 46.9%** | 39.7% |
+
+![Acer c32](figures/acer_c32_private_head.png)
+
+*Marks: one seed each; bars and lines: mean. (d) The test's largest class ratio $r_c$ by round; crosses are the rounds in which it caught somebody, the dashed line is the cut `plus.class_energy: 4`.*
+
+- **The shared-target test breaks the trade-off in this setting.** It isolated all three attackers in every attacked run and no honest client in any of the 15 runs. It flagged the attackers in the first round in which they attacked (round 1, or 10 for the sleepers) and isolated them after their second attacking round. Backdoor success ended at 0.2 to 0.4%. Compared with the candidate **with** its private-head advantage, it holds 2 more runs and is 1.1 points more accurate on average (15 pairs, better in 10).
+- **Why no honest client is hit.** The ratio in rounds with a catch was 11.5 to 18.1 (24 rounds). With no attack the largest ratio was 6.7 (90 rounds). It passed the cut of 4 in 28 of these 90 rounds, mostly after round 19, so the cut alone would not be enough; the second condition (2.5 times the third-largest ratio) kept those rounds clean, as designed on 2026-12-24.
+- **Plain and stealth rows are identical, and should be.** The attackers are left out from round 1 on, so their uploads never reach the model and the two attacks end in the same run. This also means these runs say nothing about a stealthier upload; `gpu_c20b` tests attackers that hide from the test.
+- **The candidate survives without the private head, at the price of honest clients.** It still holds 9 of 12 (10 with the head), but isolates 105 instead of 55 honest clients over the 15 runs, 9.0 of 15 with no attack. Its accuracy falls by 1.2 points under attack and 2.6 with no attack. The pilot's 78.9% on seed 7 (gates 6 / 20, no evidence window, cloud CPU) was not typical of the candidate.
+- **Private-view prediction (`fedhep.private_view: 24`)** changes nothing for the test's model, which has no backdoor left (12 of 12 held, 47.1% with no attack). On the candidate's three lost runs it lowers success from 76.5, 42.9 and 64.7% to 11.3, 14.9 and 8.4%, none of them held.
+- **Predictions:** P162 refuted: `l0st` held 12 (at least 10 predicted), but the candidate held 9, not at most 6. P164 refuted: the candidate held 2 of 3 stealth runs, not at most 1; it held 3 sleepers, as many or more, as predicted.
+- **Limits:** one setting, three seeds, and attackers that do not know the test. The pilot already showed that an attacker who shrinks its target row gets past it (75.5% on seed 7).
+
+**The same question on NVIDIA cards** (`gpu_c19`, `gpu_c20`, rented RTX PRO 4500 whose runs are bit-identical to the lab's) is running; the first 120 runs agree. That entry follows when the batch is complete.
