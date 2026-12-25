@@ -1,0 +1,136 @@
+# GPU server or a rented card (2026-12-26, predictions P189-P192): the attacks of the benchmark that the shared-target test has not met yet, without the private head.
+# Written by scripts/make_followups.py. 90 runs; those that exist are skipped.
+seeds:
+- 42
+- 123
+- 7
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__clean:
+    data.num_clients: 15
+    data.alpha: 0.5
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__sign3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3_burst21:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3_sleeper10:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__clean:
+    data.num_clients: 20
+    data.alpha: 0.2
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__sign4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: sign_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4_burst21:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4_sleeper10:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__clean:
+    data.num_clients: 30
+    data.alpha: 0.5
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__sign6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__backdoor6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__backdoor6_burst21:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__backdoor6_sleeper10:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+- plus_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.regroup: true
+    fedhep.private_head_sent: false
+  l0_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: arc_nnm_tm
+    fedhep.private_head_sent: false

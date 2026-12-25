@@ -557,3 +557,16 @@ Every run of `l0st_np` so far used target class 0 and, on the rented cards, the 
 | P186 | Plain and stealth backdoor (18 runs): `l0ctl_np` holds at most 2 | 0.9 | 3 or more |
 | P187 | No attack (9 pairs): `l0st_np` and `l0ctl_np` are identical in every run | 0.75 | any difference |
 | P188 | Sign flip (9 pairs): `l0st_np` within 0.5 points of `l0ctl_np` in the mean | 0.6 | a larger gap |
+
+**Outcome, provisional (2026-12-26, 03:45, rented RTX PRO 4500).** P183 confirmed: 18 of 18. P185 confirmed: none. P186 confirmed: 0 of 18 held. P187 confirmed: equal in all 9 pairs. P188 confirmed: equal in all 9 pairs. P184 open: none isolated in the first 3 of 9 runs. Log 2026-12-26 (night).
+
+## The attacks the shared-target test has not met (`gpu_c24`, written 2026-12-26 at 03:43, before any run)
+
+On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (at 15 and 20 clients) ALIE, but not label flip, random noise or Min-Max. `gpu_c24a` adds them, and ALIE at 30 clients, for `l0st_np`, L0 and FedHEP+; `gpu_c24b` adds Defended FedHEP, trimmed mean, median and FLTrust; `gpu_c24c` tells the defense twice the true attacker count (40% of the clients). D1, D2 and 30 clients, seeds 42 / 123 / 7, private heads not sent. Means are over the 9 runs of an attack.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P189 | Label flip, random noise and Min-Max (27 runs): `l0st_np` isolates at most 1 honest client in total | 0.7 | 2 or more |
+| P190 | Label flip: `l0st_np` is behind FedHEP+ in mean accuracy, by at most 1.5 points | 0.5 | ahead of it, or further behind |
+| P191 | Random noise and Min-Max: `l0st_np` is at least as accurate as L0 minus 0.5 points in both, but not the most accurate of the seven models in random noise | 0.5 | either part fails |
+| P192 | Twice the true count (no attack, sign flip, label flip): `l0st_np` loses at most 2 points of mean accuracy in each | 0.5 | a larger loss in any |

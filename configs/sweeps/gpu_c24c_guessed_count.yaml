@@ -1,0 +1,82 @@
+# GPU server or a rented card (2026-12-26, predictions P189-P192): the attacks of the benchmark that the shared-target test has not met yet, without the private head.
+# Written by scripts/make_followups.py. 27 runs; those that exist are skipped.
+seeds:
+- 42
+- 123
+- 7
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__clean_f6:
+    data.num_clients: 15
+    data.alpha: 0.5
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__sign3_f6:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 3
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__label3_f6:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 3
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg20_a02__clean_f8:
+    data.num_clients: 20
+    data.alpha: 0.2
+    robust.assumed_attackers: 8
+    plus.global_f: 8
+  gg20_a02__sign4_f8:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: sign_flip
+    attack.count: 4
+    robust.assumed_attackers: 8
+    plus.global_f: 8
+  gg20_a02__label4_f8:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: label_flip
+    attack.count: 4
+    robust.assumed_attackers: 8
+    plus.global_f: 8
+  gg30_a05__clean_f12:
+    data.num_clients: 30
+    data.alpha: 0.5
+    robust.assumed_attackers: 12
+    plus.global_f: 12
+  gg30_a05__sign6_f12:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 6
+    robust.assumed_attackers: 12
+    plus.global_f: 12
+  gg30_a05__label6_f12:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 6
+    robust.assumed_attackers: 12
+    plus.global_f: 12
+- l0st_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false

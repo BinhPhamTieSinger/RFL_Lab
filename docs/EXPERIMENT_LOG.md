@@ -3055,3 +3055,29 @@ The first and the last check were repeated on another setting, seed and attack (
 - **A second trigger** (`attack.backdoor_pattern: blend`), a noise picture over the whole image.
 
 Sweeps `gpu_c22a`, `gpu_c22b` (360 runs with those already done) and, on the Acer, `acer_c33` (25 runs); predictions P173–P182, written before any run.
+
+### The audit's other runs, and which attacks are still untested (read at 03:45)
+
+All on the rented RTX PRO 4500, private heads not sent, D1, D2 and 30 clients. "Held" means backdoor success at round 30 of at most 5%.
+
+- **Other target classes, new seeds** (`gpu_c23`, plain backdoor to class 37 and stealth backdoor to class 82, seeds 1 / 2 / 3, 18 runs): L0 with the shared-target test 0.4% (0.1 to 0.9), 18 of 18 held, all 78 attackers isolated, no honest client isolated, accuracy 48.3%. L0 62.7% (32.6 to 78.8), 0 held, accuracy 48.2%. P183 and P185 confirmed.
+- **The same server with the test switched off** (`gpu_c23b`, 18 backdoor runs): 63.5% (41.7 to 83.0), 0 held. P186 confirmed. With no attack and under sign flip its accuracy equals that of the model with the test in all 18 pairs (P187, P188 confirmed). So the test costs nothing where it does not fire, and the lead over L0 under sign flip belongs to the server.
+- **No attack, new seeds:** 3 of 9 runs finished, no honest client isolated (P184 open).
+
+**Is it the best defense on every attack that does not know it?** Accuracy means over the settings both models have; the comparison is with the best other model that was run without the private head (L0, Bulyan, FLAME, FedHEP+ with the whole-update signal, union screen, FedHEP-Guard, FedHEP-Guard with the test).
+
+| Attack | L0 + shared-target test: accuracy · backdoor success · honest isolated per run | Best other model | Reading |
+|---|---|---|---|
+| No attack | 48.6% · – · 0 | L0 48.8% | level with L0 (−0.2 points) |
+| Plain backdoor | 47.6% · 0.4% · 0 | FedHEP-Guard with the test 44.4% · 0.5% · 8.3 | best |
+| Stealth backdoor | 47.6% · 0.4% · 0 | the same 44.4% · 0.5% · 8.3 | best |
+| Backdoor, 2 rounds on, 1 off | 47.9% · 0.4% · 0 | the same 43.7% · 0.5% · 9.6 | best of the two models run |
+| Backdoor from round 10 | 48.3% · 0.4% · 0.1 | the same 44.3% · 8.9% · 7.7 | best of the two models run |
+| Backdoor with copied features | 47.9% · 0.4% · 0.2 | the same 43.6% · 0.4% · 8.3 | best of the two models run |
+| Sign flip | 48.1% · – · 0 | union screen 46.3% (6.0 honest isolated) | best, through the server and not the test |
+| ALIE (D1 and D2) | 51.0% · – · 0 | L0 51.1% | level with L0; 30 clients missing |
+| Label flip, random noise, Min-Max | not run | – | open |
+
+In the lab benchmark, where the server saw the private heads, L0 without the test was 1.0 points behind FedHEP+ and the union screen under label flip (45.9% against 46.9%), 0.9 behind trimmed mean under random noise (47.2% against 48.1%) and first under Min-Max (47.3%, FLTrust 47.2%). Those numbers are not the new model's: its server treats the updates differently.
+
+**Queued before everything else** (`gpu_c24a` to `gpu_c24d`, predictions P189–P192): the three missing attacks and ALIE at 30 clients for the new model, L0 and FedHEP+; the same three for Defended FedHEP, trimmed mean, median and FLTrust; the defense told twice the true attacker count; the missing backdoor runs of FedHEP+ and L0.

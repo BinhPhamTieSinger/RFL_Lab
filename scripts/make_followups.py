@@ -34,6 +34,9 @@ gpu_c21_* are the same with seeds 1 and 2.
 gpu_c22a_head_checks_patches.yaml, gpu_c22b_head_checks_patches_30.yaml (2026-12-26, log of that date): the zero-sum
 check (plus.zero_sum) and random patches in honest clients' training (fedhep.random_patches) against attackers that
 know the shared-target test, and against a second trigger (P173-P179).
+gpu_c24a_general_attacks.yaml to gpu_c24d_general_backdoors.yaml (2026-12-26): label flip, random noise and Min-Max for
+the shared-target test and its rivals without the private head, a doubled guess of the attacker count, and the missing
+backdoor runs of FedHEP+ and L0 (P189-P192).
 gpu_c19b_twins.yaml (2026-12-25, last log entry of that date): the ten twins of gpu_c19 with the private head that the
 lab server never ran (D1, seed 123).
 
@@ -207,6 +210,19 @@ def adaptive_conditions(n: int) -> dict:
              f"backdoor{m}_both", f"backdoor{m}_blend", f"backdoor{m}_blendbal", f"backdoor{m}_p10", f"stealth{m}",
              f"alie{m}", f"sign{m}")
     return {k: {**c, **new}[k] for k in order}
+
+
+def general_conditions(n: int, kinds=("label", "noise", "minmax")) -> dict:
+    c, m = {**mb.conditions(n, False), **schedule_conditions(n)}, round(0.2 * n)
+    names = {"clean": "clean", "burst": f"backdoor{m}_burst21", "sleeper": f"backdoor{m}_sleeper10"}
+    return {names.get(k, f"{k}{m}"): c[names.get(k, f"{k}{m}")] for k in kinds}
+
+
+def guessed_conditions(n: int) -> dict:
+    """The defense is told twice the true attacker count, 40% of the clients (with no attack: 40% instead of none)."""
+    m = 2 * round(0.2 * n)
+    return {f"{k}_f{m}": {**v, "robust.assumed_attackers": m, "plus.global_f": m}
+            for k, v in general_conditions(n, ("clean", "sign", "label")).items()}
 
 
 # the global step's assumed attacker count set to 0, otherwise the benchmark models
@@ -421,6 +437,26 @@ def main() -> None:
                 "gpu_c19 and gpu_c20 already have are skipped.\n")
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "seeds": seeds, "axes": [conds, arms]},
                                                                 sort_keys=False, allow_unicode=True))
+
+    hidden = {f"{k}_np": {**mb.MODELS[k][2], "fedhep.private_head_sent": False}
+              for k in ("l0", "plus", "defended", "tmean", "median", "fltrust")}
+    l0st = {"l0st_np": NO_PRIVATE["l0st_np"]}
+    for name, conds, arms in (
+            ("gpu_c24a_general_attacks", lambda n: general_conditions(n, ("label", "noise", "minmax", "alie")),
+             l0st | {k: hidden[k] for k in ("l0_np", "plus_np")}),
+            ("gpu_c24b_general_rivals", general_conditions,
+             {k: hidden[k] for k in ("defended_np", "tmean_np", "median_np", "fltrust_np")}),
+            ("gpu_c24c_guessed_count", guessed_conditions, l0st),
+            ("gpu_c24d_general_backdoors",
+             lambda n: general_conditions(n, ("clean", "sign", "backdoor", "burst", "sleeper")),
+             {k: hidden[k] for k in ("plus_np", "l0_np")})):
+        conds = setting_axis(settings, conds)
+        head = ("# GPU server or a rented card (2026-12-26, predictions P189-P192): the attacks of the benchmark that "
+                "the shared-target test has not met yet, without the private head.\n"
+                f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs; those that exist are "
+                "skipped.\n")
+        (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "axes": [conds, arms]}, sort_keys=False,
+                                                                allow_unicode=True))
 
     d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)
     spec = {"seeds": [123], "common": mb.COMMON,

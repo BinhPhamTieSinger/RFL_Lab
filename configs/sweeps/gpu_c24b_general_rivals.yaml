@@ -1,0 +1,101 @@
+# GPU server or a rented card (2026-12-26, predictions P189-P192): the attacks of the benchmark that the shared-target test has not met yet, without the private head.
+# Written by scripts/make_followups.py. 108 runs; those that exist are skipped.
+seeds:
+- 42
+- 123
+- 7
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__label3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__noise3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: random_noise
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__minmax3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__label4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: label_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__noise4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: random_noise
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__minmax4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__label6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__noise6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: random_noise
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__minmax6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+- defended_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    fedhep.private_head_sent: false
+  tmean_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: trimmed_mean
+    fedhep.private_head_sent: false
+  median_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: median
+    fedhep.private_head_sent: false
+  fltrust_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: fltrust
+    fedhep.private_head_sent: false
