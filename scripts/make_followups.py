@@ -214,8 +214,16 @@ def adaptive_conditions(n: int) -> dict:
 
 def general_conditions(n: int, kinds=("label", "noise", "minmax")) -> dict:
     c, m = {**mb.conditions(n, False), **schedule_conditions(n)}, round(0.2 * n)
-    names = {"clean": "clean", "burst": f"backdoor{m}_burst21", "sleeper": f"backdoor{m}_sleeper10"}
+    c[f"backdoor{m}_features"] = shared_conditions(n)[f"backdoor{m}_features"]
+    names = {"clean": "clean", "burst": f"backdoor{m}_burst21", "sleeper": f"backdoor{m}_sleeper10",
+             "features": f"backdoor{m}_features"}
     return {names.get(k, f"{k}{m}"): c[names.get(k, f"{k}{m}")] for k in kinds}
+
+
+# 2026-12-26: three tests of the shared head and no similarity screen: a shared target, a broken sum, an undone head.
+# t3f0 assumes no attackers in the global step (a plain mean of the clients that pass)
+THREE = {"l0t3_np": {**REPAIRED["l0st_np"], "plus.zero_sum": 0.05, "plus.undo_test": True}}
+THREE["t3f0_np"] = {**THREE["l0t3_np"], "plus.global_f": 0}
 
 
 def guessed_conditions(n: int) -> dict:
@@ -456,6 +464,17 @@ def main() -> None:
                 f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs; those that exist are "
                 "skipped.\n")
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "axes": [conds, arms]}, sort_keys=False,
+                                                                allow_unicode=True))
+
+    for name, kinds in (("gpu_c25a_three_tests", ("label", "minmax", "clean", "sign", "noise", "alie")),
+                        ("gpu_c25b_three_tests_backdoors", ("backdoor", "sleeper", "burst", "features", "stealth"))):
+        conds = setting_axis(settings, lambda n, kinds=kinds: general_conditions(n, kinds))
+        head = ("# GPU server or a rented card (2026-12-26, predictions P193-P200): the shared-target test, the zero-sum "
+                "check and the undo test together, on every attack that does not know them.\n"
+                "# l0t3 keeps L0's global step with the true attacker count, t3f0 assumes no attackers (a plain mean of "
+                "the clients that pass).\n"
+                f"# Written by scripts/make_followups.py. {3 * len(conds) * len(THREE)} runs.\n")
+        (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "axes": [conds, THREE]}, sort_keys=False,
                                                                 allow_unicode=True))
 
     d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)

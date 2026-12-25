@@ -181,6 +181,10 @@ class PlusConfig:
                                        # head changes do not add up over the classes as cross-entropy training
                                        # makes them (rfl.defense.shared_target.zero_sum_gap); same patience, needs
                                        # nothing else, works beside any signal or alone
+    undo_test: bool = False            # True (2026-12-26): from round 2 on, also flag clients whose root-head
+                                       # change points against the head the round started from (cosine below 0),
+                                       # as wrong labels and reversed updates do; no constant to choose, same
+                                       # patience (rfl.defense.shared_target.head_agreement)
 
 
 @dataclass(frozen=True)

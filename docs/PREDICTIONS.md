@@ -480,7 +480,7 @@ FedHEP keeps the private head at the client, but in every run so far the server'
 
 **Outcome of `acer_c32` (2026-12-25, 30 runs).** P162 refuted: `l0st` held 12 of 12, but the candidate held 9 and not at most 6. P164 refuted: the candidate held 2 of the 3 stealth runs and not at most 1 (the second part, as many sleeper as stealth runs, held: 3 against 2). Log 2026-12-25 (night).
 
-**Outcome of `gpu_c19`, provisional (2026-12-26, rented RTX PRO 4500, 18 runs per model).** P158 confirmed: FLAME held 0. P159 refuted: `guard_g6h20` held 11, not at most 9. P160 confirmed: `plus_w` 0 and Bulyan 0. P161 confirmed: `l0st` 18, which are 9 different runs because plain and stealth end alike. P163 waits for the last runs. Log 2026-12-26 (night).
+**Outcome of `gpu_c19`, provisional (2026-12-26, rented RTX PRO 4500, 18 runs per model).** P158 confirmed: FLAME held 0. P159 refuted: `guard_g6h20` held 11, not at most 9. P160 confirmed: `plus_w` 0 and Bulyan 0. P161 confirmed: `l0st` 18, which are 9 different runs because plain and stealth end alike. P163 waits for the last runs. Log 2026-12-26 (night). **P163 refuted (04:35):** FLAME is 2.1 points more accurate than its twin under sign flip and 2.7 under ALIE (4.2 and 4.1 at D2); the other five arms are within 1.9 points in the mean, with single settings up to 3.3.
 
 ## The same runs on another GPU model (`scripts/compare_lab_runs.py`, written 2026-12-25 before any run on a rented card)
 
@@ -570,3 +570,18 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P190 | Label flip: `l0st_np` is behind FedHEP+ in mean accuracy, by at most 1.5 points | 0.5 | ahead of it, or further behind |
 | P191 | Random noise and Min-Max: `l0st_np` is at least as accurate as L0 minus 0.5 points in both, but not the most accurate of the seven models in random noise | 0.5 | either part fails |
 | P192 | Twice the true count (no attack, sign flip, label flip): `l0st_np` loses at most 2 points of mean accuracy in each | 0.5 | a larger loss in any |
+
+## Three tests of the shared head (`gpu_c25`, written 2026-12-26 at 04:44, before any run)
+
+`l0t3_np` is `l0st_np` with the zero-sum check (`plus.zero_sum: 0.05`) and the undo test (`plus.undo_test: true`): from round 2 on, a client whose root-head change points against the head the round started from (cosine below 0) is flagged. In all 2,610 honest client-rounds of seven recorded runs (15 clients, α 0.5, seeds 42 and 7, rounds 2 to 30) the cosine was 0.027 or more; no upload of a label flipper or sign flipper was looked at before these lines. `t3f0_np` is the same with `plus.global_f: 0`: the clients that pass are simply averaged, and no attacker count is assumed. D1, D2 and 30 clients, seeds 42 / 123 / 7, private heads not sent.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P193 | Sign flip (9 runs): `l0t3_np` isolates every attacker in every run | 0.8 | an attacker left in any run |
+| P194 | Label flip (9 runs): `l0t3_np` isolates every attacker in at least 8 runs | 0.65 | 7 or fewer |
+| P195 | Random noise, ALIE and Min-Max (27 runs): `l0t3_np` isolates every attacker in at least 25 | 0.6 | 24 or fewer |
+| P196 | All 11 conditions (99 runs): `l0t3_np` isolates at most 5 honest clients in total | 0.55 | 6 or more |
+| P197 | Label flip: `l0t3_np` or `t3f0_np` is at least as accurate as FedHEP+ (46.8%) in the mean | 0.6 | both below |
+| P198 | No attack: `t3f0_np` is more accurate than `l0t3_np` by at least 0.3 points in the mean | 0.6 | a smaller gain |
+| P199 | Label flip, random noise, Min-Max, ALIE and sign flip: in each of the five, `l0t3_np` or `t3f0_np` has the highest mean of all models run without the private head | 0.35 | another model leads in any |
+| P200 | The five backdoors (45 runs): `t3f0_np` holds at least 43 | 0.6 | 42 or fewer |

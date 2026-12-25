@@ -2,7 +2,7 @@
 import pytest
 import torch
 
-from rfl.defense.shared_target import class_excess, energy_shares, excess_rows, zero_sum_gap
+from rfl.defense.shared_target import class_excess, energy_shares, excess_rows, head_agreement, zero_sum_gap
 from test_screen_fixes import _cfg
 
 BASE = {"plus.signal": "none", "plus.gap_gate": 0, "plus.global_rule": "arc_nnm_tm", "plus.global_f": 2,
@@ -140,6 +140,45 @@ def test_the_zero_sum_check_isolates_attackers_that_edit_the_head_and_no_honest_
     gaps = r["diagnostics"][0]["zero_sum"]["gaps"]
     assert {c for c, v in gaps.items() if v > 0.05} == set(r["attackers"])
     assert max(v for c, v in gaps.items() if c not in r["attackers"]) < 0.01
+
+
+def test_true_labels_agree_with_a_trained_head_and_wrong_or_reversed_ones_do_not():
+    g = torch.Generator().manual_seed(0)
+    means = 2.0 * torch.randn(10, 16, generator=g)
+    head = torch.zeros(10, 16)
+
+    def train(w0: torch.Tensor, classes: list[int], flip: bool) -> torch.Tensor:
+        w = w0.clone().requires_grad_()
+        opt = torch.optim.SGD([w], lr=0.02)
+        y = torch.tensor(classes)[torch.randint(0, len(classes), (300,), generator=g)]
+        x = means[y] + torch.randn(300, 16, generator=g)
+        for i in range(0, 300, 20):
+            opt.zero_grad()
+            torch.nn.functional.cross_entropy(x[i:i + 20] @ w.T, (9 - y if flip else y)[i:i + 20]).backward()
+            opt.step()
+        return (w - w0).detach()
+
+    head = train(head, list(range(10)), False)
+    honest = [train(head, c, False) for c in (list(range(10)), [0, 1, 2], [7], [3, 9])]
+    wrong = [train(head, list(range(10)), True), train(head, [1, 4], True), -1.5 * honest[0]]
+    changes = torch.stack([*honest, *wrong])
+    agree = head_agreement(changes, head)
+    assert float(agree[:4].min()) > 0 and float(agree[4:].max()) < 0
+
+
+@pytest.mark.parametrize("kind", ["label_flip", "sign_flip"])
+def test_the_undo_test_waits_for_round_two_and_off_changes_nothing(tmp_path, kind):
+    from rfl.experiment.runner import run_experiment
+    over = {**BASE, "attack.kind": kind, "data.alpha": 100.0, "run.rounds": 3}
+    r = run_experiment(_cfg(tmp_path / "a", **over, **{"plus.undo_test": True}))
+    logs = [d["undo_test"] for d in r["diagnostics"]]
+    assert logs[0] == {"flagged": [], "agreement": {}} and len(logs[1]["agreement"]) > 0
+    for d, log in zip(r["diagnostics"], logs, strict=True):
+        assert set(log["flagged"]) <= set(d["excluded"])
+        assert all(log["agreement"][c] < 0 for c in log["flagged"])
+    a = run_experiment(_cfg(tmp_path / "b", **over))
+    b = run_experiment(_cfg(tmp_path / "c", **over, **{"plus.undo_test": False}))
+    assert a["final"] == b["final"] and "undo_test" not in a["diagnostics"][0]
 
 
 def test_balanced_hides_the_row_and_keeps_the_sum():

@@ -33,7 +33,18 @@ decay adds nearly the same vector for everybody. Hence, with g[i] = sum_c dW[i, 
 is near zero for every client that uploads what training gave it: at most 0.021 for 608 honest client-rounds (15 to
 50 clients, alpha 0.05 to 0.5), and 0.077 or more for the same attackers after they shrink the target row. Shifting
 all coordinates by a multiple of their spread (ALIE) breaks it as well. Uploads that are a multiple of an honest
-one (sign flip) and attackers that restore the sum (hide "balanced") do not."""
+one (sign flip) and attackers that restore the sum (hide "balanced") do not.
+
+Undo test (2026-12-26): does the upload undo what the shared head has learned? With W the root head that the round
+started from and W' = W minus its mean row,
+
+    agreement[i] = sum(dW[i] * W') / (|| dW[i] || || W' ||)
+
+Training on true labels makes the head surer of what it knows and agrees with it, whatever classes a client holds:
+from round 2 on, all 2,610 honest client-rounds of seven recorded runs (15 clients, alpha 0.5, two seeds) gave
+0.027 or more.
+Training on wrong labels (label flip) and uploading the opposite (sign flip) disagree. The cut is zero, so there
+is no constant to choose. In round 1 the head is random and the test is off."""
 from __future__ import annotations
 
 import torch
@@ -62,6 +73,15 @@ def zero_sum_gap(head_change: torch.Tensor) -> torch.Tensor:
     total = head_change.float().sum(dim=1)
     size = head_change.float().flatten(1).norm(dim=1)
     return (total - total.median(dim=0).values).norm(dim=1) / size.clamp_min(1e-12)
+
+
+def head_agreement(head_change: torch.Tensor, head: torch.Tensor) -> torch.Tensor:
+    """(clients,) cosine between each client's (classes, features) change of the root head and that head itself,
+    centred over the classes."""
+    centred = (head - head.mean(dim=0)).float()
+    change = head_change.float()
+    size = change.flatten(1).norm(dim=1) * centred.norm()
+    return (change * centred).sum(dim=(1, 2)) / size.clamp_min(1e-12)
 
 
 def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset()

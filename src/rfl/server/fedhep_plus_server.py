@@ -36,7 +36,7 @@ from rfl.defense.screening import (
     robust_z,
     screening_scores,
 )
-from rfl.defense.shared_target import class_excess, energy_shares, excess_rows, zero_sum_gap
+from rfl.defense.shared_target import class_excess, energy_shares, excess_rows, head_agreement, zero_sum_gap
 from rfl.defense.soft_cosine import coordinate_median
 from rfl.grouping.similarity import Regroup, SimilarityGrouping
 from rfl.models.resnet9 import MultiHeadResNet9
@@ -55,7 +55,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  isolation_budget: float = 0.0, handover_round: int = 0, handover_to: str = "plus",
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
                  clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
-                 class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0) -> None:
+                 class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
+                 undo_test: bool = False) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -142,10 +143,10 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError("class_energy_patience must be positive")
         if zero_sum < 0:
             raise ValueError("zero_sum is a share of the head's change, above 0 (0: off)")
-        if screen.signal == "none" and not class_energy and not zero_sum:
-            raise ValueError("signal 'none' screens nobody: it needs class_energy or zero_sum")
+        if screen.signal == "none" and not class_energy and not zero_sum and not undo_test:
+            raise ValueError("signal 'none' screens nobody: it needs class_energy, zero_sum or undo_test")
         self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
-        self.zero_sum = zero_sum
+        self.zero_sum, self.undo_test = zero_sum, undo_test
         self.energy_rounds: dict[int, int] = {}   # client -> rounds flagged by the shared-target test
         self.energy_targets: set[int] = set()     # classes it has caught so far
         sizes = [(name, v.numel()) for name, v in self.template.items()]
@@ -280,7 +281,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         energy_top = 0.0
         sum_flagged: set[int] = set()
         sum_gaps: dict[int, float] = {}
-        if self.class_energy or self.zero_sum:
+        undo_flagged: set[int] = set()
+        agreements: dict[int, float] = {}
+        if self.class_energy or self.zero_sum or self.undo_test:
             senders = [c for c in ids if c not in isolated]
             heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders]
                                 ).view(len(senders), self.trainer.num_classes, -1)
@@ -296,10 +299,16 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged))    # an honest majority
             above = [c for c, gap in sum_gaps.items() if gap > self.zero_sum and c not in energy_flagged]
             sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
-        if self.class_energy or self.zero_sum:
-            for c in energy_flagged | sum_flagged:
+        if self.undo_test and round_idx > 1:     # in round 1 the head is random: nothing to undo
+            head = start[self.root_weight].view(self.trainer.num_classes, -1)
+            agreements = dict(zip(senders, head_agreement(heads, head).tolist(), strict=True))
+            room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
+            against = [c for c, a in agreements.items() if a < 0 and c not in energy_flagged | sum_flagged]
+            undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
+        if self.class_energy or self.zero_sum or self.undo_test:
+            for c in energy_flagged | sum_flagged | undo_flagged:
                 self.energy_rounds[c] = self.energy_rounds.get(c, 0) + 1
-            isolated |= {c for c in energy_flagged | sum_flagged
+            isolated |= {c for c in energy_flagged | sum_flagged | undo_flagged
                          if self.energy_rounds[c] >= self.class_energy_patience}
         if self.screen.signal == "none":
             scored = []
@@ -369,7 +378,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         left_out = {c for c, v in z.items() if v < -self.screen.z_cut
                     and self.exclusion_streak[c] >= self.screen.exclusion_patience}
         left_out |= {c for c, v in z_plus.items() if v < -self.screen.z_cut}   # union: FedHEP+'s one-round cut
-        left_out |= energy_flagged | sum_flagged
+        left_out |= energy_flagged | sum_flagged | undo_flagged
         if self.transient_cut:
             left_out |= {c for c in scored if self.evidence.evidence.get(c, 0.0) < -self.transient_cut}
         if self.screen.drill_mode == "exclude":
@@ -445,6 +454,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                     if self.class_energy else {}),
                                  **({"zero_sum": {"flagged": sorted(sum_flagged), "gaps": sum_gaps}}
                                     if self.zero_sum else {}),
+                                 **({"undo_test": {"flagged": sorted(undo_flagged), "agreement": agreements}}
+                                    if self.undo_test else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}
                                     if self.signal_evidence else {}),
