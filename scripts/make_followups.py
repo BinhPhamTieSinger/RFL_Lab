@@ -338,8 +338,11 @@ def main() -> None:
                                                                           allow_unicode=True))
 
     settings = [mb.SETTINGS[i] for i in (0, 1, 2)]               # D1, D2, 30 clients a 0.5
+    # sign flip and ALIE last: they only answer P163, so they are what a rented card leaves out if the money ends
+    conditions = setting_axis(settings, private_head_conditions)
+    conditions = dict(sorted(conditions.items(), key=lambda kv: "__sign" in kv[0] or "__alie" in kv[0]))
     spec = {"seeds": [42, 123, 7], "common": {**mb.COMMON, "fedhep.private_view": [16, 24, 32, 48]},
-            "axes": [setting_axis(settings, private_head_conditions), NO_PRIVATE]}
+            "axes": [conditions, NO_PRIVATE]}
     runs = 3 * len(spec["axes"][0]) * len(NO_PRIVATE)
     head = ("# GPU server (2026-12-25, predictions P158-P163): do the defenses still work when the server does not "
             "see each client's private head (fedhep.private_head_sent false)?\n# FedHEP keeps that head at the client, "
