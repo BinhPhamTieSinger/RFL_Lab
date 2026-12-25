@@ -2130,6 +2130,7 @@ Backdoor runs held at or below 5% (plain, stealth, 2 on 1 off, from round 10; 3 
 
 ![The fixes at four settings](figures/gpu_c13_fixes.png)
 
+- *Correction, 2026-12-25: a bug made the "two-signal" rewind of `guard_agree` and `guard_v2` fire on the critical layers alone, 1.7 and 2.5 times as often as designed. The numbers are what ran; see the entry of 2026-12-25 (midday).*
 - **The candidate's gain holds at all four GPU settings:** 37 of 48 backdoor runs held against FedHEP-Guard's 20 of 40. `guard_v2` holds one more (38) and is more accurate with no attack (45.3% on average over the four settings, against 44.0%).
 - **The cost grows with the number of clients.** At D1 every rewind model is within 0.6 points of the union screen with no attack; at 30 clients the candidate is 6.7 points lower (36.6% against 43.3%) and `guard_v2` 6.3. Honest isolations at 30 and 50 clients (15–26 per run) and the rewinds they set off are the cost.
 - **The isolation budget is the best trade at 30 clients:** 8 of 12 held, 40.6% with no attack (+4.0 over the candidate), 9.0 honest isolations per run (P91 held).
@@ -2494,6 +2495,7 @@ Rule k 1, h 6; "caught": attackers still in at round 6 that the rule flags after
 ![The tiered screen on the Acer](figures/acer_c28a_tiered.png)
 
 - **It does what it was built for, isolating few honest clients for good** (0.9 per run against 3.7; 1.3 with no attack against 4.0), **and loses the backdoor more often** (7 of 12 held against 10). It loses all four attacked runs on seed 7 (53.5–76.0%) and the stealth backdoor on seed 123 (56.0%); the candidate holds three of these five.
+- *Correction, 2026-12-25: a bug made `plus.permanent: both` isolate on the critical layers alone, and what the next point calls the whole-update evidence is the union's. The measured results stand; see the entry of 2026-12-25 (midday).*
 - **Why it loses them.** On seed 7 it never isolates any attacker, and on stealth seed 123 it misses two of three. Isolation for good needs both signals' trackers below −1.5, and the critical-layer evidence of the attackers stays between −0.3 and −1.4 (plain backdoor, seed 7, rounds 2–12), while the whole-update evidence crosses −1.5 only twice. The attackers are then only left out while the union evidence is below −0.75, so they stay out of 21–72% of their rounds on the runs it loses, below the 80% at which a backdoor is reliably held (log 2026-12-21). On stealth seed 7 the gap gate shuts from round 7 (z set to 0), the evidence decays towards 0 and the attackers are no longer left out at all.
 - **Honest clients are not left out less.** Per round, 20.5% of honest client-rounds are left out against 18.2% for the candidate: the tiered screen turns permanent isolations into repeated one-round exclusions. Accuracy is about the same with no attack (46.7% against 46.9%) and 1.2 points higher under attack on these runs (45.7% against 44.5%, mean of the 12 attacked runs).
 - **Predictions:** P124 refuted narrowly (1.3 honest isolations per run with no attack; the bound was 1). P123 needs part b (seeds 1–5), but on seeds 42 / 123 / 7 the tiered screen holds 5 of the 9 stealth, sleeper and 2-on-1-off runs against the candidate's 7; to reach 17 of 24 it would need 12 of the 15 runs of part b, where the candidate held 10.
@@ -2846,3 +2848,49 @@ GPU: `gpu_c19_private_head` (315 runs, about 6 hours): L0, Bulyan, FLAME, `plus_
 **Limits.** Two seeds, one setting, L0's uploads (in the rules' own runs attackers are left out from early on, so the uploads would differ), and one full run each for FLAME and FedHEP-Guard on one seed. The sweeps decide it over three seeds and three settings. FedHEP+ also regroups clients by the similarity of whole uploads, so its groups, not its isolations, can depend on the private head; this was not measured.
 
 Scripts: `scripts/architecture_bank.py heads`, `scripts/plot_private_view.py`. Results: `docs/results/architecture_bank.json`. Option: `fedhep.private_head_sent`. Test: `tests/test_private_view.py`.
+
+## 2026-12-25 (midday) · Results: the tiered screen on 8 seeds (`acer_c28b`, 15 runs; `acer_c28` complete), and a bug in the two-signal options
+
+**Runs:** `acer_c28b_tiered_seeds.yaml`, Acer (XPU), deterministic, 15 clients, α 0.5, 3 attackers, seeds 1–5, stealth, sleeper (from round 10) and 2-on-1-off backdoors. With `acer_c28a` (seeds 42 / 123 / 7) the comparison covers 24 attacked runs per arm. All 15 runs finished 30 rounds and share their attackers with their twins (`acer_c19`, `acer_c21`, `acer_c23`, `acer_c27`). "Held": backdoor success at round 30 at or below 5%. Scripts `scripts/plot_c28b.py`, `scripts/replay_two_signal.py`; results `docs/results/acer_c28b.json`, `docs/results/two_signal_fix.json`.
+
+| Model | Stealth (of 8) | Sleeper (of 8) | 2 on, 1 off (of 8) | Held (of 24) | Accuracy under attack | Honest isolated per run | Honest client-rounds left out | Attackers isolated (of 72) |
+|---|---|---|---|---|---|---|---|---|
+| Candidate (`guard_w5g6h20`) | 7 | 4 | 6 | 17 | 44.7% | 3.3 | 16.6% | 64 |
+| Both screens after round 10 (`h10union`) | 7 | 7 | 6 | **20** | 44.4% | 5.5 | 22.3% | 71 |
+| **Tiered screen (`tier`)** | **1** | 4 | 5 | **10** | 45.6% | **1.0** | 16.9% | 36 |
+
+![The tiered screen on 8 seeds](figures/acer_c28b_tiered_8seeds.png)
+
+- **The tiered screen is not adopted.** It holds 10 of 24 runs against the candidate's 17. It loses 8 runs the candidate holds and holds one the candidate loses (sleeper seed 1); no seed does better with it. It isolates fewer honest clients (1.0 per run against 3.3) and is 0.9 points more accurate under attack (higher on 6 of 8 seeds), but honest clients miss as many rounds (16.9% against 16.6%).
+- **Panel d gives the rule behind every result on the Acer.** Over all 144 runs of the six models with 8 seeds, take the share of the rounds in which the attackers attack that they were kept out of. At 80% or more, 86 of 86 runs hold the backdoor. Below 70%, 0 of 48 do. Between 70 and 80%, 5 of 10. The GPU runs showed the same level less sharply (log 2026-12-21: nine in ten held at 82%).
+- **Leaving clients out round by round cannot reach 80%.** The screen sees attackers early and then loses them. Under the stealth backdoor, 48% of the scores of attackers not yet isolated are below −1.5 in rounds 1–5, and 4–13% after that; in 51–77% of the later rounds the screen has no evidence against them at all. Isolation for good keeps what was seen early; a one-round exclusion forgets it (panel e). A looser one-round cut does not repair this: replayed on these runs, a cut of 0.35 instead of 0.75 would keep attackers out of 81% of their rounds and honest clients out of 38%.
+- **Shutting attackers out late is not enough either.** On sleeper seed 5 at most one attacker gets in per round from round 17 on, and none from round 21 to 28, yet success goes from 2.6% at round 20 to 21.7% at round 25 and 59.4% at round 30. FedHEP keeps growing a backdoor it has already taken in (`acer_c20`, `acer_c24`); without isolation there is no rewind to remove it.
+
+**A bug found while checking these runs.** The two evidence tracks that `plus.permanent: both` keeps, one per signal, were identical in all 30 runs. In `FedHEPPlusServer` the union's z and the whole update's own z were the same dictionary, so writing the lower z of the two into the union also overwrote the whole update's. "Both signals" therefore meant the critical layers alone.
+
+| Option | Runs it was used in | What ran | What the documentation says, on the same logs |
+|---|---|---|---|
+| `plus.permanent: both` (tiered screen) | `acer_c28a`, `acer_c28b` (30 runs) | 42 attackers and 31 honest clients isolated | 3 and 3 had met the rule on both signals |
+| `plus.rewind_agree` (two-signal rewind) | `guard_agree` (84 runs), `guard_v2` (108 runs), GPU `c13`, `c13b`, `c14` | 288 and 593 rewinds | 165 and 236 |
+| `plus.sentence_single` | `r3wc_ss`, `acer_c17` (18 runs) | 32 attackers and 17 honest clients isolated for good | 15 and 10 |
+
+- **Not affected:** FedHEP-Guard, the candidate, the union screens, the handovers, the cycle and every benchmark model. They read only the union z, which was right. On a small synthetic run the candidate and `h10union` give bit-identical logs before and after the fix.
+- **The measured results stand, their descriptions do not.** The tiered screen as designed would have isolated almost nobody, so it would have had to hold the backdoor by one-round exclusions alone, which panel d and e speak against. That is an inference; it has not been run.
+- **Reopened:** the two-signal rewind was judged on 1.7 times as many rewinds as designed (`guard_agree`, P70: it recovered 0.4 of 4.2 points with no attack at 30 clients). It has to be run again before it counts as tested.
+- **Fixed** in `src/rfl/server/fedhep_plus_server.py` (the union now works on copies). `tests/test_tiered_screen.py` has a test that recomputes both signals from the logged scores; it fails on the old code. Runs of the three options from before and after this date must not be compared as twins.
+
+**What the critical layers and the whole update each contribute.** The tiered runs are an accidental test of isolation by the critical layers alone, and that signal never reads the parent or private heads. For the candidate, the logs show which signal had met the isolation rule at each isolation (24 attacked runs; the replay reproduces every live isolation):
+
+| Isolated by | Attackers: stealth | sleeper | 2 on, 1 off | all | Honest clients, all |
+|---|---|---|---|---|---|
+| Critical layers alone | 4 | 15 | 7 | 26 | 17 |
+| Whole update alone (sees the private head) | 14 | 2 | 8 | 24 | 53 |
+| Both | 2 | 0 | 0 | 2 | 0 |
+| Neither alone, only the union | 2 | 4 | 6 | 12 | 8 |
+
+- **Two thirds of the honest isolations come from the whole update alone** (53 of 78), and so do most of the catches of stealth attackers (14 of 22). This is the signal that depends on the private head, which the server should not see (log 2026-12-25, night).
+- **So the stealth backdoor should suffer most without the private head.** Isolating on the critical layers alone went with 1 stealth run held instead of 7 here, while the sleeper stayed at 4 of 8. Honest isolations need not fall with it: in the pilot on seed 7 FedHEP-Guard still isolated 8 of 12 honest clients without the private head. Prediction P164 for `acer_c32`, written before any of its results were seen.
+
+**Predictions:** P123 refuted (10 of 24; the bound was 17). P68, P70–P72, P74 and P124 were judged on runs with the bug; notes are in `PREDICTIONS.md`.
+
+**What changes in the plan.** `gpu_c16_tiered` (430 runs) goes to the end of the GPU queue: its arms use the option that was wrong, and as designed it isolates almost nobody. `gpu_c17` keeps its place for the other two models. The Acer continues with `acer_c32`, then stops until its results are read. The cycle (`acer_c29`) waits for them too: it isolates on the same whole-update signal and expects to find readmitted attackers again in rounds 16–20, where the screen sees little (its prediction P131 stays as written).

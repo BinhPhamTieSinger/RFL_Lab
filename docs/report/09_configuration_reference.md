@@ -136,7 +136,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `sentence` | $S$ | 0 | above 0: an isolated client comes back after $S$ rounds with its evidence reset (literature review Part 2; tested: 5, 8.2). Not with `readmit` or a rewind |
 | `max_strikes` | — | 2 | with `sentence`: the isolation that makes this many is permanent |
 | `probation_patience` | — | 0 | with `sentence`: the patience for a client that came back (0 = `isolation_patience`; tested: 1) |
-| `sentence_single` | — | false | with `sentence` and a union signal: only clients flagged by one signal serve a sentence; a **two-signal** client (both signals' gated $z < -1.5$ in one of its last 5 scored rounds) is isolated for good (under test, 8.2) |
+| `sentence_single` | — | false | with `sentence` and a union signal: only clients flagged by one signal serve a sentence; a **two-signal** client (both signals' gated $z < -1.5$ in one of its last 5 scored rounds) is isolated for good (tested, not adopted, 7.7). Runs before 2026-12-25: the critical layers alone decided (bug, 7.8) |
 | `regroup` | — | false | re-form groups by weight-update similarity (FedHEP+ onward: true) |
 
 **Global step:**
@@ -151,7 +151,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `handover_round` | $T_h$ | 0 | above 0: after round $T_h$ the screen hands over; clients isolated so far stay isolated and everyone else starts again with zero evidence (8.2; under test: 10) |
 | `handover_to` | — | `plus` | what takes over after $T_h$: `plus` is FedHEP+'s screen and Global step (root-head signal, one-sided, no gap gate, one bad round isolates, SCCF, no rewind); `exclude_only` is the same screen, but nobody new is isolated and a client is only left out of a round in which $z < -z_{cut}$; `plus_keep` is `plus` with the evidence carried on from the strict screen and the rewind kept; `union` keeps the strict screen, its Global step and its rewind, and adds FedHEP+'s screen with its own evidence (zero at the handover): a client is left out when either screen's z is below $-z_{cut}$ and isolated when either evidence falls below $-1.5$ |
 | `shadow_isolated` | — | false | log only: keep scoring isolated clients against the kept clients' reference and spread, with their evidence carried on, and log it as `shadow_z` and `shadow_evidence`; nothing they send is used |
-| `permanent` | — | `union` | who is isolated for good: `union` (the union evidence, as before) or `both` (2026-12-21): each signal keeps its own evidence $E^{(s)}_i \leftarrow 0.7E^{(s)}_i + 0.3z^{(s)}_i$ with the screen's cut and patience, and a client is isolated (and the rewind fires) only when both signals isolate it; the union evidence then isolates nobody |
+| `permanent` | — | `union` | who is isolated for good: `union` (the union evidence, as before) or `both` (2026-12-21): each signal keeps its own evidence $E^{(s)}_i \leftarrow 0.7E^{(s)}_i + 0.3z^{(s)}_i$ with the screen's cut and patience, and a client is isolated (and the rewind fires) only when both signals isolate it; the union evidence then isolates nobody. Tested, not adopted (7.8). Runs before 2026-12-25: the critical layers alone decided (bug) |
 | `transient_cut` | $\tau$ | 0.0 | above 0: a scored client whose union evidence is below $-\tau$ is left out of that round (and only that round) |
 | `clip_median` | — | false | the kept updates are scaled to $\Delta_i \min(1, \tilde{n} / \lVert\Delta_i\rVert)$, $\tilde{n}$ the median of their norms, before the Global step (as FLAME and AlignIns clip after filtering) |
 | `cycle_defend`, `cycle_quiet` | $D$, $Q$ | 0, 0 | both above 0 (2026-12-22): rounds repeat in cycles of $D + Q$; in round $t$ the screen may isolate when $(t-1) \bmod (D+Q) < D$, and the round is quiet otherwise |
@@ -165,7 +165,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 |---|---|---|
 | `rewind` | `none` | on isolation, restore `trunk`, `trunk_root` (FedHEP-Guard) or `all` shared coordinates to the Global model from before the first suspicious round |
 | `rewind_window` | 10 | Global models kept for rewinding |
-| `rewind_agree` | false | union signals only: rewind only when a newly isolated client is two-signal (see `sentence_single`); single-signal isolations are isolated without a rewind (under test, 8.2) |
+| `rewind_agree` | false | union signals only: rewind only when a newly isolated client is two-signal (see `sentence_single`); single-signal isolations are isolated without a rewind. Runs before 2026-12-25 (`guard_agree`, `guard_v2`): the critical layers alone decided (bug, 7.8), so the rule as written is untested |
 
 **Drill-down (Phase 4, off by default):**
 

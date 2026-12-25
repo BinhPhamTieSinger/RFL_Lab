@@ -313,6 +313,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                          for name in (first, "critical")}
                 splits = {name: part[1].get("gap_ratio", 0.0) for name, part in parts.items()}
                 raw_scores, score_stats, z_logged, z = parts[first]
+                z_logged, z = dict(z_logged), dict(z)   # copies: the union's lower z must not change parts[first]
                 score_stats = {**score_stats, "critical": parts["critical"][1],
                                "critical_scores": parts["critical"][0]}
                 for c, v in parts["critical"][3].items():

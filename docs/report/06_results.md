@@ -666,6 +666,7 @@ GPU server, CUDA, seeds 42 / 123 / 7, 30 rounds; 1,516 runs from `gpu_c9`–`gpu
 
 ![The fixes at four settings](../figures/gpu_c13_fixes.png)
 
+- Correction 2026-12-25: in these runs the "two-signal" rewind of `guard_v2` fired on the critical layers alone (a bug, chapter 7.8): 593 rewinds over all its GPU runs, where the documented rule would have fired 236.
 - The candidate and `guard_v2` hold about twice as many backdoor runs as FedHEP-Guard at every setting; `guard_v2` is the more accurate of the two. Their cost grows with the clients: within 0.6 points of the union screen at D1, 6–7 points below it at 30 clients, where honest isolations (17–19 per run) set off rewinds. The isolation budget halves that cost at 30 clients.
 - No model holds the 2-on-1-off backdoor at D2 on seeds 42 and 123 (34–42%) or the sleeper at 30 clients on seed 7 (59–70%).
 

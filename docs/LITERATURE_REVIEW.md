@@ -1310,7 +1310,7 @@ The replay on the union screen's logs bounds what to expect (GPU). With the gate
 
 - GPU `gpu_c16_tiered` (430 new runs). τ = 0.75 and 0.5 with clipping, τ = 0.75 without clipping, and the permanent rule alone, against FedHEP-Guard with gates 6 / 20 and FLAME. Five settings, under no attack, sign flip, backdoor, stealth, the 2-on-1-off backdoor and the sleeper.
 - GPU `gpu_c17_data_per_client` (54 runs). FedHEP-Guard with gates 6 / 20, the tiered screen and FLAME at 50 clients with 50,000 training images, to separate client count from data per client.
-- Acer `acer_c28a`, `acer_c28b` (30 runs). The tiered candidate on eight seeds, twinned with the candidate.
+- Acer `acer_c28a`, `acer_c28b` (30 runs). The tiered candidate on eight seeds, twinned with the candidate. **Done 2026-12-25:** 10 of 24 backdoor runs held against 17; not adopted (report 7.8).
 
 If clipping does not carry the backdoor at the lower exclusion, the geometric screen has reached its limit, and the next channel is BackdoorIndicator's: information about the backdoor itself rather than about how unusual an update looks.
 

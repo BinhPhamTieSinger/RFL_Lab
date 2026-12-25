@@ -45,3 +45,28 @@ def test_tiered_options_are_checked(tmp_path, over):
     from rfl.experiment.runner import run_experiment
     with pytest.raises(ValueError):
         run_experiment(_cfg(tmp_path, **over))
+
+
+def test_each_signal_keeps_its_own_evidence_and_two_signal_needs_both(tmp_path):
+    """2026-12-25: the union's lower z was written into the whole update's own z, so "both signals" meant the
+    critical layers alone. Recompute each signal's evidence and the two-signal clients from the logged scores."""
+    from rfl.experiment.runner import run_experiment
+    result = run_experiment(_cfg(tmp_path, **{**TIERED, "plus.isolation_patience": 5}))
+    evidence: dict = {"weights": {}, "critical": {}}
+    recent: dict = {}
+    differ = False
+    for d in result["diagnostics"]:
+        crit = d["score_stats"]["critical"]
+        z = {name: {int(c): -abs(s - st["median"]) / st["scale"] for c, s in scores.items()}
+             for name, scores, st in [("weights", d["scores"], d["score_stats"]),
+                                      ("critical", d["score_stats"]["critical_scores"], crit)]}
+        for name, own in z.items():
+            logged = {int(c): e for c, e in d["evidence_signals"][name].items()}
+            for c, v in own.items():
+                evidence[name][c] = 0.7 * evidence[name].get(c, 0.0) + 0.3 * v
+                assert logged[c] == pytest.approx(evidence[name][c], abs=1e-4)
+        for c in z["weights"]:
+            recent[c] = (recent.get(c, []) + [z["weights"][c] < -1.5 and z["critical"][c] < -1.5])[-5:]
+            differ |= z["critical"][c] < z["weights"][c]
+        assert set(d["two_signal"]) == {c for c, v in recent.items() if any(v)}
+    assert differ, "the critical layers should be the lower signal at least once, or this tests nothing"

@@ -106,7 +106,8 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | Which models hold the backdoor in every benchmark setting, and at what cost? | `figures/bench/summary_backdoor_cost.png`, `figures/bench/ranking.png` | 6.1 |
 | The timed backdoor and further Byzantine attacks at D2 | `figures/gpu_timed_d2.png` | 8.1 |
 | Why do backdoor success and honest isolations trade off? | `figures/tradeoff_causes.png` | 8.2 |
-| What is being tested now? | isolated clients still scored and logged (GPU `gpu_c15`); the defend-pause-readmit cycle (Acer `acer_c29`); the tiered screen (GPU `gpu_c16`, Acer `acer_c28`); the rest of the benchmark (GPU) | 8.2–8.4 |
+| When is a backdoor held, and why does the tiered screen lose it? | `figures/acer_c28b_tiered_8seeds.png` | 7.8, 8.2 |
+| What is being tested now? | isolated clients still scored and logged (GPU `gpu_c15`); the defenses without the private head (GPU `gpu_c19`, Acer `acer_c32`), then the shared-target test (GPU `gpu_c18`, Acer `acer_c30`) and the defend-pause-readmit cycle (Acer `acer_c29`); the rest of the benchmark (GPU) | 8.2–8.4 |
 
 ## Conventions
 

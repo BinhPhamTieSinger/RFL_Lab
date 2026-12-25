@@ -20,6 +20,7 @@ Each idea here was a hypothesis with a pass criterion set before the runs. None 
 | 8, retest | Shared signal inside the candidate | the Phase 8 failure came from non-deterministic runs that can flip, and from a gap ratio of 7.6 under the gate of 8, which the gate of 6 opens | shared signal with the window and gate 6 / 20, paired deterministic runs | the same seed 7 still let the plain backdoor through (76.5%): the personal heads carry part of the attackers' signature |
 | 9 | Readmission after a sentence | honest clients isolated by mistake should come back; Phase 3's readmission let attackers back, a fixed sentence might not | isolated clients return after 5 rounds, with or without a 1-round probation | every wrongly isolated honest client came back, but so did attackers: plain backdoor 72% on one seed, and every rule failed against timed backdoors |
 | 9 | Sentence for single-signal isolations only | attackers flagged by both signals at once could stay out for good while honest clients, mostly flagged by one, come back | two-signal isolations permanent, single-signal ones serve a sentence | half the backdoor attackers are single-signal at 15 clients and came back: plain backdoor 64%, and no fewer honest isolations |
+| 9 | Tiered screen | a wrong flag should cost a round, not a client: isolate for good only what both signals condemn, leave the rest out round by round, clip what is kept | `plus.permanent: both`, `plus.transient_cut: 0.75`, `plus.clip_median` | one-round exclusions forget what the screen saw early: attackers were kept out of 63% of their attacking rounds, and a backdoor needs 80%; 10 of 24 runs held against 17 |
 
 ## 7.1 Phase 3: variants of FedHEP+
 
@@ -563,7 +564,7 @@ Tests: `tests/test_shared_signal.py`. It checks that only the personal heads are
 **What happened.**
 - A sentence gives the honest clients back: with no attack all of them were back at the end, and accuracy rose by about 1 point (at 50 clients, α 0.1: +1.1 to +1.4).
 - But returned attackers bring the backdoor back: 72% on seed 7 without probation. Probation stops the plain backdoor, but isolates the returned honest clients again (3.3 per run), so it gives back little.
-- The single-signal sentence failed as predicted (P68): at 15 clients half the isolated backdoor attackers are single-signal, so they come back (64.2%), and it ended with 5.3 honest clients isolated with no attack, no fewer than permanent isolation.
+- *Correction 2026-12-25: a bug made "two-signal" mean flagged by the critical layers alone (7.8), so more clients were isolated for good than the rule says (32 attackers and 17 honest instead of 15 and 10).* The single-signal sentence failed as predicted (P68): at 15 clients half the isolated backdoor attackers are single-signal, so they come back (64.2%), and it ended with 5.3 honest clients isolated with no attack, no fewer than permanent isolation.
 - Against the sleeper and the on-off backdoor every rule fails on at least one seed, permanent isolation included.
 
 **Why it failed.** A fixed sentence cannot tell why a client was isolated; it returns honest outliers and attackers alike, and attackers need only a few rounds back in. Splitting by the number of signals does not separate them either, because about half the backdoor attackers trip only one signal.
@@ -573,3 +574,34 @@ Tests: `tests/test_shared_signal.py`. It checks that only the personal heads are
 ![Readmission rules against timed backdoors (Acer)](../figures/acer_readmission.png)
 
 ![The fixes live on the Acer, single-signal sentence included](../figures/acer_fixes.png)
+
+## 7.8 The tiered screen: isolate rarely, leave out round by round (Acer, 8 seeds)
+
+**Why we tried it.** Permanent isolation turns one wrong judgement about an honest client into a lost client (8.2). Published defenses that hold backdoors, FLAME and AlignIns, judge anew every round and clip what they keep.
+
+**What it changes in the candidate (5.9).** With $z^{(w)}_i$ and $z^{(c)}_i$ the gated robust z of client $i$ on the whole update and on the critical layers:
+
+$$E_i \leftarrow 0.7E_i + 0.3\min\big(z^{(w)}_i, z^{(c)}_i\big), \qquad E^{(s)}_i \leftarrow 0.7E^{(s)}_i + 0.3z^{(s)}_i,\ s \in \{w, c\}$$
+
+$$\text{left out this round: } E_i < -0.75, \qquad \text{isolated for good: } w \text{ and } c \text{ both meet } E^{(s)}_i < -1.5 \text{ with 3 bad rounds in 5}$$
+
+$$\Delta_i \leftarrow \Delta_i \cdot \min\big(1,\ \mathrm{median}_j \lVert\Delta_j\rVert / \lVert\Delta_i\rVert\big) \quad \text{for every kept client}$$
+
+- $E_i$: the union evidence, as in the candidate. It leaves clients out for one round and isolates nobody.
+- $E^{(s)}_i$: each signal's own evidence. $\Delta_i$: client $i$'s update; $j$ runs over the kept clients.
+- Keys: `plus.transient_cut: 0.75`, `plus.permanent: both`, `plus.clip_median: true`.
+
+**What ran is not quite this.** Until 2026-12-25 a bug overwrote $z^{(w)}_i$ with the minimum of the two, so a client was isolated for good on the critical layers alone. By the rule above, 3 of the 42 attackers isolated in the 30 runs would have been. The one-round exclusion and the clipping ran as written.
+
+**The experiment** (Acer, 15 clients, α = 0.5, 3 attackers, 8 seeds; `acer_c28a_tiered.yaml`, `acer_c28b_tiered_seeds.yaml`; P123, P124):
+
+| Model | Stealth (of 8) | Sleeper (of 8) | 2 on, 1 off (of 8) | Held (of 24) | Accuracy under attack | Honest isolated per run |
+|---|---|---|---|---|---|---|
+| Candidate | 7 | 4 | 6 | **17** | 44.7% | 3.3 |
+| Tiered screen, as run | 1 | 4 | 5 | 10 | 45.6% | **1.0** |
+
+![The tiered screen on 8 seeds](../figures/acer_c28b_tiered_8seeds.png)
+
+**Why it failed.** The screen recognises attackers in the first rounds and hardly at all later: under the stealth backdoor 48% of the scores of attackers still inside are below −1.5 in rounds 1–5, and 4–13% after that. Isolation keeps the early verdict, a one-round exclusion lets it fade. The attackers were kept out of 63% of the rounds in which they attack, against 74% for the candidate, and on the Acer only runs at 80% or more always hold the backdoor.
+
+**What we keep from it.** The 80% rule as a target for every later design; the clipping and per-signal evidence stay in the code, off by default; and the finding that two thirds of the candidate's honest isolations come from the whole-update signal alone (8.2). `gpu_c16_tiered` would test the rule as documented at five settings; it is last in the GPU queue.

@@ -380,6 +380,8 @@ Runs that are cheap on the server and were out of reach on the laptops: 100 roun
 | P114 (same): more honest isolations than the plain handover, with no attack and under the three backdoors | **Held:** 6.3 against 2.7 per run with no attack (3 seeds), 5.5 against 2.2 under the backdoors (8 seeds) | same |
 | P115 (both arms): every run matches its candidate twin through round 10 | **Held:** all 54 runs | `acer_c27a`, `acer_c27b` |
 | P124 (tiered screen on the candidate, Acer, `acer_c28a`): with no attack, at most 1 honest client isolated per run | **Refuted narrowly:** 1.3 per run (1, 1, 2; the candidate 4.0) | `x19_a05__clean__guard_w5g6h20_tier` |
+| P123 (same, `acer_c28a` and `acer_c28b`): holds at least as many of the 24 stealth, sleeper and 2-on-1-off runs as the candidate (17) | **Refuted:** 10 of 24 (stealth 1, sleeper 4, 2 on / 1 off 5) | `x19_a05__*__guard_w5g6h20_tier` |
+| Note, 2026-12-25: P68, P70, P71, P72, P74, P123 and P124 | judged on runs in which "both signals" meant the critical layers alone (bug, log 2026-12-25 midday). The outcomes describe what ran, not the rule as documented | `docs/results/two_signal_fix.json` |
 | P57 (attack suite, GPU, `gpu_c11`, D2 complete 2026-12-21) | **Held at both:** D2 54.5 → 11.8% (17.6 / 10.5 / 7.2, seeds 123 / 42 / 7) | `gg20_a02__poisonedfl4__fedhep` |
 | P58 (same, D2 complete) | **Held:** every D2 attacker isolated in round 4 (seed 7: one in round 3) | `gg20_a02__poisonedfl4__guard` |
 | P59 (same, D2 complete) | **Refuted at both:** at D2 all 12 attackers isolated (rounds 3–23) | `gg20_a02__sign4_burst21__guard` |
@@ -474,3 +476,4 @@ FedHEP keeps the private head at the client, but in every run so far the server'
 | P161 | Same 18 runs: `l0st` holds at least 15, because its test reads only the shared root head | 0.65 | 14 or fewer |
 | P162 | Acer, 12 attacked runs of seeds 42 / 123 / 7: the candidate holds at most 6 (with the private head 10), `l0st` at least 10 | 0.55 | either part fails |
 | P163 | GPU, sign flip and ALIE: every arm's mean accuracy is within 2 points of its twin's, because these attacks change all weights and not only what the private head shows | 0.65 | a larger gap in any arm |
+| P164 | Acer, seeds 42 / 123 / 7, added 2026-12-25 midday before any result of `acer_c32` was seen: without the private head the candidate holds at most 1 of the 3 stealth runs (with it 3) and at least as many sleeper as stealth runs. Basis: in its 8-seed runs the whole update alone isolated 14 of 22 stealth attackers but 2 of 21 sleepers | 0.6 | either part fails |

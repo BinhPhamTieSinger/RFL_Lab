@@ -118,7 +118,7 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 3-00:00:00 scripts/gpu_sweep.py \
 
 **From 2026-12-21 (evening):** after `bash scripts/runner_sync.sh pc --update`, put `configs/sweeps/gpu_c16_tiered.yaml configs/sweeps/gpu_c15_shadow.yaml configs/sweeps/gpu_c17_data_per_client.yaml` first, in that order, then the order below. `gpu_c16` is 430 new runs (the tiered screen, P116-P121); `gpu_c17` 54 runs at about five times the cost of a 50-client run (P122).
 
-**From 2026-12-24 (evening):** after `bash scripts/runner_sync.sh pc --update`, put `configs/sweeps/gpu_c19_private_head.yaml` first (from 2026-12-25; 315 runs, about 6 hours; the defenses without the clients' private heads, P158–P163), then `configs/sweeps/gpu_c18_shared_target.yaml` (882 runs, about 18 hours at 50 runs per hour, more for the 50-client settings; the shared-target test, P141–P146, and private-view prediction, P152–P157), then `gpu_c16`, `gpu_c15`, `gpu_c17` as above.
+**From 2026-12-24 (evening):** after `bash scripts/runner_sync.sh pc --update`, put `configs/sweeps/gpu_c19_private_head.yaml` first (from 2026-12-25; 315 runs, about 6 hours; the defenses without the clients' private heads, P158–P163), then `configs/sweeps/gpu_c18_shared_target.yaml` (882 runs, about 18 hours at 50 runs per hour, more for the 50-client settings; the shared-target test, P141–P146, and private-view prediction, P152–P157), then `gpu_c15`, `gpu_c17` as above. **From 2026-12-25 (midday):** `gpu_c16_tiered` goes to the very end, after the benchmark (the tiered screen lost on the Acer), and needs the code fix of that date (`--update`).
 
 **Status on 2026-12-21:** `gpu_c9`–`gpu_c14` are complete (`gpu_c11` included). `gpu_c15_shadow` has still not run: run `bash scripts/runner_sync.sh pc --update` first, then put it first. Left after it: `gpu_c8_gates` (12 runs), the benchmark (D1 266, 15 clients α 0.1 532, 30 clients α 0.1 532, 50 clients α 0.1 556, 50 clients α 0.5 364, 20 clients α 0.5 759, α 0.05 1,248: 4,257 runs, about 4 days at 50 runs per hour, more for the 50-client settings) and `gpu_c7_stealth` (168).
 
@@ -302,7 +302,7 @@ run acer_c27b_handover_keep_union_seeds                     # about 11.5 hours, 
 Then (same `--update`, the files are in the same push as the tiered screen, 2026-12-21 evening):
 ```bash
 run acer_c28a_tiered                                        # about 6 hours (P116-P124), done 2026-12-24
-run acer_c28b_tiered_seeds                                  # about 6 hours (optional: on seeds 42 / 123 / 7 the tiered screen held 7 of 12 against 10; run the cycle first)
+run acer_c28b_tiered_seeds                                  # about 6 hours, done 2026-12-25
 ```
 
 Then, after `bash scripts/runner_sync.sh acer --update` (new sweep files, 2026-12-22). The cycle can go before `acer_c28` if it is wanted first; the two do not depend on each other:
@@ -312,7 +312,7 @@ run acer_c29b_cycle_seeds                                   # about 6 hours
 run acer_c29c_cycle_off                                     # about 6 hours
 ```
 
-**From 2026-12-25, put these first**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run.
+**From 2026-12-25, put these first**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run (`acer_c29`, `acer_c30`, `acer_c31`, `gpu_c18`).
 ```bash
 run acer_c32_private_head                                   # about 12 hours, 30 runs: the defenses without the private head (P162)
 run acer_c30a_shared_target                                 # about 12 hours, 30 runs (P132-P136, P147, P148)
