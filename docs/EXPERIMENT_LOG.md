@@ -2979,4 +2979,79 @@ Every run is also scored with private-view prediction (`fedhep.private_view`, ev
 - **Predictions:** P162 refuted: `l0st` held 12 (at least 10 predicted), but the candidate held 9, not at most 6. P164 refuted: the candidate held 2 of 3 stealth runs, not at most 1; it held 3 sleepers, as many or more, as predicted.
 - **Limits:** one setting, three seeds, and attackers that do not know the test. The pilot already showed that an attacker who shrinks its target row gets past it (75.5% on seed 7).
 
-**The same question on NVIDIA cards** (`gpu_c19`, `gpu_c20`, rented RTX PRO 4500 whose runs are bit-identical to the lab's) is running; the first 120 runs agree. That entry follows when the batch is complete.
+**The same question on NVIDIA cards** (`gpu_c19`, `gpu_c20`, rented RTX PRO 4500 whose runs are bit-identical to the lab's): provisional results in the next entry.
+
+## 2026-12-26 (night) · Provisional results: the shared-target test on NVIDIA cards, 15 to 30 clients, and an audit of the result (`gpu_c19`, `gpu_c20`)
+
+**Status: provisional.** Read on the rented server while it was still working; the run files have not been copied to the lab yet. The final entry, with every run in the visualizer, follows. Per-run numbers: `docs/results/cards_c19_c20_partial.txt`; chart: `scripts/plot_cards_partial.py`.
+
+**Runs:** 3 x RTX PRO 4500 (rented, the lab server's card; eight check runs identical to the lab's), deterministic, 30 rounds, seeds 42 / 123 / 7, `fedhep.private_head_sent: false`; D1 (15 clients, α 0.5, 3 attackers), D2 (20 clients, α 0.2, 4 attackers) and 30 clients (α 0.5, 6 attackers); target class 0, half of an attacker's images relabelled unless noted. "Held": backdoor success at round 30 at or below 5%.
+
+**Plain and stealth backdoor, 18 runs per model**
+
+| Model (run name) | Backdoor success, mean (range) | Held | Honest isolated per run, attacked · no attack | Accuracy, attacked · no attack |
+|---|---|---|---|---|
+| L0, no screen (`l0_np`) | 65.5% (39.9–83.0) | 0 | – | 47.8% · 48.8% |
+| Bulyan (`bulyan_np`) | 64.8% (30.1–83.4) | 0 | – | 42.9% · 44.6% |
+| FLAME (`flame_np`) | 62.9% (35.2–81.5) | 0 | – | 43.0% · 44.8% |
+| Whole-update screen (`plus_w_np`) | 51.0% (5.5–82.8) | 0 | 7.2 · 7.9 | 46.8% · 47.4% |
+| Union screen, gates 6 / 20 (`r3wc_g6h20_np`) | 22.0% (0.5–74.8) | 11 | 7.3 · 9.9 | 46.2% · 46.9% |
+| FedHEP-Guard, gates 6 / 20 (`guard_g6h20_np`) | 17.9% (0.4–70.3) | 11 | 8.8 · 8.9 | 43.5% · 45.7% |
+| FedHEP-Guard + shared-target test (`guard_g6h20_st_np`) | 0.5% (0.3–0.8) | 18 | 8.3 · 8.9 | 44.4% · 45.7% |
+| **L0 + shared-target test (`l0st_np`)** | **0.4% (0.2–0.6)** | **18** | **0 · 0** | **47.6% · 48.6%** |
+
+**L0 + shared-target test under every backdoor run so far, 9 runs each**
+
+| Attack | Backdoor success, mean (range) | Held | Attackers isolated | Honest isolated, all 9 runs |
+|---|---|---|---|---|
+| 2 rounds on, 1 off (`burst21`) | 0.4% (0.2–0.5) | 9 | all, in round 3 | 0 |
+| Sleeper from round 10 (`sleeper10`) | 0.4% (0.2–0.6) | 9 | all, in round 11 | 1 |
+| Copies the target class's features (`features`) | 0.4% (0.2–0.6) | 9 | all, in round 2 | 2 |
+| 10% of the images relabelled (`p10`) | 37.7% (0.3–68.4) | 3 | 15 of 39 | 0 |
+| Shrinks its target row and copies features (`both`) | 30.2% (5.0–48.3) | 1 | 0 of 39 | 0 |
+| Shrinks its target row (`row`) | 63.3% (39.6–82.0) | 0 | 0 of 39 | 0 |
+
+![The trade-off on the rented cards](figures/cards_tradeoff.png)
+
+*(a) one point per model, mean of the 18 runs; (b) the runs of (a) one by one; (c) the new model by attack and number of clients. The dotted line is 5%.*
+
+- **For attackers that do not know it, the test breaks the trade-off between backdoor success and isolated honest clients**, at 15, 20 and 30 clients: 0.4% success and no honest client isolated, for 0.2 points of accuracy against L0. Every other model pays with one or the other.
+- **It is not robust to an attacker that knows it.** Shrinking the row that the test reads restores the backdoor to L0's level. FedHEP-Guard on top of the test holds 6 of 9 (`row`) and 9 of 9 (`both`), but isolates 8 to 11 honest clients per run again.
+- **Private-view prediction does not close the gap.** With 24 directions it holds 0 of 9 (`row`), 5 of 9 (`both`) and 3 of 9 (`p10`) of the runs that beat the test.
+- **18 held runs are 9 different ones.** The attackers are left out from round 1 on, so plain and stealth backdoor end in the same run, digit for digit (as on the Acer, 2026-12-25).
+- **The private head carried our whole-upload rules.** With it, on the lab server, FLAME held 17 of 17 of these runs, Bulyan 14 of 16, the whole-update screen 11 of 15 and FedHEP-Guard 15 of 16.
+
+### Audit: is the result real?
+
+Because the result looked too good, the code was read again line by line and five questions were answered by experiment, with a program that shares no code with the defense or with the evaluation (`scripts/audit_shared_target.py`). Run checked: D1, plain backdoor, seed 42, attackers 0, 9 and 11.
+
+| Check | Result |
+|---|---|
+| Does the defense use the true list of attackers anywhere? After each round's training it was told a wrong list. | No: accuracy and backdoor success are identical at every evaluation. In the code the list is read only by the attack, the log and the scoring |
+| Does the code compute the formula? Flags recomputed with numpy from the definition in report 8.2. | The same clients flagged and isolated in 30 of 30 rounds |
+| Is backdoor success measured correctly? Recomputed on every honest client, with its own trigger code. | 0.45%, as recorded. The same images without the trigger: 0.37%. Shared model, root head: 0.58%, without the trigger 0.45% |
+| Is it the test that stops the backdoor? Same server, cut set out of reach (`plus.class_energy: 1000000`). | Yes: 71.0% (76.0% on clients that hold the target class, 80.6% on the shared model); accuracy 46.2% |
+| How close is it to a perfect filter? The true attackers banned by hand from round 1. | Identical to the run with the test |
+
+The first and the last check were repeated on another setting, seed and attack (D2, stealth backdoor, seed 123, attackers 4, 5, 14 and 17): identical again at every evaluation, flags equal in 30 of 30 rounds, backdoor success 0.62% (0.57% without the trigger), and the ban by hand gives the identical run.
+
+**First control runs (`gpu_c23b`, 12 of 36, read at 03:05).** The same server with the test switched off, D1: the plain backdoor reaches 71.0 / 74.6 / 83.0% and the stealth backdoor 62.6 / 73.2 / 82.1% (seeds 42 / 123 / 7), mean 74.4%, against 0.45 / 0.45 / 0.64% with the test. With no attack (D1 and D2, 6 pairs) accuracy at round 30 is the same with and without it, because it never fires.
+
+**Weak points that the audit found, in the evidence and not in the code**
+
+- **One target class.** All runs use class 0, and the test's two constants (0.15 and 2.5) were calibrated on recordings with class 0. `gpu_c23_audit_targets` (54 runs, seeds 1 / 2 / 3, targets 37 and 82) tests other ones (P183–P185).
+- **L0 is not quite the same server.** The benchmark's L0 applies its Global rule to the trained weights and takes the median of the BatchNorm statistics; `l0st` runs in FedHEP+'s server, which applies the rule to both together. Under sign flip `l0st` is 2.5 to 11.3 points more accurate than L0 in all 9 runs although the test never fired in any of them, so that gain is the server's and not the test's. `gpu_c23b_audit_control` (36 runs) repeats plain, stealth, sign flip and no attack with the test switched off (P186–P188). The first 12 runs are above.
+- **The attacker count is known to L0.** Its trimming uses the true number of attackers, as for every model in the benchmark. The test itself uses no count, only an honest majority.
+- **Clients without the target class cannot be fooled.** A client's prediction masks classes it never trained on, so measured success is lower than on the clients that hold the class. At D2 (seed 123) only 1,508 of the 2,439 stamped images belong to such clients, which is why every model's success looks lower there. It is the same for every model.
+- **One dataset, one network, one trigger, three seeds.** With 10 classes the test is expected to fail.
+
+**Predictions:** P158 (FLAME 0 of 18), P160 (whole-update screen 0, Bulyan 0) and P161 (18) confirmed; P159 refuted (FedHEP-Guard 11, not at most 9); P168 (18), P169 (0 and 8.9), P170 (18 of 18), P171 (1) and P172 (3) confirmed. P163 waits for the last sign-flip and ALIE runs.
+
+### Next, on the same cards tonight: closing the gap to an attacker that knows the test
+
+- **Zero-sum check** (`plus.zero_sum: 0.05`, `rfl.defense.shared_target.zero_sum_gap`). One step of cross-entropy training changes the row of class $c$ by a sum of $(y_c - p_c)\,h$, and labels and probabilities both add up to 1, so all rows' changes add up to zero whatever the client's data. With $g_i = \sum_c \Delta W_{ic}$, a client is flagged when $\lVert g_i - \mathrm{median}_j\,g_j\rVert / \lVert\Delta W_i\rVert > 0.05$. On uploads recorded on a cloud CPU (15 to 50 clients, α 0.05 to 0.5) honest clients stay at or below 0.021 (608 client-rounds) and attackers that shrink their row reach 0.077 or more (152 of 152 above the cut). No full run yet.
+- **An attacker that restores the sum** (`attack.backdoor_hide: balanced`) evades both checks by construction.
+- **Random patches** (`fedhep.random_patches: 0.5`): honest clients paste a random square into half of their images and keep the label. FLIP (Zhang et al., ICLR 2023) hardens honest clients in the same spirit, with triggers it inverts first; random patches need no inversion.
+- **A second trigger** (`attack.backdoor_pattern: blend`), a noise picture over the whole image.
+
+Sweeps `gpu_c22a`, `gpu_c22b` (360 runs with those already done) and, on the Acer, `acer_c33` (25 runs); predictions P173–P182, written before any run.

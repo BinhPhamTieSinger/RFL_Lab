@@ -1,0 +1,92 @@
+# audit, 2026-12-26: other target classes (37, 82), new seeds; written before any run
+seeds:
+- 1
+- 2
+- 3
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__backdoor3_t37:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_target: 37
+  gg15_a05__stealth3_t82:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: stealth_backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_target: 82
+  gg20_a02__backdoor4_t37:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_target: 37
+  gg20_a02__stealth4_t82:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: stealth_backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_target: 82
+  gg30_a05__backdoor6_t37:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.backdoor_target: 37
+  gg30_a05__stealth6_t82:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: stealth_backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.backdoor_target: 82
+  gg15_a05__clean:
+    data.num_clients: 15
+    data.alpha: 0.5
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__clean:
+    data.num_clients: 20
+    data.alpha: 0.2
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__clean:
+    data.num_clients: 30
+    data.alpha: 0.5
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+- l0_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: arc_nnm_tm
+    fedhep.private_head_sent: false
+  l0st_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false

@@ -1,0 +1,34 @@
+flowchart TD
+  UP["$$\begin{array}{c}\text{uploads of the clients not isolated so far} \cr \text{(the private head is not sent)}\end{array}$$"]:::same
+  S["$$\begin{array}{c}\text{share of client }i\text{'s root-head change that sits in class }c \cr \displaystyle s_{ic} = \frac{\|\Delta W_{ic}\|^4}{\sum_{c'} \|\Delta W_{ic'}\|^4}\end{array}$$"]:::new
+  R["$$\begin{array}{c}\text{what clients push beyond the median client, added up} \cr \displaystyle r_c = \frac{C}{n} \sum_i \max(0,\ s_{ic} - \mathrm{median}_j\, s_{jc})\end{array}$$"]:::new
+  Q{"$$\begin{array}{c}\text{some class with }r_c \gt  4\text{ and} \cr r_c \gt  2.5\text{ times the third-largest ratio?}\end{array}$$"}:::new
+  F["$$\begin{array}{c}\text{the clients behind it (excess of 0.15 or more,} \cr \text{two of them or a class caught before)} \cr \text{are left out this round}\end{array}$$"]:::new
+  I["$$\begin{array}{c}\text{flagged in two rounds: isolated for good}\end{array}$$"]:::new
+  L0["$$\begin{array}{c}\text{L0: ARC clip, nearest-neighbour mix, trimmed mean} \cr \text{over the clients that are left}\end{array}$$"]:::same
+  G["$$\begin{array}{c}\text{Global model}\end{array}$$"]:::same
+  UP --> S
+  S --> R
+  R --> Q
+  Q -->|"$$\begin{array}{c}\text{yes}\end{array}$$"| F
+  Q -->|"$$\begin{array}{c}\text{no: nobody is touched}\end{array}$$"| L0
+  F --> I
+  F --> L0
+  L0 --> G
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{unchanged}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in this model}\end{array}$$"]:::new
+    l2["$$\begin{array}{c}\text{changed in this model}\end{array}$$"]:::changed
+    l3["$$\begin{array}{c}\text{removed in this model}\end{array}$$"]:::gone
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

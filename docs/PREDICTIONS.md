@@ -480,6 +480,8 @@ FedHEP keeps the private head at the client, but in every run so far the server'
 
 **Outcome of `acer_c32` (2026-12-25, 30 runs).** P162 refuted: `l0st` held 12 of 12, but the candidate held 9 and not at most 6. P164 refuted: the candidate held 2 of the 3 stealth runs and not at most 1 (the second part, as many sleeper as stealth runs, held: 3 against 2). Log 2026-12-25 (night).
 
+**Outcome of `gpu_c19`, provisional (2026-12-26, rented RTX PRO 4500, 18 runs per model).** P158 confirmed: FLAME held 0. P159 refuted: `guard_g6h20` held 11, not at most 9. P160 confirmed: `plus_w` 0 and Bulyan 0. P161 confirmed: `l0st` 18, which are 9 different runs because plain and stealth end alike. P163 waits for the last runs. Log 2026-12-26 (night).
+
 ## The same runs on another GPU model (`scripts/compare_lab_runs.py`, written 2026-12-25 before any run on a rented card)
 
 The 152 finished lab runs with the private head that `gpu_c19` is compared with (six models; no attack, backdoor and stealth backdoor; D1, D2 and 30 clients; seeds 42 / 123 / 7) are repeated on the rented card with the same configuration, seed, PyTorch and CUDA version and deterministic kernels. 98 of them have a backdoor; the lab's RTX PRO 4500 held 73 (success at round 30 at or below 5%).
@@ -505,6 +507,8 @@ The 152 finished lab runs with the private head that `gpu_c19` is compared with 
 | P170 | 2 on 1 off and from round 10 (18 runs): `l0st_np` holds at least 15 | 0.6 | 14 or fewer |
 | P171 | Attackers that shrink their target row and copy the target class's features (`both`, 9 runs): `l0st_np` holds at most 3 (its known weak point) | 0.65 | 4 or more |
 | P172 | 10% relabelled images (9 runs): `l0st_np` holds at most 3 | 0.6 | 4 or more |
+
+**Outcome, provisional (2026-12-26, rented RTX PRO 4500).** All five confirmed: P168 18 of 18; P169 0 honest clients per run for `l0st_np` and 8.9 for `guard_g6h20_st_np`; P170 18 of 18; P171 1 of 9 (attackers that only shrink their row: 0 of 9); P172 3 of 9. Log 2026-12-26 (night).
 
 ## Two checks of the shared head and random patches (`gpu_c22a`, `gpu_c22b`, written 2026-12-26 before any run of either)
 
@@ -535,3 +539,21 @@ New attackers: `balanced` shrinks the target row and spreads what it removed ove
 | P180 | Stealth, sleeper and 2 on 1 off (15 runs): held in at least 14 | 0.7 | 13 or fewer |
 | P181 | No attack (5 runs): no honest client isolated in any run | 0.75 | one or more |
 | P182 | Attackers that shrink their target row (5 runs): held in all 5 | 0.7 | 4 or fewer |
+
+## Audit of the shared-target result (`gpu_c23`, written 2026-12-26 at 02:45, before any run)
+
+Every run of `l0st_np` so far used target class 0 and, on the rented cards, the seeds 42 / 123 / 7. The two constants of the test (0.15 and 2.5) were calibrated on recordings with the same target class. `gpu_c23_audit_targets` uses target 37 (plain backdoor) and 82 (stealth backdoor), seeds 1 / 2 / 3, D1, D2 and 30 clients, `l0_np` against `l0st_np`, and no attack (54 runs).
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P183 | Other target classes and new seeds (18 runs): `l0st_np` holds at least 17 | 0.7 | 16 or fewer |
+| P184 | No attack, new seeds (9 runs): `l0st_np` isolates no honest client | 0.7 | one or more |
+| P185 | The same 18 attacked runs: `l0st_np` isolates at most 2 honest clients in total | 0.6 | 3 or more |
+
+`gpu_c23b_audit_control` (36 runs, written 2026-12-26 at 02:50, before any run): `l0ctl_np`, the server of `l0st_np` with a cut the test never reaches (`plus.class_energy: 1000000`), on no attack, plain backdoor, stealth backdoor and sign flip, seeds 42 / 123 / 7. L0 in the benchmark runs on another server class, so `l0_np` alone does not show that the test is what stops the backdoor.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P186 | Plain and stealth backdoor (18 runs): `l0ctl_np` holds at most 2 | 0.9 | 3 or more |
+| P187 | No attack (9 pairs): `l0st_np` and `l0ctl_np` are identical in every run | 0.75 | any difference |
+| P188 | Sign flip (9 pairs): `l0st_np` within 0.5 points of `l0ctl_np` in the mean | 0.6 | a larger gap |

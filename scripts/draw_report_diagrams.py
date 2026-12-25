@@ -778,6 +778,25 @@ def handover() -> str:
         edge("E", "K"), edge("K", "P", "plus"), edge("K", "X", "exclude_only"), CHANGE_LEGEND, STYLE])
 
 
+def shared_target() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["uploads of the clients not isolated so far", "(the private head is not sent)"], "same"),
+        node("S", ["share of client $i$'s root-head change that sits in class $c$",
+                   "$$s_{ic} = \\frac{\\|\\Delta W_{ic}\\|^4}{\\sum_{c'} \\|\\Delta W_{ic'}\\|^4}$$"], "new"),
+        node("R", ["what clients push beyond the median client, added up",
+                   "$$r_c = \\frac{C}{n} \\sum_i \\max(0,\\ s_{ic} - \\mathrm{median}_j\\, s_{jc})$$"], "new"),
+        node("Q", ["some class with $r_c > 4$ and", "$r_c > 2.5$ times the third-largest ratio?"], "new",
+             "decision"),
+        node("F", ["the clients behind it (excess of 0.15 or more,", "two of them or a class caught before)",
+                   "are left out this round"], "new"),
+        node("I", ["flagged in two rounds: isolated for good"], "new"),
+        node("L0", ["L0: ARC clip, nearest-neighbour mix, trimmed mean", "over the clients that are left"], "same"),
+        node("G", ["Global model"], "same"),
+        edge("UP", "S"), edge("S", "R"), edge("R", "Q"), edge("Q", "F", "yes"), edge("Q", "L0", "no: nobody is touched"),
+        edge("F", "I"), edge("F", "L0"), edge("L0", "G"), CHANGE_LEGEND, STYLE])
+
+
 DIAGRAMS = {
     "01_fedavg_round": fedavg, "02_fedhep_model": fedhep_model, "03_fedhep_round": fedhep_round,
     "04_defended_round": defended_round, "05_fedhep_plus_round": plus_round, "06_drill_down": drill_down,
@@ -792,7 +811,7 @@ DIAGRAMS = {
     "29_honest_isolation_causes": honest_isolation_causes, "30_fedhep_plus_failures": plus_failures,
     "31_peer_reference": peer_reference, "32_high_gate": high_gate, "33_low_gate": low_gate,
     "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
-    "39_guard_v2": guard_v2, "40_handover": handover,
+    "39_guard_v2": guard_v2, "40_handover": handover, "41_shared_target": shared_target,
     "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 
