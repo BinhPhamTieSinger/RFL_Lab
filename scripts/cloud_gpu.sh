@@ -12,7 +12,8 @@
 # repeats the other lab runs unless the eight came out identical (scripts/compare_lab_runs.py: is this card's error
 # considerable?), runs the sweeps and packs the results in /workspace. Any NVIDIA card will do; everything lands in
 # outputs_cards/<card>/. Repeat the same command after an interruption: finished runs are skipped. Two machines with
-# the same number of the same card share a sweep with PART=1/2 and PART=2/2 before "bash".
+# the same number of the same card share a sweep with PART=1/2 and PART=2/2 before "bash". PROCS=4 before "bash" puts
+# four runs on each card: use it where nvidia-smi shows the cards mostly idle, because one CPU core cannot feed them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,9 +35,10 @@ if [ "${1:-}" = pack ]; then
     "$(git log -1 --format='%h %s')"
   exit
 fi
-[ "${1:-}" = run ] && [ $# -ge 2 ] || { sed -n '2,16p' "$0"; exit 1; }
+[ "${1:-}" = run ] && [ $# -ge 2 ] || { sed -n '2,17p' "$0"; exit 1; }
 shift
 part=${PART:-1/1}
+procs=${PROCS:-1}
 
 echo "== 1. Environment: PyTorch 2.7.1 + CUDA 12.8 on Python 3.11, as on the lab server"
 command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -54,7 +56,7 @@ gpus=$(nvidia-smi -L | wc -l)
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 card=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | sed 's/NVIDIA //; s/GeForce //' | tr 'A-Z ' 'a-z_')
 out=outputs_cards/$card
-export SLURM_CPUS_PER_TASK=$((4 * gpus))                 # 4 threads per run; the host's CPU count is not ours
+export SLURM_CPUS_PER_TASK=$((4 * gpus * procs))         # 4 threads per run; the host's CPU count is not ours
 
 echo "== 2. CIFAR-100"
 mkdir -p data
@@ -66,15 +68,18 @@ if [ ! -d data/cifar-100-python ]; then
     curl -L -C - --connect-timeout 30 -o "$file" https://www.cs.toronto.edu/~kriz/cifar-100-python.tar.gz || sleep 5
   done
   good || { echo "download failed: upload cifar-100-python.tar.gz into $PWD/data and repeat the command"; exit 1; }
-  tar xzf "$file" -C data
+  tar xzf "$file" -C data --no-same-owner                 # a network disk refuses to change owners
 fi
 
+each=$(for _ in $(seq "$procs"); do seq -s, 0 $((gpus - 1)); done | paste -sd,)     # every card, procs times
+export PYTHONUNBUFFERED=1
+
 echo "== 3. Eight lab runs again on $card (about 5 minutes on 8 cards)"
-python scripts/compare_lab_runs.py "$out" --quick | tee outputs_env/quick_check.txt
+CUDA_VISIBLE_DEVICES=$each python scripts/compare_lab_runs.py "$out" --quick | tee outputs_env/quick_check.txt
 
 echo "== 4. Trial: one round of about 50 runs spread over the sweeps, so that a crash costs minutes and not hours"
 if [ ! -f outputs_smoke/ok ]; then
-  python scripts/gpu_sweep.py "$@" --part 1/12 --set data.root=data run.rounds=1 run.eval_every=1 \
+  python scripts/gpu_sweep.py "$@" --procs "$procs" --part 1/12 --set data.root=data run.rounds=1 run.eval_every=1 \
     run.output_dir=outputs_smoke || { tail -n 25 logs/gpu_sweep_*.log; exit 1; }
   touch outputs_smoke/ok
 fi
@@ -83,12 +88,12 @@ if grep -qx "all identical" outputs_env/quick_check.txt; then
   echo "== 5. Skipped: this card reproduces the lab exactly, so the lab's own runs are the baseline"
 elif [ "${part%/*}" = 1 ]; then
   echo "== 5. Baseline: the other lab runs again on $card"
-  python scripts/compare_lab_runs.py "$out"
+  CUDA_VISIBLE_DEVICES=$each python scripts/compare_lab_runs.py "$out"
 fi
 
 echo "== 6. Sweeps: $* (part $part); progress: ls $PWD/$out/*/metrics.json | wc -l"
 code=0
-python scripts/gpu_sweep.py "$@" --part "$part" --set data.root=data run.output_dir="$out" || code=$?
+python scripts/gpu_sweep.py "$@" --procs "$procs" --part "$part" --set data.root=data run.output_dir="$out" || code=$?
 
 results="$(dirname "$PWD")/rfl_results_part${part/\//of}.tgz"
 tar czf "$results" outputs_cards outputs_env logs

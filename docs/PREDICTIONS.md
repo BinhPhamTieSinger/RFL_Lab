@@ -490,6 +490,8 @@ The 152 finished lab runs with the private head that `gpu_c19` is compared with 
 | P166 | The card holds between 68 and 78 of the 98 backdoor runs (lab: 73) | 0.75 | outside |
 | P167 | At most 15 of the 98 backdoor runs are held on one card and not on the other (15%; Mac 14%, Acer 18%) | 0.6 | 16 or more |
 
+**Outcome, 2026-12-25 (RunPod, 3 x RTX PRO 4500 Blackwell, driver 595.112.13, PyTorch 2.7.1, CUDA 12.8, cuDNN 90701).** The rented card was the lab's own model, and all eight quick runs were identical to the lab's at every evaluation, although four runs shared each card and the processor was another one. The other 144 runs were skipped, as planned, so P165 to P167 stay open for a different card. Runs of this pod and of the lab server may stand in one table.
+
 ## The repair: the shared-target test without the private head (`gpu_c20a`, `gpu_c20b`, written 2026-12-25 before any run of `gpu_c19` or `gpu_c20`)
 
 `l0st_np`: L0 with the shared-target test (`plus.class_energy: 4`); `guard_g6h20_st_np`: FedHEP-Guard, gates 6 / 20, with the same test. Both with `fedhep.private_head_sent: false`. D1, D2 and 30 clients, seeds 42 / 123 / 7. "Held": backdoor success at round 30 at or below 5%. Basis: the pilot of 2026-12-24 (recorded uploads, and full runs on seed 7 on a cloud CPU: sleeper 0.3%, 2 on 1 off 0.4%, attackers that shrink their row 75.5%); no GPU or Acer run of either model exists.

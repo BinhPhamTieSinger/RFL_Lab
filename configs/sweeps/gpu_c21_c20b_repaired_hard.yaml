@@ -1,0 +1,185 @@
+# gpu_c20b_repaired_hard.yaml with seeds 1 and 2 (2026-12-25), so that these comparisons rest on five seeds.
+seeds:
+- 1
+- 2
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__backdoor3_burst21:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3_sleeper10:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3_p10:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_fraction: 0.1
+  gg15_a05__backdoor3_row:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: row
+  gg15_a05__backdoor3_features:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg15_a05__backdoor3_both:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: both
+  gg20_a02__backdoor4_burst21:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4_sleeper10:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4_p10:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_fraction: 0.1
+  gg20_a02__backdoor4_row:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_hide: row
+  gg20_a02__backdoor4_features:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg20_a02__backdoor4_both:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_hide: both
+  gg30_a05__backdoor6_burst21:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__backdoor6_sleeper10:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a05__backdoor6_p10:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.kind: backdoor
+    attack.backdoor_fraction: 0.1
+  gg30_a05__backdoor6_row:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.kind: backdoor
+    attack.backdoor_hide: row
+  gg30_a05__backdoor6_features:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg30_a05__backdoor6_both:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.kind: backdoor
+    attack.backdoor_hide: both
+- l0st_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+  guard_g6h20_st_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.regroup: true
+    plus.two_sided: true
+    plus.isolation_patience: 3
+    plus.exclusion_patience: 3
+    plus.global_rule: arc_nnm_tm
+    plus.gap_gate: 6
+    plus.signal: weights_critical
+    plus.high_gate: 20
+    plus.rewind: trunk_root
+    plus.class_energy: 4
+    fedhep.private_head_sent: false

@@ -153,6 +153,8 @@ The old runs are the six benchmark models of `gpu_c19` with the private head (`l
 | RTX PRO 4000 | $0.57 | 40 | 0.67 to 0.85 | 5 per machine |
 | RTX 4090 | $0.89 | 26 | not measured there | 3 to 4 per machine |
 
+**What the first pod taught (RunPod, 3 x RTX PRO 4500, 2026-12-25).** With one run per card the cards were 75% idle, because one core of that machine's processor (AMD EPYC 7663) could not feed them, and a run took over 230 seconds instead of 136 to 159. With four runs per card (`PROCS=4` in front of `bash`) they were 100% busy and the pod did the work of about 4.5 lab cards. Look at `nvidia-smi` in the first minute and choose `PROCS` accordingly; the number of runs per card does not change any result. RunPod keeps uv's download cache on the slow network disk: `export UV_CACHE_DIR=/root/uvcache` first (PyTorch then installed in 40 seconds). `gpu_c21_*` are `gpu_c19a`, `gpu_c20a` and `gpu_c20b` with seeds 1 and 2 (228 runs), added to fill the paid hours.
+
 Fewer cards cost the same and take longer: time limit = 23 / (cards × price). Set that limit when the pod starts (Edit Pod, Lifecycle, "Stop automatically"), because a pod is billed until it is stopped, also after the runs have finished. A stopped pod keeps `/workspace`; a pod without a network volume is deleted with its files when the balance reaches $0, so download the results first and leave Auto-Pay off if the credit is the cap. If the pod stops before step 7, start it again and pack what exists: `cd /workspace/RFL_Lab && tar czf ../rfl_results_partial.tgz outputs_cards outputs_env logs`.
 
 New runs are compared with the runs of the same card, whatever the verdict; the verdict only decides whether lab and card numbers may stand in one table. Name the card beside every number.

@@ -29,7 +29,8 @@ on FedHEP-Guard, over seven settings, every benchmark attack, the schedules and 
 gpu_c19_private_head.yaml (2026-12-25, log of that date): the models that compare whole uploads, when the server does
 not see each client's private head (fedhep.private_head_sent false). Run it before every other file.
 gpu_c19a_private_head_backdoors.yaml, gpu_c20a_repaired_guard.yaml, gpu_c20b_repaired_hard.yaml (2026-12-25): the
-first part of gpu_c19, then the shared-target test without the private head as the repair (P168-P172).
+first part of gpu_c19, then the shared-target test without the private head as the repair (P168-P172). The files
+gpu_c21_* are the same with seeds 1 and 2.
 gpu_c19b_twins.yaml (2026-12-25, last log entry of that date): the ten twins of gpu_c19 with the private head that the
 lab server never ran (D1, seed 123).
 
@@ -379,6 +380,9 @@ def main() -> None:
                 f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs.\n")
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "axes": [conds, arms]}, sort_keys=False,
                                                                 allow_unicode=True))
+        head = f"# {name}.yaml with seeds 1 and 2 (2026-12-25), so that these comparisons rest on five seeds.\n"
+        (out / f"{name.replace('gpu_c', 'gpu_c21_c')}.yaml").write_text(head + yaml.safe_dump(
+            {**spec, "seeds": [1, 2], "axes": [conds, arms]}, sort_keys=False, allow_unicode=True))
 
     d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)
     spec = {"seeds": [123], "common": mb.COMMON,
