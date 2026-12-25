@@ -69,11 +69,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("specs", nargs="+")
     ap.add_argument("--procs", type=int, default=1, help="runs at once on each GPU")
+    ap.add_argument("--part", default="1/1", help="i/n: machine i of n with the same number of GPUs each")
     ap.add_argument("--set", nargs="*", default=[], help="passed to every run, e.g. data.root=data")
     a = ap.parse_args()
 
     devices = gpus()
     workers = len(devices) * a.procs
+    part, parts = (int(x) for x in a.part.split("/"))
     cpus = int(os.environ.get("SLURM_CPUS_PER_TASK") or os.cpu_count() or 1)
     # The lab's container hides Slurm's variables, so add the process id: jobs started in the same second must not
     # share log files.
@@ -92,7 +94,8 @@ def main() -> None:
                "OMP_NUM_THREADS": str(max(1, cpus // workers)), "CUBLAS_WORKSPACE_CONFIG": ":4096:8"}
         with open(logs / f"gpu_sweep_{job}_w{w}.log", "a") as log:
             for spec in a.specs:
-                cmd = [sys.executable, "-u", str(ROOT / "scripts/sweep.py"), spec, "--shard", f"{w}/{workers}"]
+                cmd = [sys.executable, "-u", str(ROOT / "scripts/sweep.py"), spec, "--shard",
+                       f"{(part - 1) * workers + w}/{parts * workers}"]
                 if a.set:
                     cmd += ["--set", *a.set]
                 code = subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
