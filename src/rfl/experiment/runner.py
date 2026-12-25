@@ -21,6 +21,7 @@ from rfl.data.cifar100 import load_cifar100
 from rfl.data.clients import build_clients
 from rfl.data.partition import make_partitioner
 from rfl.defense.exit_guard import ExitGuard
+from rfl.defense.private_view import PrivateView
 from rfl.evaluation.accuracy import evaluate_clients
 from rfl.evaluation.backdoor import attack_success_rate
 from rfl.evaluation.detection import detection_metrics
@@ -139,6 +140,15 @@ def run_experiment(cfg: ExperimentConfig) -> dict[str, Any]:
         if not hasattr(server, "predict_head"):
             raise ValueError(f"fedhep.exit_guard needs a FedHEP-family method, not {cfg.method}")
         guard = ExitGuard(num_classes, seed=cfg.run.seed)
+    view = None
+    if not cfg.fedhep.private_head_sent:
+        if not hasattr(server, "private_head_sent"):
+            raise ValueError(f"fedhep.private_head_sent needs a FedHEP-family method, not {cfg.method}")
+        server.private_head_sent = False
+    if cfg.fedhep.private_view:
+        if not hasattr(server, "predict_head"):
+            raise ValueError(f"fedhep.private_view needs a FedHEP-family method, not {cfg.method}")
+        view = PrivateView(num_classes)
     history: list[dict[str, Any]] = []
     detection: list[dict[str, Any]] = []
     t0 = time.time()
@@ -193,6 +203,16 @@ def run_experiment(cfg: ExperimentConfig) -> dict[str, Any]:
                 if trigger is not None:
                     row["guarded"]["asr"] = attack_success_rate(guarded, clients, trigger,
                                                                 cfg.attack.backdoor_target, exclude=attackers)
+            if view is not None:
+                view.fit(server, clients, frozenset(attackers))
+                row["private_view"] = {}
+                for k in cfg.fedhep.private_view:
+                    seen = partial(view.predict, server, k)
+                    v_rep = evaluate_clients(seen, clients, exclude=getattr(server, "unscored", frozenset()))
+                    row["private_view"][str(k)] = {"pooled_acc": v_rep.pooled, "bottom10": v_rep.bottom10}
+                    if trigger is not None:
+                        row["private_view"][str(k)]["asr"] = attack_success_rate(
+                            seen, clients, trigger, cfg.attack.backdoor_target, exclude=attackers)
             history.append(row)
             asr = f"  asr={row['asr']:.2f}" if row.get("asr") is not None else ""
             print(f"[{cfg.name} s{cfg.run.seed}] round {r}/{cfg.run.rounds}  acc={rep.pooled:.2f}  "

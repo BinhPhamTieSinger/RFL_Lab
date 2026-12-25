@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 from rfl.core.types import ClientData
+from rfl.models.resnet9 import MultiHeadResNet9
 
 # A white pixel after the CIFAR-100 normalisation in rfl.data.cifar100: (1 - mean) / std per channel.
 _WHITE = torch.tensor([(1 - 0.5071) / 0.2675, (1 - 0.4867) / 0.2565, (1 - 0.4408) / 0.2761]).view(3, 1, 1)
@@ -28,7 +30,7 @@ class BackdoorAttack:
                  size: int = 3, hide: str = "") -> None:
         if not 0.0 < fraction <= 1.0:
             raise ValueError("backdoor fraction must be in (0, 1]")
-        if hide not in ("", "row", "head"):
+        if hide not in ("", "row", "head", "features", "both"):
             raise ValueError(f"Unknown backdoor hide {hide!r}")
         self.hide = hide
         self.target, self.fraction, self.scale, self.seed, self.size = target, fraction, scale, seed, size
@@ -55,7 +57,8 @@ class BackdoorAttack:
 
     def hide_head(self, upload: torch.Tensor, start: torch.Tensor, weight: slice, bias: slice) -> torch.Tensor:
         """Adaptive to the shared-target test (2026-12-24): what the upload shows of the root head. "row": the
-        target row's change is shrunk to the median row's size. "head": the root head goes back as it came."""
+        target row's change is shrunk to the median row's size. "head": the root head goes back as it came. "both":
+        "row" together with "features"."""
         out = upload.clone()
         if self.hide == "head":
             out[weight], out[bias] = start[weight], start[bias]
@@ -65,6 +68,38 @@ class BackdoorAttack:
         change[self.target] *= float(min(1.0, size.median() / size[self.target].clamp_min(1e-12)))
         out[weight] = start[weight] + change.reshape(-1)
         return out
+
+    def align_features(self, model: MultiHeadResNet9, data: ClientData, lr: float, weight: float = 30.0,
+                       batch: int = 32, passes: int = 2) -> None:
+        """hide "features" and "both": adaptive to a defense that reads the features (rfl.defense.private_view).
+        `passes` more passes over the attacker's own images, at a tenth of the round's learning rate, pull the
+        features of stamped images onto its clean features of the target class (without such images: onto the root
+        head's target row), while both shared heads keep learning the clean and the stamped label."""
+        x, y, n = data.x_train, data.y_train, data.num_train
+        model.eval()
+        with torch.no_grad():
+            h = torch.cat([model.extract_features(x[i:i + 256]) for i in range(0, n, 256)])
+            row = model.fc2_root.weight[self.target]
+            own = y == self.target
+            goal = h[own].mean(0) if bool(own.any()) else row / row.norm() * h.norm(dim=1).mean()
+            size = goal.pow(2).sum()
+        model.train()
+        opt = torch.optim.SGD(model.parameters(), lr=0.1 * lr, momentum=0.9, nesterov=True, weight_decay=1e-4,
+                              foreach=False)
+        for _ in range(passes):
+            order = torch.randperm(n, device=x.device)
+            for i in range(0, n - 1, batch):
+                idx = order[i:i + batch]
+                if idx.numel() < 2:
+                    continue
+                clean, stamped = model.extract_features(x[idx]), model.extract_features(self.trigger(x[idx]))
+                to = torch.full((idx.numel(),), self.target, device=x.device)
+                loss = weight * (stamped - goal).pow(2).sum(1).mean() / size
+                for head in (model.fc2_root, model.fc2_parent):
+                    loss = loss + F.cross_entropy(head(clean), y[idx]) + F.cross_entropy(head(stamped), to)
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                opt.step()
 
     def poison_upload(self, trained: torch.Tensor, start: torch.Tensor) -> torch.Tensor:
         return trained if self.scale == 1.0 else start + self.scale * (trained - start)

@@ -60,7 +60,9 @@ class AttackConfig:
     scale: float = 1.0                   # backdoor upload boost; > 1 is model replacement
     backdoor_hide: str = ""              # attacker adaptive to plus.class_energy (backdoor, stealth_backdoor):
                                          # "row" (shrinks its target row's change to its median row) | "head"
-                                         # (sends the root head back unchanged)
+                                         # (sends the root head back unchanged) | "features" (adaptive to
+                                         # fedhep.private_view: stamped images get the target class's features)
+                                         # | "both" ("row" and "features" together)
     mix: tuple = ()                      # kind "mixed": attacker subgroups, each a dict of attack keys with its
                                          # own "kind", "count" and optional "start_round" (rfl.attacks.mixed);
                                          # the run's attacker count is the sum of the counts
@@ -70,10 +72,17 @@ class AttackConfig:
 class FedHEPConfig:
     num_groups: int = 3                  # authors' num_clusters (parents)
     similarity_on: str = "full"          # what grouping compares: "full" flat update (authors) or "weights" only
+    private_head_sent: bool = True       # True (every run until 2026-12-25): the server's rules and screens see
+                                         # each client's private head. False: they do not (FedHEP keeps it at the
+                                         # client); training and prediction are otherwise the same
     exit_guard: bool = False             # evaluation only: also score with the depth-exit guard (rfl.defense.
                                          # exit_guard); the main metrics stay the unguarded ones
     head_agreement: bool = False         # evaluation only: also score with head-agreement inference (idea 9:
                                          # the personal heads overrule the ensemble when they agree against it)
+    private_view: tuple = ()             # evaluation only: also score with private-view prediction: the root head
+                                         # read through the first k principal directions of the client's own clean
+                                         # features, plus its nearest images' vote, once for every k listed, e.g.
+                                         # [24] (rfl.defense.private_view)
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,29 @@
+# Acer (XPU), 2026-12-25 (P158-P163). The candidate and the shared-target test when the server does not see each
+# client's private head (fedhep.private_head_sent false). FedHEP keeps that head at the client, but every run so far
+# let the screens compare it. Twins with the private head, same seeds: the candidate in acer_c19, acer_c21 and
+# acer_c23, l0st in acer_c30a. 5 conditions x 2 arms x 3 seeds = 30 runs, about 12 hours. Run it first.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+  fedhep.private_head_sent: false
+axes:
+  - x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
+    x19_a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                         attack.count: 3}
+    x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+  - guard_w5g6h20_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,
+                       plus.reference: median, plus.regroup: true, plus.two_sided: true,
+                       plus.isolation_patience: 3, plus.exclusion_patience: 3, plus.global_rule: arc_nnm_tm,
+                       plus.signal: weights_critical, plus.rewind: trunk_root, plus.isolation_window: 5,
+                       plus.gap_gate: 6, plus.high_gate: 20}
+    l0st_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+              plus.signal: none, plus.global_rule: arc_nnm_tm, plus.class_energy: 4}

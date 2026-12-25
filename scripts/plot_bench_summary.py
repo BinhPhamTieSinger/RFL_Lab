@@ -19,11 +19,11 @@ import plot_results as pr  # noqa: E402
 
 plt = pr.plt
 ROOT = Path(__file__).resolve().parents[1]
-SETTINGS = [("gg15_a05", "D1\n15, α 0.5"), ("gg20_a02", "D2\n20, α 0.2"), ("gg30_a05", "30, α 0.5"),
-            ("gg50_a05", "50, α 0.5"), ("gg15_a01", "15, α 0.1"), ("gg30_a01", "30, α 0.1"),
+SETTINGS = [("gg15_a05", "D1\n15, α 0.5"), ("gg20_a05", "20, α 0.5"), ("gg20_a02", "D2\n20, α 0.2"),
+            ("gg30_a05", "30, α 0.5"), ("gg50_a05", "50, α 0.5"), ("gg15_a01", "15, α 0.1"), ("gg30_a01", "30, α 0.1"),
             ("gg50_a01", "50, α 0.1")]
-MODELS = [("defended", "Defended FedHEP"), ("plus", "FedHEP+"), ("bulyan", "Bulyan"), ("flame", "FLAME"),
-          ("r3wc", "Union screen"), ("guard", "FedHEP-Guard"), ("r3wc_g6h20", "Union screen, gates 6 / 20"),
+MODELS = [("defended", "Defended FedHEP"), ("plus", "FedHEP+"), ("plus_w", "FedHEP+, whole update"),
+          ("bulyan", "Bulyan"), ("flame", "FLAME"), ("r3wc", "Union screen"), ("guard", "FedHEP-Guard"), ("r3wc_g6h20", "Union screen, gates 6 / 20"),
           ("guard_g6h20", "FedHEP-Guard, gates 6 / 20")]
 
 

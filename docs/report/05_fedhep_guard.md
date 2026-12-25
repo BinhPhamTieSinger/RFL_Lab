@@ -31,6 +31,8 @@ Each row says what the mechanism does, **why it is in the model** (the failure i
 | [6] | Rewind on isolation | resets trunk and root head to before the attacker's first suspicious round | removing an attacker does not remove its backdoor: success kept rising 17–47 points after isolation | 100 rounds: 1 / 17 / 1% → 0 / 1 / 0% | `plus.rewind: trunk_root` |
 | [7] | Depth-exit guard (optional) | at prediction, early-layer classifiers vote when they disagree with the final answer | every training-time screen misses some backdoors; a trigger fools the last layers more than the early ones | undetected backdoor halved (79 → 42%) | `fedhep.exit_guard: true` |
 
+> **Open question since 2026-12-25.** The whole-update signal [1a] also reads each client's private head, which FedHEP keeps at the client. In a full run without it (gates 6 / 20, 15 clients, seed 7, cloud CPU) backdoor success was 78.9% instead of 0.4%, one of three attackers was isolated and so were 8 of 12 honest clients ([chapter 8.2](08_open_problems.md)). Until the repeats without it are in (`gpu_c19`, `acer_c32`), read every backdoor number of this chapter as measured with that extra information.
+
 **Unchanged from FedHEP+:** median reference, robust z with relative floor, evidence $E_i$ with exclusion at $-2.5$ and isolation at $-1.5$, permanent isolation, regrouping by weight similarity, and SCCF at the parents.
 
 **Replaced:** SCCF at the Global step by L0 [5] (SCCF stays at the parents); the root-head signal by the union of two signals [1]; the one-sided cut by a two-sided one [2]. **Removed:** nothing else; FedHEP+ had already removed Defended FedHEP's trust ledger (chapter 4.2).

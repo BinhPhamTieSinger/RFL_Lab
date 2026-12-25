@@ -77,7 +77,7 @@ def test_alone_it_isolates_backdoor_attackers_and_no_honest_client(tmp_path):
     assert r["diagnostics"][0]["class_energy"]["flagged"] == r["diagnostics"][0]["excluded"]   # out from round 1
 
 
-@pytest.mark.parametrize("hide", ["row", "head"])
+@pytest.mark.parametrize("hide", ["row", "head", "both"])
 def test_an_attacker_that_hides_its_target_row_is_not_caught_for_it(tmp_path, hide):
     from rfl.experiment.runner import run_experiment
     r = run_experiment(_cfg(tmp_path, **BASE, **{"attack.kind": "backdoor", "attack.backdoor_fraction": 0.9,

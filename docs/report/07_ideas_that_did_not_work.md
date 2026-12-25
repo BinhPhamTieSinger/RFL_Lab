@@ -535,6 +535,8 @@ Tests: `tests/test_shared_signal.py`. It checks that only the personal heads are
 
 ![Robustness against accuracy for every candidate, paired Acer runs](../figures/acer_guard_tradeoff.png)
 
+**Added on 2026-12-25: a fairer reading.** The whole-update signal it was compared with also reads each client's private head, which FedHEP never sends. Without that head FedHEP-Guard loses the backdoor too, on the one seed run so far (78.9% instead of 0.4%, chapter 8.2). So the shared signal was not simply worse: it was the only whole-update screen that used nothing but what clients really send to Global.
+
 ## 7.7 Phase 9: letting isolated clients back in (Acer)
 
 **The problem it targeted.** Isolation is permanent, so every honest client isolated by mistake is lost for the rest of training (chapter 8.2). Phase 3's readmission (7.1a) failed because attackers recover late in training. Two other rules from the literature give a client back after a fixed time instead of when its score recovers.

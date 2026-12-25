@@ -116,7 +116,7 @@ Detail charts: [No attack](../figures/bench/gg50_a01__clean.png) · [Sign flip](
 
 #### 50 clients, α = 0.5, 10 attackers (`gg50_a05`)
 
-426 of 426 cells run; 914 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 1277 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 50 clients, α 0.5](../figures/bench/overview_gg50_a05.png)
 
@@ -124,15 +124,15 @@ Detail charts: [No attack](../figures/bench/gg50_a05__clean.png) · [Sign flip](
 
 #### 20 clients, α = 0.5, 4 attackers (`gg20_a05`)
 
-304 of 426 cells run; 519 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+426 of 426 cells run; 1278 of 1278 runs (3 seeds per cell).
 
 ![Benchmark overview, 20 clients, α 0.5](../figures/bench/overview_gg20_a05.png)
 
-Detail charts: [No attack](../figures/bench/gg20_a05__clean.png) · [Sign flip](../figures/bench/gg20_a05__sign.png) · [Label flip](../figures/bench/gg20_a05__label.png) · [Random noise](../figures/bench/gg20_a05__noise.png) · [ALIE](../figures/bench/gg20_a05__alie.png) · [Min-Max](../figures/bench/gg20_a05__minmax.png) · [Backdoor](../figures/bench/gg20_a05__backdoor.png)
+Detail charts: [No attack](../figures/bench/gg20_a05__clean.png) · [Sign flip](../figures/bench/gg20_a05__sign.png) · [Label flip](../figures/bench/gg20_a05__label.png) · [Random noise](../figures/bench/gg20_a05__noise.png) · [ALIE](../figures/bench/gg20_a05__alie.png) · [Min-Max](../figures/bench/gg20_a05__minmax.png) · [Backdoor](../figures/bench/gg20_a05__backdoor.png) · [Stealth backdoor](../figures/bench/gg20_a05__stealth.png)
 
 #### 15 clients, α = 0.05, 3 attackers (the paper's setting) (`gg15_a005`)
 
-10 of 426 cells run; 30 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
+136 of 426 cells run; 408 of 1278 runs (3 seeds per cell; a cell with fewer seeds is preliminary).
 
 ![Benchmark overview, 15 clients, α 0.05 (paper)](../figures/bench/overview_gg15_a005.png)
 
@@ -140,13 +140,19 @@ Detail charts: [No attack](../figures/bench/gg15_a005__clean.png) · [Sign flip]
 
 #### Ranking across every setting
 
-Every model that has run every condition of a setting is ranked there on three metrics: worst accuracy under attack, highest backdoor success, and the share of honest clients left out per round with no attack. The score is how many percentage points a model is behind the best model of the setting, averaged over the three metrics and the settings, with equal weights (a choice, not a finding). Settings ranked: D1 (54 models, some cells 2 seeds), D2 (54 models), 30 clients, α 0.5 (54 models), 15 clients, α 0.1 (54 models, some cells 1 seed), 30 clients, α 0.1 (54 models, some cells 1 seed), 50 clients, α 0.1 (54 models, some cells 1 seed), 50 clients, α 0.5 (54 models, some cells 2 seeds).
+Every model that has run every condition of a setting is ranked there on three metrics: worst accuracy under attack, highest backdoor success, and the share of honest clients left out per round with no attack. The score is how many percentage points a model is behind the best model of the setting, averaged over the three metrics and the settings, with equal weights (a choice, not a finding). Settings ranked: D1 (54 models, some cells 2 seeds), D2 (54 models), 30 clients, α 0.5 (54 models), 15 clients, α 0.1 (54 models, some cells 1 seed), 30 clients, α 0.1 (54 models, some cells 1 seed), 50 clients, α 0.1 (54 models, some cells 1 seed), 50 clients, α 0.5 (54 models, some cells 2 seeds), 20 clients, α 0.5 (54 models).
 
-Top five so far: 1. FedHEP+, whole update, no regroup (9.0 points); 2. FedHEP-Guard, gate 6, high side 20 (10.5 points); 3. FedHEP-Guard without rewind, gate 6, high side 20 (10.8 points); 4. FedHEP-Guard (14.0 points); 5. L0 + worker momentum (14.8 points).
+Top five so far: 1. FedHEP+, whole update, no regroup (8.5 points); 2. FedHEP-Guard without rewind, gate 6, high side 20 (9.4 points); 3. FedHEP-Guard, gate 6, high side 20 (9.5 points); 4. FedHEP-Guard (12.7 points); 5. R3, whole update, rewind trunk (13.5 points).
 
 ![Benchmark ranking](../figures/bench/ranking.png)
 
 [//]: # (BENCH:index END)
+
+**Read this first (2026-12-25).** In every run of this benchmark the server's rules could compare the clients' private heads, which FedHEP keeps at the client. Without them backdoor success on one seed rises from 0.6 to 81.9% for FLAME and from 0.4 to 78.9% for FedHEP-Guard ([chapter 8.2](08_open_problems.md)). The backdoor columns of Bulyan, FLAME, `plus_w`, the union screens and FedHEP-Guard are being repeated without the private head (`gpu_c19`).
+
+**Update (2026-12-24: 8,476 of 11,232 runs; nine settings).** Every model on the 156 cells that all 52 models share, and where the backdoor sits: experiment log of 2026-12-24 (evening).
+
+![All 52 models on the same runs](../figures/benchmark_frontier_all.png)
 
 **Update (2026-12-21: every cell run at seven settings; D2 and 30 clients, α 0.5, complete).** GPU server; full tables in the experiment log of 2026-12-21. Cells with one or two seeds are preliminary.
 

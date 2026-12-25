@@ -25,6 +25,7 @@ from rfl.aggregation.momentum import adaptive_momentum_beta
 from rfl.attacks.adaptive import CoordinatedAttack, HistoryAttack, StealthBackdoorAttack
 from rfl.attacks.mixed import MixedAttack
 from rfl.client.fedhep import FedHEPTrainer, HeadMemory, ensemble_logits, head_agreement_logits
+from rfl.client.sgd import cosine_lr
 from rfl.core.interfaces import Attack
 from rfl.core.state import flatten, unflatten
 from rfl.core.types import ClientData, ClientUpdate, DetectionResult, RoundReport
@@ -48,6 +49,7 @@ class FedHEPServer:
         self.attack_stop = 0  # attackers train honestly after this round (0 = never); set by the runner
         self.attack_start = 0  # ... before this round (sleeper)
         self.attack_on = self.attack_off = 0  # on-off cycle from attack_start (0 = always on)
+        self.private_head_sent = True  # False: uploads hold the global model's; set by the runner
         self.unscored = self.attackers  # attackers are not evaluated, as in the authors' evaluate_ensemble
         self.template = {k: v.detach().clone() for k, v in model.state_dict().items()}
         self.global_vec = flatten(self.template)
@@ -101,6 +103,10 @@ class FedHEPServer:
             data = bad.poison_data(cid, data) if bad else data
             targets = bad.poison_labels(data.y_train, self.trainer.num_classes) if bad else None
             self.trainer.train(self.model, data, round_idx, mem, targets)
+            if getattr(bad, "hide", "") in ("features", "both"):
+                sgd = self.trainer.s
+                bad.align_features(self.model, self.clients[cid],
+                                   cosine_lr(round_idx, self.trainer.total_rounds, sgd.lr, sgd.min_lr))
             self.trained[cid] = flatten(self.model.state_dict())
             to_global[cid] = bad.poison_upload(self.trained[cid], start) if bad else self.trained[cid]
             to_parent[cid] = bad.poison_upload(self.trained[cid], start) if bad else self.trained[cid]
@@ -113,13 +119,22 @@ class FedHEPServer:
             mask = ~flat_layout(self.template, {k for k, _ in self.model.named_parameters()}).buffer_mask
             to_global = self.attack.poison_batch(to_global, start, self.attackers, mask)
             to_parent = self.attack.poison_batch(to_parent, start, self.attackers, mask)
-        if getattr(self.attack, "hide", "") and self.attacking(round_idx):
+        if getattr(self.attack, "hide", "") in ("row", "head", "both") and self.attacking(round_idx):
             at, where = 0, {}
             for name, v in self.template.items():
                 where[name], at = slice(at, at + v.numel()), at + v.numel()
             for up in (to_global, to_parent):
                 for c in self.attackers:
                     up[c] = self.attack.hide_head(up[c], start, where["fc2_root.weight"], where["fc2_root.bias"])
+        if not self.private_head_sent:
+            at = 0
+            for name, v in self.template.items():
+                if name.startswith("fc2_local"):
+                    for up in (to_global, to_parent):
+                        for c in up:
+                            up[c] = up[c].clone()     # self.trained keeps the client's own head
+                            up[c][at:at + v.numel()] = start[at:at + v.numel()]
+                at += v.numel()
         return to_global, to_parent
 
     def run_round(self, round_idx: int) -> None:

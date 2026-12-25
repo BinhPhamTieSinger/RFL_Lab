@@ -445,3 +445,32 @@ Arms: `l0st`, L0 with the shared-target test and no similarity screen (`plus.sig
 | P144 | GPU, sign flip, label flip, noise, ALIE and Min-Max: `l0st` is within 0.5 points of `l0ctl` in every condition's mean (the test does not see these attacks and should not react to them) | 0.7 | a larger gap in any |
 | P145 | GPU, 10% relabelled: `l0st` holds at most 3 more of the 21 runs than `l0ctl` | 0.6 | 4 or more |
 | P146 | GPU, attackers that shrink their target row: `guard_g6h20_st` holds more of the 21 runs than `l0st` | 0.8 | as many or fewer |
+## Private-view prediction (`acer_c30a`, `acer_c31`, `gpu_c18`, written 2026-12-25 before any Acer or GPU run)
+
+`fedhep.private_view` scores every evaluated round twice: with FedHEP's normal prediction and with the private view (log 2026-12-25). It changes no model, so both numbers come from the same run and need no twin. "The private view" below means 24 directions. Arm `l0ctl` is L0 with a test that never fires; `l0st` is L0 with the shared-target test. Basis: one calibration run on a cloud CPU (seed 7, 15 clients, α 0.5: backdoor success 68.0% normally, 7.1% with the private view, accuracy 46.6 and 46.1%; without attack 48.5 and 48.6%). P147 to P156 were written while the first test runs of the pilot were still training, before any of their results; P157 before the run with that attacker had started.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P147 | Acer, `l0ctl`, the 12 attacked runs of `acer_c30a`: the private view lowers the mean backdoor success at round 30 to at most a quarter of the normal prediction's | 0.65 | more than a quarter |
+| P148 | Acer, `l0ctl`, no attack, seeds 42 / 123 / 7: the private view's mean accuracy at round 30 is within 1 point of the normal prediction's | 0.7 | more than 1 point below |
+| P149 | Acer, attackers that shrink their target row (`backdoor3_row`): the private view lowers the mean backdoor success to at most a third (it does not look at the row) | 0.6 | more than a third |
+| P150 | Acer, attackers that give stamped images the target class's features (`backdoor3_features`): the private view's mean backdoor success stays above 15% (its known weak point) | 0.65 | at or below 15% |
+| P151 | Acer, 20% relabelled images and one attacker alone: the private view holds at least 5 of the 6 runs | 0.65 | 4 or fewer |
+| P152 | GPU, seven settings, no attack: the private view is at most 1 point less accurate than the normal prediction at every setting | 0.4 | more than 1 point at any setting |
+| P153 | GPU, `l0ctl`, plain, stealth, 2-on-1-off and from-round-10 backdoor: the private view's mean success is at most a quarter of the normal prediction's at at least 6 of 7 settings | 0.55 | at 5 settings or fewer |
+| P154 | GPU: `l0st` with the private view holds at least as many backdoor runs as `l0st` with the normal prediction at every setting, and more in total | 0.75 | fewer at any setting, or no more in total |
+| P155 | GPU: with 48 directions the backdoor succeeds more often than with 24 at all seven settings, with 16 less often than with 24 | 0.6 | any setting out of order |
+| P156 | GPU, 10% relabelled images, `l0ctl`: the private view holds at least 14 of the 21 runs (the shared-target test does not see these attackers) | 0.5 | 13 or fewer |
+| P157 | Acer and GPU, attackers that shrink their row and copy the target class's features (`both`): `l0st` with the private view loses at least 2 of 3 runs on the Acer, so an attacker that knows both defenses still wins | 0.6 | 2 or more held |
+## The defenses without the clients' private heads (`gpu_c19`, `acer_c32`, written 2026-12-25 before any of these runs)
+
+FedHEP keeps the private head at the client, but in every run so far the server's rules and screens compared whole uploads with the private head in them (log 2026-12-25, second entry). `fedhep.private_head_sent: false` removes it. Arms end in `_np`; twins are the benchmark's runs with the same seed. "Held": backdoor success at round 30 at or below 5%. Basis: which clients the rules let in on recorded uploads (seeds 7 and 42, rounds 10 to 30, cloud CPU): without the private head FLAME let in 59 of 60 attacker uploads, with it none.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P158 | GPU, D1, D2 and 30 clients, plain and stealth backdoor (18 runs): FLAME holds at most 6 (with the private head it held every run) | 0.65 | 7 or more |
+| P159 | Same 18 runs: `guard_g6h20` holds at most 9 | 0.6 | 10 or more |
+| P160 | Same 18 runs: `plus_w` holds at most 6, and Bulyan at most 6 | 0.55 | 7 or more in either |
+| P161 | Same 18 runs: `l0st` holds at least 15, because its test reads only the shared root head | 0.65 | 14 or fewer |
+| P162 | Acer, 12 attacked runs of seeds 42 / 123 / 7: the candidate holds at most 6 (with the private head 10), `l0st` at least 10 | 0.55 | either part fails |
+| P163 | GPU, sign flip and ALIE: every arm's mean accuracy is within 2 points of its twin's, because these attacks change all weights and not only what the private head shows | 0.65 | a larger gap in any arm |

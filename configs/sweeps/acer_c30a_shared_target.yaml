@@ -1,4 +1,4 @@
-# Acer (XPU), 2026-12-24 (P132-P136), part a. The shared-target test (plus.class_energy 4) on L0 alone: no
+# Acer (XPU), 2026-12-24 (P132-P136, P147, P148), part a. The shared-target test (plus.class_energy 4) on L0 alone: no
 # similarity screen; the test flags the clients that push the same class row of the root head, leaves them out that
 # round and isolates them after 2 flagged rounds. l0ctl is the same server with a cut the test never reaches: with no
 # attack the two must be identical unless the test fires. Second twin: the candidate (acer_c19, acer_c21, acer_c23).
@@ -9,6 +9,7 @@ common:
   run.deterministic: true
   fedhep.exit_guard: true
   fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]   # evaluation only (2026-12-25, P147-P151)
 axes:
   - x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
     x19_a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,

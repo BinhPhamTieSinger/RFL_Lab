@@ -1359,8 +1359,54 @@ Coverage: SafeguardSGD and DeFL were read in excerpts of their full text through
 
 **What this leaves for the shared-target test** (log 2026-12-24, `plus.class_energy`). Three of its parts are known: reading a client's labels from the last layer (all of the above), the energy share of an output neuron (DeepSight) and adding the neurons up over clients to find the attacked class (LFighter). What was not found in these papers is the decision that nobody attacks: a level for the summed statistic that honest, skewed clients stay below, so that a round without an attack removes nobody. **It should be presented as a calibrated extension of LFighter and DeepSight, not as a new signal**, and FedDSG has to be read before any claim about its novelty.
 
+**Correction (2026-12-25).** A closer paper was missed on 2026-12-24: NeuDFL, [Fan et al. 2026](https://doi.org/10.1109/JIOT.2026.3676632) (not read in full). By its abstract it takes class-wise statistics of the last layer's parameters, identifies the attacked class from them and filters clients with an adaptive threshold under non-IID data. That is the shared-target test's plan, step by step. Until NeuDFL has been read and run beside it, the shared-target test should not be claimed as new, not even as the first one with a threshold.
+
 **What the papers warn about.** FLAB's authors report that it fails when the attacker keeps its label distribution unchanged. DeepSight reports no detection at a 5% poison rate in its test. DeepSight tests an attacker that freezes its output layer and reports that it gains nothing in their setting, and BoBa tests clients that falsely claim classes; the other three test no attacker that knows the defense. In this project's pilot, few or no attackers are found at 10–20% relabelled images, and an attacker that shrinks the row the test reads is not found while its backdoor reaches 75.5%.
 
 **Settings differ.** These papers evaluate mostly 10-class data (MNIST, Fashion-MNIST, CIFAR-10, digits). The shared-target test needs many classes: in a simulation of label shares with 10 classes, its first version (cut 3) found no attacker at any poison rate.
 
 Coverage: the papers came through an automatic summary of their full text, not the text itself, so an exact number should be checked in the paper before it is reused. DeepSight was read in two parts that may not cover all of it. Sources: OpenAlex, SciSpace, Lacuna Research and web search, 2026-12-24; arXiv itself was not searched for the last few weeks.
+
+
+## Part 8 (2026-12-25): The whole defense literature paper by paper, and what our own runs say about each idea
+
+**Question.** Part 7 rested on six papers. What do all the others do, which ideas have we not tried, and which of them could break the trade-off?
+
+**What was read.** Two sources were merged: the OpenAlex records of Part 7 and 28 SciSpace searches of 100 results each, by kind of defense and by year. That gives **2,200 different papers**, of which 1,853 are about attacks on, or defenses of, federated or distributed learning. All 692 of them that deal with backdoors or targeted attacks were read as title plus a one-line summary; the other 1,161 (untargeted Byzantine attacks, special domains) by title. Five were then opened, as an automatic summary of the full text (Qin et al., Hammer and Anvil) or in excerpts of it (FL-PLAS, ORAN-DEFEND, PFedBA). **So the breadth is real but shallow: a line like "papers do X" rests on titles and summaries unless a paper is cited.** The full list, with a link, what was read and the ideas each paper uses, is in `docs/results/papers_screened.csv`.
+
+**What the papers do, and what happened when we tried it.** The counts come from keywords in title and summary (a paper can count more than once; 658 match none), so they are rough. "Tried" means the core idea was run in this project, not the paper's exact method.
+
+| Idea | Papers | Tried here | Result in our runs |
+|---|---|---|---|
+| Compare whole updates: distance, similarity, clusters | 410 | FedHEP+, FedHEP-Guard, Krum, Median, FLAME; 7 screens in the bank | the trade-off itself: similarity finds attackers and unusual honest clients together |
+| (same, without the clients' private heads) | | FLAME, FedHEP-Guard, one full run each | 0.6 to 81.9% and 0.4 to 78.9% backdoor success: they worked through a head FedHEP never sends (log 2026-12-25) |
+| Client history, trust, reputation | 395 | evidence over rounds, windows, readmission, own-baseline replay | moves along the same trade-off (report 8.2) |
+| Server data, probes, synthetic data | 171 | FLTrust, probe logits | FLTrust holds no backdoor run in the benchmark |
+| Clip, add noise, sparsify | 161 | norm clipping, weak noise, sign voting (bank) | no rule removes an implanted backdoor without losing accuracy |
+| Hidden features or activations | 157 | depth exits (`exit_guard`) | 47.9 to 31.6% success under L0 at 0.3 points |
+| Repair: prune, unlearn, distil | 141 | rewind | raises the runs held, costs about 3 points |
+| **Client-side or personal models** | 133 | head agreement; **new: 38 prediction designs (bank)** | **44 to 68% down to 5 to 12%, below** |
+| Spectral, frequency, components | 76 | 3 screens (bank) | the main component of the updates ranks attackers first (0.97 to 1.0) but flags 20% of honest uploads without attack on another seed; the spectral cut does not rank them |
+| Layers, neurons, parameters | 73 | critical layers, 2 layer screens (bank) | in the union screen |
+| Learned or game-based rules | 67 | not tried | needs far more runs than we have |
+| Graphs, collusion | 62 | FoolsGold-like and FedCut-like screens (bank) | whole update: no; root head only: ranks the plain backdoor perfectly, not the attackers that hide |
+| Last layer, label statistics | 28 | shared-target test, LFighter, DeepSight, FLAB | works, until the attacker hides (Part 7) |
+| Rebuild the trigger | 16 | not tried | needs an optimization per class and client; 100 classes make it expensive |
+| Check inputs at prediction time | 15 | depth exits; **new: private-view prediction** | below |
+
+**Three papers describe our problem exactly.**
+- *When Ranking Survives but Filtering Fails* ([2026 preprint](https://doi.org/10.5281/zenodo.23447482), not read in full) separates "does the score rank attackers first" from "does its threshold work". Our bank shows the same. Four screens rank the plain backdoor's attackers first in every round on both seeds: the shared-target test in two versions, the closest two clients in the root head, and the largest class share of one client. With a threshold taken from one run without attack, the last two still miss 6 to 50% of the attacker uploads and flag honest clients in the run without attack on the other seed.
+- *Multi-Seed Reliability and Trajectory Analysis of Direction-Alignment Backdoor Defenses* ([Liu et al. 2026](https://doi.org/10.1109/ICICC71012.2026.11637489), not read in full) reports that the same defense splits into runs that hold and runs that fail depending on the seed, as ours do on seed 7.
+- *Hammer and Anvil* ([Fenaux et al. 2025](https://doi.org/10.48550/arXiv.2509.08089)) argues that defenses that limit or detect large deviations and defenses that remove small ones leave a gap when used alone, and that an adaptive attacker finds it. Their fix pairs one of each kind. They repair the model with clean data at the server; we have none there.
+
+**The idea this led to: let the client refuse the backdoor.** The GPU logs show the backdoor in the heads that clients share and hardly in the private head (log 2026-12-24, evening). The literature explains it and warns about it:
+- **Private classifiers block backdoors.** [Qin et al. 2023](https://doi.org/10.1145/3580305.3599898) compare personalized methods on CIFAR-10 and find that sharing the feature extractor but not the classifier (FedRep) is robust although the extractor itself learns the trigger. Re-initialising the classifier and refitting it on local data for 10 epochs ("Simple-Tuning") cut a BadNets backdoor from 76.5 to 6.4% on a small network and from 89.2 to 39.3% on ResNet-18; fine-tuning without re-initialising did nothing. [FL-PLAS](https://doi.org/10.48550/arXiv.2505.12019) (Zhang et al. 2025, read in excerpts) never shares the classifier.
+- **But client-side defenses fail alone.** [Lachnit et al.](https://doi.org/10.48550/arXiv.2612.22543) (AAAI 2027, abstract and excerpts only, not read in full) show that boosted uploads overcome them, and that they complement server-side rules, which reject exactly those uploads. L0 is such a rule.
+- **Projecting onto the directions clean data uses is known, in another field.** [Bharti et al. 2022](https://doi.org/10.48550/arXiv.2211.10530) (not read in full) project the observations of a reinforcement-learning policy onto a "safe subspace" of clean states. [ORAN-DEFEND](https://doi.org/10.48550/arXiv.2607.06647) (Uddin et al. 2026, read in excerpts) measures when that works: the share of the trigger's energy outside the subspace. The part inside passes through unchanged.
+- **An attack aimed at private models exists.** PFedBA ([Lyu et al. 2024](https://doi.org/10.48550/arXiv.2406.06207), read in excerpts) optimizes the trigger so that the backdoor task and the main task pull in the same direction, and reaches personalized models. We test a simpler attacker of this kind (`attack.backdoor_hide: features`), not PFedBA itself.
+
+**What we can and cannot claim.** Private-view prediction (`fedhep.private_view`, log 2026-12-25) keeps the shared head, reads it through the subspace of each client's own clean features and adds a vote of its nearest own images. We found no paper that does this for a shared head in federated learning, but the search was by title and summary, and each part is known on its own. It is an adaptation and a combination, not a new principle. The finding that seems to be ours is the measurement: in a hierarchical model with three heads, where the backdoor sits, in all eight settings.
+
+**Papers to read next.** NeuDFL (above) and FedDSG ([Zhang et al. 2026](https://doi.org/10.1186/s42400-026-00625-z)) for the shared-target test; Lachnit et al. in full for private-view prediction.
+
+Coverage: except where marked, papers came through an automatic summary or excerpts of their full text, so an exact number should be checked in the paper before it is reused. Preprints of the last few weeks may be missing. Sources: OpenAlex, SciSpace, Lacuna Research, arXiv records and web search, 2026-12-24 and 25.

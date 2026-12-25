@@ -1,13 +1,16 @@
-# Acer (XPU), 2026-12-24 (P137-P140), part c. Where the shared-target test should fail: attackers that relabel 20%
-# or 10% of their images instead of 50%, one attacker alone, and attackers that know the test and shrink their
-# target row (row) or send the root head back unchanged (head). Arms: the test on L0, the candidate, and the
-# candidate with the test. 5 conditions x 3 arms x 3 seeds = 45 runs, about 18 hours; resumable.
+# Acer (XPU), 2026-12-24 (P137-P140, P157), part c. Where the shared-target test should fail: attackers that relabel
+# 20% or 10% of their images instead of 50%, one attacker alone, and attackers that know the test and shrink their
+# target row (row) or send the root head back unchanged (head). From 2026-12-25 also attackers that know private-view
+# prediction and give stamped images the target class's features (features), and attackers that know both defenses
+# (both: row and features). Arms: the test on L0, the candidate, and the candidate with the test.
+# 7 conditions x 3 arms x 3 seeds = 63 runs, about 25 hours; resumable.
 seeds: [42, 123, 7]
 common:
   run.rounds: 30
   run.deterministic: true
   fedhep.exit_guard: true
   fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]   # evaluation only (2026-12-25, P147-P151)
 axes:
   - x19_a05__backdoor3_p20: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
                              attack.count: 3, attack.backdoor_fraction: 0.2}
@@ -19,6 +22,10 @@ axes:
                              attack.count: 3, attack.backdoor_hide: row}
     x19_a05__backdoor3_head: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
                               attack.count: 3, attack.backdoor_hide: head}
+    x19_a05__backdoor3_features: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                                  attack.count: 3, attack.backdoor_hide: features}
+    x19_a05__backdoor3_both: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                              attack.count: 3, attack.backdoor_hide: both}
   - l0st: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
            plus.signal: none, plus.global_rule: arc_nnm_tm, plus.class_energy: 4}
     guard_w5g6h20: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus,

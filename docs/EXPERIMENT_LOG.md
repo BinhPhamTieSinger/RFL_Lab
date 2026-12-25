@@ -2579,3 +2579,269 @@ New seeds: 15 clients at α 0.5 (seeds 123, 1–5) and α 0.05 (seeds 42, 123), 
 - The recordings cover the first rounds of an attack, and the constants come from one model and one dataset.
 
 **Next.** `acer_c30a`, `acer_c30b`, `acer_c30c` (90 runs) and `gpu_c18_shared_target` (756 runs), predictions P132–P146. **Idea for weak attacks, not built:** at 10–20% relabelled images the attacked class was LFighter's top class in all six rounds, while with no attack no class led for more than three rounds in a row; adding the class ratios up over rounds may find attacks that one round cannot.
+
+## 2026-12-24 (evening) · Results: the benchmark at nine settings, and where the backdoor sits (GPU, 1,506 runs)
+
+> **Added on 2026-12-25:** in all these runs the server's rules could compare the clients' private heads. The backdoor results of Bulyan, FLAME, `plus_w`, the union screens and FedHEP-Guard depend on that (entry of 2026-12-25, night).
+
+**Runs:** the GPU server's push `pc results 2026-12-24_1744`, 1,506 runs. CUDA, seeds 42 / 123 / 7, 30 rounds. The benchmark (`bench_1`–`bench_9`) now has 8,476 of its 11,232 FedHEP-server runs (75%). Four settings are complete for all 52 models: D2, and 20, 30 and 50 clients at α 0.5. New since 2026-12-21: 759 runs at 20 clients, α 0.5; 364 at 50 clients, α 0.5; 2 at 50 clients, α 0.1; and the paper's setting (15 clients, α 0.05), which has started: 381 runs, no attack and sign flip complete, label flip partly. Missing: two of the three seeds for most attacked cells at α 0.1, about a fifth of D1, and the rest of α 0.05.
+
+### 1. All 52 models on the same 156 runs
+
+![Every benchmark model on the same runs](figures/benchmark_frontier_all.png)
+
+Only cells (setting, condition, seed) that all 52 models have run are used, so every model is averaged over the same runs. "Held": backdoor success at round 30 of 5% or less, plain and stealth backdoor (34 runs).
+
+| Model | Accuracy, mean of the 8 conditions | with no attack | Backdoors held | mean success | Honest isolated per run |
+|---|---|---|---|---|---|
+| FedHEP | 39.2% | 52.3% | 0% | 60.8% | 0 |
+| L0 | 47.5% | 51.5% | 0% | 51.4% | **0** |
+| FedHEP+ | 47.6% | 51.1% | 3% | 45.9% | 4.7 |
+| FedHEP+, whole update, no regroup (`plus_w`) | 47.3% | 51.1% | 71% | 7.0% | 4.9 |
+| Union screen, gates 6 / 20 (`r3wc_g6h20`) | 47.2% | 51.1% | 79% | 8.1% | 7.3 |
+| FedHEP-Guard, gates 6 / 20 (`guard_g6h20`) | 44.3% | 48.9% | 88% | 3.8% | 7.5 |
+| Bulyan | 43.2% | 47.7% | 79% | 3.7% | 0 (leaves clients out every round) |
+| FLAME | 41.6% | 43.4% | **100%** | 0.7% | 0 (leaves clients out every round) |
+
+- **The picture of the 12-model comparison holds with all 52 models and more runs:** no model is accurate, holds backdoors and keeps its honest clients.
+- **The simplest screen is among the best.** `plus_w` compares whole updates and does nothing else. It holds 71% with 4.9 honest clients isolated per run, against 79% and 7.3 for the best union screen at the same accuracy.
+- **The rewind costs 3 points.** With gates 6 / 20 it raises the runs held from 79% to 88% and lowers the mean accuracy from 47.2% to 44.3%. With no attack and gate 8 the loss is 0.2 points at D1 but 4.2 at 30 clients and 2.4 at 50 clients (α 0.5).
+
+### 2. The new settings
+
+![Backdoor runs held and no-attack cost, every setting](figures/bench/summary_backdoor_cost.png)
+
+- **20 clients, α 0.5, is the easiest setting:** every model with the union screen, `plus_w` and FLAME hold 6 of 6 backdoor runs. FedHEP+ holds 1, L0 none.
+- **50 clients, α 0.5, with all three seeds:** FedHEP-Guard with gates 6 / 20 holds 5 of 6, the other union models and Bulyan 4 of 6, `plus_w` 2 of 6, FLAME all 6.
+- **FLAME now holds 40 of 40** backdoor runs in eight settings, at 5.6 to 11.3 points below undefended FedHEP with no attack.
+- **The paper's setting (α 0.05), seeds 42 / 123 / 7.** No attack: FedHEP 66.1%, L0 65.7%, FedHEP-Guard 65.3%, FLAME 53.0%. Sign flip: FedHEP 58.1%, L0 62.0%, FedHEP+ 62.7%, FedHEP-Guard 63.6%, union screen and R3 on the whole update 64.2%. Honest clients isolated with no attack: FedHEP+ 5.0, `plus_w` 2.7, FedHEP-Guard 1.3, union screen 1.0. The backdoor has not run there yet.
+
+### 3. Under L0 the backdoor sits in the heads that clients share
+
+![Backdoor success of each head under L0](figures/backdoor_heads_l0.png)
+
+Every run logs the backdoor success of each head on its own. This had not been looked at over all runs. Mean over the 40 L0 backdoor runs (34 for Median and Bulyan), round 30:
+
+| Model | Prediction used now | Root head (shared by all) | Parent head (shared by a group) | Private head |
+|---|---|---|---|---|
+| FedHEP | 57.2% | 85.7% | 84.9% | 26.0% |
+| Defended FedHEP | 55.8% | 85.7% | 74.7% | 16.1% |
+| **L0** | **47.9%** | **76.8%** | **67.7%** | **12.6%** |
+| FedHEP+ | 42.4% | 71.7% | 54.1% | 17.5% |
+| Median | 58.1% | 79.5% | 81.3% | 27.3% |
+| Bulyan | 3.7% | 9.1% | 10.9% | 2.0% |
+
+- **In all eight settings the private head is hit far less than the shared heads** (4.5 to 19.4% against 54 to 81%). The trunk has learned the trigger, but a head trained only on the client's own clean images hardly reads it.
+- **This explains why head-agreement prediction hardly helped** (47.9 to 44.9%): it trusts the parent and the private head together, and the parent head is poisoned as well.
+- **What it suggests:** a client can refuse a backdoor when it predicts, with nobody isolated, if it trusts the shared heads only as far as its own clean data supports them. This is tested in the next entry.
+
+Scripts: `scripts/plot_benchmark.py`, `scripts/plot_bench_summary.py`, `scripts/plot_benchmark_frontier.py`, `scripts/plot_backdoor_heads.py`. Results: `docs/results/benchmark.json`, `benchmark_frontier_all.json`, `backdoor_heads.json`.
+
+## 2026-12-25 · Pilot: private-view prediction, and a bank of 38 prediction designs, 20 screens and 19 combination rules (cloud CPU)
+
+**Question.** The benchmark shows that under L0 the backdoor sits in the heads that clients share (entry above). The literature sweep (literature review Part 8, 2,200 papers) lists what others do about backdoors. Which of those ideas works on our models, and can a client refuse the backdoor when it predicts, with nobody isolated?
+
+**Status of these numbers.** Cloud CPU (float32 with bfloat16 autocast, one thread per run), D1 (15 clients, α 0.5, 3 attackers), 30 rounds, L0 (`arc_nnm_tm`). The recorded runs reproduce the GPU's L0 closely: backdoor success at round 30 of 68.0% against 68.8% on seed 7, and 62.2% against 63.6% on seed 42. **Seed 7 with the plain backdoor and without attack was used to choose the design; every other run is a test of it.** No Acer or GPU run exists yet.
+
+### 1. How it was done: record once, test everything on the same models
+
+`scripts/architecture_bank.py` records full L0 runs (every upload and the models at rounds 10, 15, 20, 25 and 30), then scores every idea on those same uploads and models. A design that changes only the prediction can be judged exactly this way, because training does not depend on it. A screen or a combination rule can be judged for one round only: the test shows what it would have done in that round, not where 30 rounds of it would have ended.
+
+### 2. Private-view prediction (`fedhep.private_view`)
+
+**Idea.** A trigger moves an image's features in directions that clean images hardly use, and the shared root head has learned to read those directions as the target class. So a client reads the shared head only through the directions its own clean images use, and lets its own nearest images vote.
+
+**Formulas.** Client $i$ has $n_i$ clean training images with trunk features $h_1, \dots, h_{n_i}$ and labels $y_j$; $(W, b)$ is the shared root head.
+
+$$\mu = \frac{1}{n_i}\sum_j h_j, \qquad V_k = \text{first } k \text{ principal directions of } h_j - \mu, \qquad h' = \mu + V_k V_k^\top (h - \mu)$$
+
+$$s_c = \log \operatorname{softmax}(W h' + b)_c \ \text{ over the classes the client holds}, \qquad v_c = \log\Big(\frac{\sum_{j \in N(h),\, y_j = c} e^{10 \cos(h - \mu,\, h_j - \mu)}}{\sum_{j \in N(h)} e^{10 \cos(h - \mu,\, h_j - \mu)}} + 10^{-4}\Big)$$
+
+$$\text{prediction} = \arg\max_c \; s_c + 0.5\, v_c$$
+
+Legend: $h$ the features of the image to classify (256 numbers); $k = 24$ directions; $N(h)$ the 15 own images nearest to $h$ by cosine; $s$ what the shared head says; $v$ what the client's own images say. The parent and the private head are not used. There is no threshold, no extra training, no change to what is sent, and nobody is flagged or isolated.
+
+**Config.** `fedhep.private_view: [16, 24, 32]` scores the listed numbers of directions beside the normal prediction in every evaluated round (`src/rfl/defense/private_view.py`; logged as `private_view`). It gave the same numbers as the bank at the two rounds compared (20 and 25, run `bd__s7`).
+
+### 3. Result: five to eleven times less backdoor at nearly the same accuracy, but not yet below 5%
+
+![Prediction now against private view, every recorded run](figures/private_view_rounds.png)
+
+| Run, round 30 | Accuracy: now | Accuracy: private view | Backdoor: now | Backdoor: private view |
+|---|---|---|---|---|
+| No attack, seed 7 (design chosen here) | 48.5% | 48.6% | — | — |
+| Backdoor, seed 7 (design chosen here) | 46.6% | 46.1% | 68.0% | **7.1%** |
+| No attack, seed 42 | 46.6% | 47.0% | — | — |
+| Backdoor, seed 42 | 47.0% | 46.5% | 62.2% | **12.4%** |
+| Backdoor, attackers shrink their target row (`row`), seed 7 | 46.6% | 45.7% | 59.1% | **11.8%** |
+| Backdoor, attackers copy the target class's features (`features`), seed 7 | 47.4% | 48.2% | 62.0% | **5.7%** |
+| Backdoor, attackers do both (`both`), seed 7 | 46.5% | 47.5% | 43.8% | **5.2%** |
+
+- **On runs that played no part in the design** the private view cut the backdoor to 12.4% (new seed), 11.8% (attackers that shrink their target row), 5.7% (attackers that copy the target class's features) and 5.2% (attackers that do both), from 44 to 62%.
+- **It stays above the 5% line in every run at round 30** (it is below 5% up to round 20 everywhere, and at round 25 in three of five attacked runs). So it does not replace a defense that removes attackers; it limits the damage of those that get through.
+- **Accuracy at round 30** changes by between −0.9 and +1.0 points: +0.1 and +0.4 without attack. In rounds 20 to 25 it is up to 1.5 points lower.
+- **The attackers that adapt to the private view did not beat it.** Making stamped images look like the target class inside the attacker's own model also makes its backdoor weaker, and the feature shift changes again when honest clients train. A stronger attacker (PFedBA, which optimizes the trigger) is not tested.
+- **The accuracy of the normal prediction shows no sign of the attack** (46.5 to 47.4% under attack, 46.6 to 48.5% without): nobody would notice the backdoor from the accuracy.
+
+**Why it works** (`architecture_bank.py why`, round 30, mean over honest clients). "Outside" is the share of squared length that lies outside the client's 24 directions; "push" is how far the trigger moves the root head's target logit above the mean logit.
+
+| Run | Outside: own images | Outside: trigger shift | Push, all directions | Push inside the 24 directions |
+|---|---|---|---|---|
+| Backdoor, seed 7 | 24% | 65% | 9.9 | 2.6 |
+| Backdoor, seed 42 | 24% | 60% | 8.8 | 3.1 |
+| Backdoor, attackers shrink their target row (`row`), seed 7 | 24% | 55% | 9.7 | 4.8 |
+| Backdoor, attackers copy the target class's features (`features`), seed 7 | 23% | 51% | 6.1 | 1.9 |
+| Backdoor, attackers do both (`both`), seed 7 | 24% | 51% | 5.7 | 2.5 |
+
+### 4. The other 37 prediction designs
+
+![Every prediction design: accuracy without attack against backdoor success](figures/private_view_designs.png)
+
+| Design (mean of seeds 42 and 7, round 30) | Accuracy, no attack | Accuracy, attack | Backdoor |
+|---|---|---|---|
+| Prediction used now (three heads) | 47.6% | 46.8% | 65.1% |
+| Root head alone | 46.8% | 46.0% | 69.6% |
+| Parent and private head together | 47.0% | 45.6% | 38.0% |
+| Private head alone | 45.0% | 43.9% | 13.2% |
+| Fresh head fitted to own images (Simple-Tuning) | 46.6% | 44.8% | 11.8% |
+| Vote of the 15 nearest own images | 46.2% | 45.1% | 4.9% |
+| Nearest class mean of own images | 43.8% | 42.1% | 8.2% |
+| Root head times fresh head | 48.8% | 47.3% | 55.1% |
+| Root and fresh head must agree | 48.5% | 46.9% | 49.4% |
+| Root head, features capped at the own images' range | 46.8% | 46.0% | 69.6% |
+| Root head distilled on own images | 46.5% | 45.1% | 44.6% |
+| Root head in 24 directions of the class means | 47.5% | 45.5% | 19.4% |
+| Root head in 16 directions + vote | 46.5% | 44.5% | 7.7% |
+| Root head in 24 directions, no vote | 47.1% | 45.1% | 16.4% |
+| **Root head in 24 directions + vote (private view)** | 47.8% | 46.3% | 9.8% |
+| Root head in 32 directions + vote | 48.7% | 47.2% | 17.0% |
+| Root head in 40 directions + vote | 48.5% | 47.4% | 25.4% |
+
+- **Trusting only private parts costs accuracy.** The private head, a fresh head fitted to the client's own images and the vote of the nearest own images all keep the backdoor low (the vote alone: 4.9%), but lose 1 to 2.6 points without attack (this is the FedRep and Simple-Tuning idea of the literature). In rounds 1 to 10 a fresh head was 3 to 7 points *more* accurate than the current prediction, so early in training the private part should count more; this is not used yet.
+- **More directions give accuracy and let the backdoor in:** 32 directions with the vote are 0.9 points more accurate without attack than 24, at 17.0% backdoor instead of 9.8%. The number of directions is the one real knob.
+- **Asking the shared and the private head to agree does not work** (product or minimum of both): the shared head is so sure of the target class that it wins.
+- **Capping the features at the range of the client's own images does nothing:** the trigger does not use extreme values, it uses unusual combinations of ordinary ones.
+
+### 5. No way of combining the uploads removes the backdoor
+
+![One global step from the same model under 19 rules](figures/aggregation_bank.png)
+
+One global step from the same model (run `bd__s7`), then the root head alone on 3,000 test images; "honest clients only" leaves out exactly the attackers, which no real rule can do.
+
+| Rule (whole uploads, private heads included) | Round 20: accuracy / backdoor (%) | Round 25 | Round 30 |
+|---|---|---|---|
+| No step (the model the round started from) | 39.1 / 56.1 | 38.8 / 67.6 | 39.2 / 81.7 |
+| Honest clients only (a perfect filter) | 38.2 / 21.3 | 38.8 / 59.4 | 39.3 / 75.0 |
+| Mean (FedAvg) | 38.5 / 72.6 | 39.6 / 81.7 | 38.9 / 86.1 |
+| Median | 38.4 / 59.7 | 39.4 / 73.4 | 39.7 / 81.6 |
+| Trimmed mean | 38.5 / 60.9 | 39.8 / 73.8 | 39.5 / 81.7 |
+| Geometric median (RFA) | 38.9 / 57.5 | 39.4 / 74.6 | 39.4 / 82.4 |
+| Krum | 20.0 / 7.4 | 25.7 / 43.7 | 31.0 / 68.3 |
+| Multi-Krum, 9 of 15 | 37.2 / 17.2 | 38.7 / 58.6 | 39.0 / 73.4 |
+| Bulyan | 36.7 / 22.2 | 38.1 / 60.3 | 38.7 / 75.3 |
+| FLAME | 32.2 / 9.1 | 31.9 / 35.8 | 30.4 / 56.3 |
+| Norm clipping | 38.9 / 61.1 | 39.3 / 75.0 | 39.5 / 83.0 |
+| Clipping and noise (weak privacy) | 34.5 / 41.6 | 32.4 / 55.2 | 30.9 / 66.7 |
+| Sign vote flips the step (robust learning rate) | 37.1 / 40.1 | 37.9 / 60.7 | 38.5 / 80.2 |
+| Only steps that 60% agree on (invariant) | 39.3 / 54.5 | 39.0 / 66.1 | 39.3 / 79.7 |
+| L0 (ARC, NNM, trimmed mean) | 39.0 / 38.5 | 39.7 / 77.8 | 39.3 / 80.6 |
+| L0, root head row by row | 38.3 / 35.2 | 39.3 / 73.3 | 39.4 / 79.3 |
+| L0, target row from the median | 39.0 / 34.2 | 39.8 / 71.8 | 39.3 / 78.7 |
+| L0, root head not updated | 39.1 / 44.9 | 39.5 / 74.2 | 39.4 / 80.9 |
+| L0 without the clients the shared-target test flags | 38.2 / 21.3 | 38.8 / 59.4 | 39.3 / 75.0 |
+
+- **The later, the less even a perfect filter helps:** one step with the honest clients alone takes the backdoor from 56.1 to 21.3% at round 20, from 67.6 to 59.4% at round 25 and from 81.7 to 75.0% at round 30. This fits the backdoor that keeps growing after its attackers leave (report 8.2). Attackers have to be caught before round 15 to 20, or the prediction has to be protected.
+- **Rules that hold it down pay in accuracy:** Krum loses 19 points and FLAME 7 in one step at round 20.
+- **Changing only the root head does not help** (not updating it, or taking its target row from the median): the parent head and the trunk carry the trigger too.
+
+### 6. Twenty screens at the same false-alarm level
+
+![Attackers found and honest uploads flagged by 20 screens](figures/screen_bank.png)
+
+Each screen is the core statistic of a family of published defenses, not a full copy of the paper named. All got their threshold in the same way: the highest value any client reached in the run without attack (`clean__s7`), so none would have flagged anyone there.
+
+- **Only the shared-target test (`plus.class_energy`) finds every attacker without flagging anyone:** 270 of 270 attacker uploads against the plain backdoor (two seeds) and against attackers that copy the target class's features, and 0 of 2,250 honest uploads in the six runs that did not set its threshold, the no-attack run on seed 42 included.
+- **Attackers that shrink their target row escape it** (0 of 180). The best screen left against them is Krum's distance (28 and 38 of 90 uploads), and that one works only because our server sees the private head (next entry).
+- **A threshold does not carry over to another seed for several screens.** With the threshold that flags nobody in the seed-7 run without attack, the seed-42 run without attack still has 28% (any layer unusual), 24% (spectral cut) and 20% (main component) of its honest uploads flagged. This is the trade-off of FedHEP-Guard in one picture: the line between attacker and unusual honest client moves with the data and the round.
+
+### 7. What this means for the model
+
+Two layers cover each other in these runs, and neither isolates an honest client:
+
+| Attacker | Shared-target test on the server (attacker uploads found) | Private view on the client (backdoor, from / to) |
+|---|---|---|
+| Plain backdoor, seeds 7 and 42 | 180 of 180 | 68.0 / 7.1% and 62.2 / 12.4% |
+| Copies the target class's features | 90 of 90 | 62.0 / 5.7% |
+| Shrinks its target row | **0 of 90** | 59.1 / 11.8% |
+| Does both | **0 of 90** | 43.8 / 5.2% |
+
+**The design to test next is L0 with the shared-target test and private-view prediction.** The test removes the attackers that show themselves; the private view cuts the backdoor of those that hide by a factor of five to eight. An attacker that knows both still gets 5 to 12% instead of 44 to 59%. The runs so far apply the layers one at a time; both together are first run in `acer_c30a` and `gpu_c18`.
+
+**Limits.** One setting (D1), one machine, seven recorded runs on two seeds; the design was chosen among 38 on seed 7, so seed 7's numbers for the plain backdoor flatter it. The attacker that copies features is our own simple version, not PFedBA, which optimizes the trigger. Clients with very few images have fewer than 24 directions; at α 0.1 and 50 clients (about 200 images each) this is untested. Private-view prediction stores the client's own features (about 670 by 256 numbers) and needs one matrix decomposition per evaluated round; it adds no communication.
+
+**Next runs.** Acer: `acer_c30a` (now also scored with the private view), `acer_c31_private_view_limits`, `acer_c30b`, `acer_c30c`. GPU: `gpu_c18_shared_target`. Predictions P147 to P156 were written before any test run of this pilot had finished, P157 before the run with that attacker started.
+
+Scripts: `scripts/architecture_bank.py`, `scripts/plot_private_view.py`. Results: `docs/results/architecture_bank.json`. New options: `fedhep.private_view`, `attack.backdoor_hide: features` and `both`. Tests: `tests/test_private_view.py`.
+
+## 2026-12-25 (night) · Finding: the defenses that compare whole uploads catch backdoor attackers through the private head, which FedHEP never sends (cloud CPU)
+
+**In one sentence.** In our simulation every upload holds the client's private head, although FedHEP keeps that head at the client (report chapter 2); the rules and screens that compare whole uploads find backdoor attackers mainly through it. In two full runs without it, FLAME's backdoor success rises from 0.6 to 81.9% and FedHEP-Guard's from 0.4 to 78.9%. So their backdoor results so far do not show what they would do in a real deployment.
+
+### 1. What was found
+
+![Attackers against honest clients, with and without the private head](figures/private_head_screens.png)
+
+`architecture_bank.py heads` takes the uploads of the five attacked runs of the bank (entry above; L0, seeds 7 and 42, 3 attackers of 15) and compares them once whole and once without the private head. "Chance" is the probability that a random attacker scores more suspicious than a random honest client in the same round: 1.0 finds every attacker, 0.5 is a coin flip, and below 0.5 attackers look *more* normal than honest clients.
+
+| Part of the upload | Distance to the 10 nearest uploads: rounds 1–3 / 4–9 / 10–30 | Angle from the median upload: rounds 1–3 / 4–9 / 10–30 | Share of the squared length, rounds 10–30 |
+|---|---|---|---|
+| Whole upload | 0.68 / 1.00 / 1.00 | 0.96 / 0.51 / 0.27 | 100% |
+| Without the private head | 0.19 / 0.10 / 0.45 | 0.94 / 0.28 / 0.17 | 26% |
+| Without private and parent head | 0.25 / 0.16 / 0.62 | 0.94 / 0.53 / 0.03 | 12% |
+| Private head alone | 1.00 / 1.00 / 1.00 | 0.65 / 0.07 / 0.35 | 74% |
+
+What three published rules accept on the same uploads (rounds 1, 2, 3, 5, 10, 15, 20, 25 and 30; 135 attacker uploads, 540 honest ones):
+
+| Rule | Attackers let in: whole upload | Attackers let in: without the private head | Honest left out: whole | Honest left out: without |
+|---|---|---|---|---|
+| FLAME | 18 of 135 | **133 of 135** | 180 of 540 | 242 of 540 |
+| Bulyan | 19 of 135 | **92 of 135** | 154 of 540 | 227 of 540 |
+| Multi-Krum, 9 of 15 | 15 of 135 | **106 of 135** | 150 of 540 | 241 of 540 |
+
+- **Why the private head gives attackers away.** It is never averaged, so it keeps growing on the client's own labels and makes up three quarters of an upload's length from round 10 on. Half of an attacker's images carry the target label, so its private head is unlike any honest one.
+- **Why it cannot be relied on.** The private head never reaches another client. In FedHEP it is not sent at all, and an attacker asked to send it could send any harmless one at no cost to its backdoor.
+- **Without it attackers look more normal than honest clients:** by distance up to round 20, by angle from round 5 to the end (chance below 0.5). Only in the first three rounds does the angle separate them well (0.94). This fits the log of 2026-12-22, where most attackers were isolated in rounds 1 to 5.
+
+### 2. Full runs confirm it
+
+`fedhep.private_head_sent: false` (new option) puts the global model's private head into every upload before the server looks at it; training and prediction stay the same. Backdoor, D1, seed 7, 30 rounds:
+
+| Backdoor, D1, seed 7, round 30 | Accuracy | Backdoor success | Attackers let in |
+|---|---|---|---|
+| FLAME, private head seen (GPU, `gg15_a05__backdoor3__flame_s7`) | 39.7% | 0.6% | all 3 in rounds 1 and 2, none from round 3 on |
+| **FLAME, private head not seen** (cloud CPU) | 43.1% | **81.9%** | **all 3 in every round** |
+| The same run with private-view prediction (24 directions) | 41.4% | 3.5% | — |
+| FedHEP-Guard, gates 6 / 20, private head seen (GPU, `gg15_a05__backdoor3__guard_g6h20_s7`) | 43.6% | 0.4% | all 3 isolated in round 4, and 4 honest clients by round 12 |
+| **FedHEP-Guard, gates 6 / 20, private head not seen** (cloud CPU) | 45.1% | **78.9%** | 1 of 3 isolated (round 9), and **8 of 12 honest clients** by round 27 |
+| The same run with private-view prediction (24 directions) | 45.0% | 6.1% | — |
+
+- **Both are no defense against this backdoor without the private head:** undefended FedHEP reaches 83.4% in the same setting and seed (GPU).
+- **FedHEP-Guard isolates the wrong clients:** eight honest ones and one attacker. On L0's uploads attackers look more normal than unusual honest clients once the private head is gone, so no threshold on that score can be right. Part of the trade-off between backdoor success and honest isolations may come from this; the sweeps will show how much.
+- **Private-view prediction keeps working,** because it does not depend on what the server sees: 3.5 and 6.1%.
+- The twins ran on a GPU and these runs on a cloud CPU. For L0 the two differ by at most 1.4 points of backdoor success, so the machine does not explain a gap of 80.
+
+### 3. What it changes
+
+- **Backdoor results of Bulyan, FLAME, `plus_w`, the union screen and FedHEP-Guard have to be repeated without the private head before they are published.** This includes "FLAME holds 40 of 40" and FedHEP-Guard's 88%. The accuracy results are less affected: sign flip, noise, ALIE and Min-Max change every weight (P163 tests this).
+- **Not affected:** coordinate-wise rules (median, trimmed mean), the root-head signal of FedHEP+, the critical-layer signal (it leaves the personal heads out), and the shared-target test, which reads only the shared root head.
+- **It explains an old result.** The shared signal (Phase 8, report 7.6), which leaves both personal heads out, let the backdoor through on one seed in three. It was rejected for that, but it was the only whole-update screen that used nothing but what clients really send to Global.
+- **A tempting screen that should not be built.** The distance between clients' parent and private heads, corrected for the number of images, found all 12 attackers of four runs (plain backdoor on two seeds, `row` and `features`) by round 2 and flagged nobody in the no-attack run on seed 42 (exploration, not in the bank script). It would make the benchmark look solved, and an attacker could switch it off for free.
+- **What is left on solid ground:** the shared-target test (the shared root head has to carry the backdoor to reach anyone) and private-view prediction (it uses only what the client already has).
+
+### 4. Next runs, before all others
+
+GPU: `gpu_c19_private_head` (315 runs, about 6 hours): L0, Bulyan, FLAME, `plus_w`, the union screen and FedHEP-Guard with gates 6 / 20, and L0 with the shared-target test, all without the private head, at D1, D2 and 30 clients. Acer: `acer_c32_private_head` (30 runs, about 12 hours): the candidate and `l0st`. Predictions P158 to P163. If they confirm this entry, `fedhep.private_head_sent: false` goes into `gpu_c18`, `acer_c30` and `acer_c31` before those run.
+
+**Limits.** Two seeds, one setting, L0's uploads (in the rules' own runs attackers are left out from early on, so the uploads would differ), and one full run each for FLAME and FedHEP-Guard on one seed. The sweeps decide it over three seeds and three settings. Our server follows the authors' code in treating uploads as full models (`src/rfl/server/fedhep_server.py`); whether their defense also compares the private head has not been checked again here.
+
+Scripts: `scripts/architecture_bank.py heads`, `scripts/plot_private_view.py`. Results: `docs/results/architecture_bank.json`. Option: `fedhep.private_head_sent`. Test: `tests/test_private_view.py`.

@@ -83,7 +83,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `backdoor_target` | — | 0 | the class the trigger maps to |
 | `backdoor_fraction` | — | 0.5 | share of an attacker's images that are stamped and relabelled |
 | `scale` | $\lambda$ | 1.0 | backdoor upload boost; above 1 is model replacement |
-| `backdoor_hide` | — | `""` | an attacker that knows `plus.class_energy` (kinds `backdoor`, `stealth_backdoor`): `row`, the change of its target row in the root head is shrunk to its median row's size; `head`, the root head is sent back unchanged |
+| `backdoor_hide` | — | `""` | an attacker that knows `plus.class_energy` (kinds `backdoor`, `stealth_backdoor`): `row`, the change of its target row in the root head is shrunk to its median row's size; `head`, the root head is sent back unchanged. Against `fedhep.private_view` (2026-12-25): `features`, two extra passes after the normal local training pull the features of stamped images onto those of the attacker's own target-class images (weight 30, a tenth of the learning rate); `both`, `features` and `row` together |
 
 ## 9.7 `fedhep` (all FedHEP-family methods)
 
@@ -91,8 +91,10 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 |---|---|---|---|
 | `num_groups` | $K$ | 3 | number of parents (groups) |
 | `similarity_on` | — | `full` | what FedHEP's grouping compares: `full` flat update (authors, dominated by BatchNorm counters) or `weights` only |
+| `private_head_sent` | — | true | true (every run until 2026-12-25): the server's rules, screens and grouping see each client's private head. false: they see the global model's private head in its place, as in a real deployment, where it stays at the client; training and prediction do not change ([chapter 8.2](08_open_problems.md)). Run names end in `_np` |
 | `exit_guard` | — | false | prediction only: also report accuracy and backdoor success with the depth-exit guard ([chapter 5.7](05_fedhep_guard.md)) |
 | `head_agreement` | — | false | prediction only: also report head-agreement inference ([chapter 7.4](07_ideas_that_did_not_work.md)) |
+| `private_view` | $k$ | `()` | prediction only (2026-12-25): a list of numbers of directions, for example `[16, 24, 32]`; for each, also report accuracy, bottom-10% accuracy and backdoor success with private-view prediction ([chapter 8.2](08_open_problems.md)), logged as `private_view: {"24": {pooled_acc, bottom10, asr}}` in every evaluated round. Fixed constants in `src/rfl/defense/private_view.py`: 15 neighbours, sharpness 10, vote weight 0.5 |
 
 ## 9.8 `plus` (method `fedhep_plus`: FedHEP+, drill-down, R2, R3, FedHEP-Guard)
 

@@ -1,0 +1,26 @@
+# Acer (XPU), 2026-12-25 (P149-P151, P157). Private-view prediction (fedhep.private_view) where the shared-target test is
+# blind: L0 without any test (l0ctl, a cut it never reaches) against attackers that shrink their target row (row),
+# give stamped images the target class's features (features) or do both at once (both: adaptive to both defenses),
+# attackers that relabel 20% of their images, and one attacker alone. The same conditions as acer_c30c, so l0st
+# there is the twin with the test.
+# 5 conditions x 1 arm x 3 seeds = 15 runs, about 6 hours. Run it right after acer_c30a.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+axes:
+  - x19_a05__backdoor3_row: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                             attack.count: 3, attack.backdoor_hide: row}
+    x19_a05__backdoor3_features: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                                  attack.count: 3, attack.backdoor_hide: features}
+    x19_a05__backdoor3_both: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                              attack.count: 3, attack.backdoor_hide: both}
+    x19_a05__backdoor3_p20: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                             attack.count: 3, attack.backdoor_fraction: 0.2}
+    x19_a05__backdoor1: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                         attack.count: 1}
+  - l0ctl: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+            plus.signal: none, plus.global_rule: arc_nnm_tm, plus.class_energy: 1000000}

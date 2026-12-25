@@ -6,6 +6,7 @@ common:
   run.deterministic: true
   fedhep.exit_guard: true
   fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]   # evaluation only (2026-12-25, P147-P151)
 axes:
   - x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
                         attack.count: 3}

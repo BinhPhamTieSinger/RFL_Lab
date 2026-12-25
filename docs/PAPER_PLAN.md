@@ -27,6 +27,8 @@ Working titles (pick after the method results):
 | C7 | An influence bound (ARC, NNM, trimmed mean) limits the damage of undetected attackers without false isolations. | **Supported with a caveat** (2026-11-15) | Zero false isolations; best or equal under ALIE, Min-Max and backdoor at α = 0.5 and the best defense at α = 0.2 (+1.6 over FedHEP+ with no attack, every seed). Fails sign flip at α = 0.5 (−4.7 vs FedHEP+). |
 | C8 | FedHEP-Guard improves accuracy and bottom-10% accuracy over FedHEP+, Defended FedHEP and established rules, under crude, adaptive and backdoor attacks, on held-out settings. | **Pending** | Research plan, Stages 2–4. |
 | C9 | Its cost in time and memory is small and measured on two kinds of laptop GPUs. | **Pending** | Stage 1 instrumentation is in place; numbers come with the Phase 6 runs. |
+| C10 | Defenses that compare whole uploads (Krum, Bulyan, FLAME, our whole-update screens) catch backdoor attackers in FedHEP mainly through the private head, which the protocol never sends and an attacker can fake for free. | **Pilot** (2026-12-25) | Recorded uploads, 5 runs, cloud CPU: FLAME lets in 133 of 135 attacker uploads without the private head, 18 with it; full runs on one seed: FLAME 0.6 to 81.9%, FedHEP-Guard 0.4 to 78.9%. Decided by `gpu_c19` and `acer_c32` (P158–P163). |
+| C11 | A client can refuse most of a backdoor when it predicts, by reading the shared head through the subspace of its own clean features. | **Pilot** (2026-12-25) | 5 recorded runs: 44–68% to 5–12%. Not new as a principle (literature review Part 8); decided by `acer_c30a`, `acer_c31`, `gpu_c18` (P147–P157). |
 
 **If C7–C9 fail**, C1–C6 still make a measurement paper (an analysis of why distance-based defenses fail in hierarchical personalized FL, with the negative results). That is publishable at a workshop or as a journal analysis paper, but a main-track paper needs a method that works.
 
@@ -82,6 +84,7 @@ From the literature review (dates must be rechecked on official pages before rel
 - 30 rounds and full participation; the field expects 100+ rounds and partial participation (E6).
 - Attacker fraction fixed at 20% in most settings; q runs vary it.
 - The first held-out seed (2026) has been used once and is now a development data point; new held-out settings are reserved.
+- **Until 2026-12-25 the server saw the clients' private heads** (C10). Every backdoor number of a whole-upload defense in the paper must come from runs with `fedhep.private_head_sent: false`.
 - Results on the Mac (Apple GPU) and the Acer (Intel GPU) are never mixed within a comparison.
 
 ## 8. Sources consulted for this plan (new since the literature review)
