@@ -21,7 +21,19 @@ federation are level, while colluding attackers share their target. So the test 
 A class can be caught when the mean excess over clients is above cut / C (cut 4, C = 100: 4%). The test needs
 colluders (at least three where honest clients train on almost one class each) and many classes: with C = 10,
 honest clients share their main classes too often. An attacker who knows the test can shrink its target row
-(attack.backdoor_hide)."""
+(attack.backdoor_hide).
+
+Zero-sum check (2026-12-26): that edit leaves a trace. One step of cross-entropy training changes the row of class
+c by a sum of (y_c - p_c) h over images with features h. Labels y and probabilities p both add up to 1 over the
+classes, so the changes of all rows add up to zero, whatever the client's data; momentum keeps this, and weight
+decay adds nearly the same vector for everybody. Hence, with g[i] = sum_c dW[i, c] and m its median client,
+
+    gap[i] = || g[i] - m || / || dW[i] ||
+
+is near zero for every client that uploads what training gave it: at most 0.021 for 608 honest client-rounds (15 to
+50 clients, alpha 0.05 to 0.5), and 0.077 or more for the same attackers after they shrink the target row. Shifting
+all coordinates by a multiple of their spread (ALIE) breaks it as well. Uploads that are a multiple of an honest
+one (sign flip) and attackers that restore the sum (hide "balanced") do not."""
 from __future__ import annotations
 
 import torch
@@ -43,6 +55,13 @@ def class_excess(shares: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """(clients, classes) share above the class's median client, and the (classes,) ratio r."""
     excess = (shares - shares.median(dim=0).values).clamp_min(0.0)
     return excess, excess.sum(dim=0) * shares.shape[1] / shares.shape[0]
+
+
+def zero_sum_gap(head_change: torch.Tensor) -> torch.Tensor:
+    """(clients,) gap[i] from the (clients, classes, features) change of the root head's weights."""
+    total = head_change.float().sum(dim=1)
+    size = head_change.float().flatten(1).norm(dim=1)
+    return (total - total.median(dim=0).values).norm(dim=1) / size.clamp_min(1e-12)
 
 
 def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset()

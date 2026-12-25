@@ -349,7 +349,12 @@ run acer_c29b_cycle_seeds                                   # about 6 hours
 run acer_c29c_cycle_off                                     # about 6 hours
 ```
 
-**From 2026-12-25, put these first**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run (`acer_c29`, `acer_c30`, `acer_c31`, `gpu_c18`).
+**From 2026-12-26, run only this**, after `bash scripts/runner_sync.sh acer --update` (it needs the new option `plus.zero_sum`): L0 with the shared-target test and the zero-sum check on five new seeds, so that every condition of `c32` has eight. The files below it wait, because `c32` and the rented cards already answer most of what they ask (log of 2026-12-26).
+```bash
+run acer_c33_two_checks_seeds                               # about 9 hours, 25 runs (P180-P182)
+```
+
+**Waiting since 2026-12-26 (first in line from 2026-12-25)**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run (`acer_c29`, `acer_c30`, `acer_c31`, `gpu_c18`).
 ```bash
 run acer_c32_private_head                                   # about 12 hours, 30 runs: the defenses without the private head (P162), done 2026-12-25
 run acer_c30a_shared_target                                 # about 12 hours, 30 runs (P132-P136, P147, P148)

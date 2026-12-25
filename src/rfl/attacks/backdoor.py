@@ -25,19 +25,28 @@ def stamp_trigger(images: torch.Tensor, size: int = 3) -> torch.Tensor:
     return out
 
 
+def blend_trigger(images: torch.Tensor, share: float = 0.15) -> torch.Tensor:
+    """Copy of `images` with a fixed noise picture mixed into every pixel (Blended, Chen et al., 2017)."""
+    g = torch.Generator().manual_seed(0)
+    pattern = 2 * torch.rand(images.shape[1:], generator=g) - 1      # within +-2 after normalisation
+    return (1 - share) * images + share * 2 * pattern.to(images.device, images.dtype)
+
+
 class BackdoorAttack:
     def __init__(self, target: int = 0, fraction: float = 0.5, scale: float = 1.0, seed: int = 0,
-                 size: int = 3, hide: str = "") -> None:
+                 size: int = 3, hide: str = "", pattern: str = "square") -> None:
         if not 0.0 < fraction <= 1.0:
             raise ValueError("backdoor fraction must be in (0, 1]")
-        if hide not in ("", "row", "head", "features", "both"):
+        if hide not in ("", "row", "head", "features", "both", "balanced", "balanced_both"):
             raise ValueError(f"Unknown backdoor hide {hide!r}")
-        self.hide = hide
+        if pattern not in ("square", "blend"):
+            raise ValueError(f"Unknown backdoor pattern {pattern!r}")
+        self.hide, self.pattern = hide, pattern
         self.target, self.fraction, self.scale, self.seed, self.size = target, fraction, scale, seed, size
         self._cache: dict[int, ClientData] = {}
 
     def trigger(self, images: torch.Tensor) -> torch.Tensor:
-        return stamp_trigger(images, self.size)
+        return blend_trigger(images) if self.pattern == "blend" else stamp_trigger(images, self.size)
 
     def poison_data(self, client_id: int, data: ClientData) -> ClientData:
         """The same images are poisoned every round (chosen once per client from `seed`)."""
@@ -58,20 +67,32 @@ class BackdoorAttack:
     def hide_head(self, upload: torch.Tensor, start: torch.Tensor, weight: slice, bias: slice) -> torch.Tensor:
         """Adaptive to the shared-target test (2026-12-24): what the upload shows of the root head. "row": the
         target row's change is shrunk to the median row's size. "head": the root head goes back as it came. "both":
-        "row" together with "features"."""
+        "row" together with "features". "balanced" (2026-12-26, adaptive to plus.zero_sum as well): "row", and what
+        was taken from the target's row and bias is spread evenly over the other classes, so that the changes still
+        add up to the same total. "balanced_both": "balanced" together with "features"."""
         out = upload.clone()
         if self.hide == "head":
             out[weight], out[bias] = start[weight], start[bias]
             return out
         change = (upload[weight] - start[weight]).view(bias.stop - bias.start, -1)
         size = change.norm(dim=1)
-        change[self.target] *= float(min(1.0, size.median() / size[self.target].clamp_min(1e-12)))
+        keep = float(min(1.0, size.median() / size[self.target].clamp_min(1e-12)))
+        if self.hide.startswith("balanced"):
+            bias_change = upload[bias] - start[bias]
+            for part in (change, bias_change):
+                removed = (1.0 - keep) * part[self.target]
+                part += removed / (part.shape[0] - 1)
+                part[self.target] = part[self.target] - removed * part.shape[0] / (part.shape[0] - 1)
+            out[weight], out[bias] = start[weight] + change.reshape(-1), start[bias] + bias_change
+            return out
+        change[self.target] *= keep
         out[weight] = start[weight] + change.reshape(-1)
         return out
 
     def align_features(self, model: MultiHeadResNet9, data: ClientData, lr: float, weight: float = 30.0,
                        batch: int = 32, passes: int = 2) -> None:
-        """hide "features" and "both": adaptive to a defense that reads the features (rfl.defense.private_view).
+        """hide "features", "both", "balanced_both": adaptive to a defense that reads the features
+        (rfl.defense.private_view).
         `passes` more passes over the attacker's own images, at a tenth of the round's learning rate, pull the
         features of stamped images onto its clean features of the target class (without such images: onto the root
         head's target row), while both shared heads keep learning the clean and the stamped label."""

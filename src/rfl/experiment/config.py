@@ -62,7 +62,11 @@ class AttackConfig:
                                          # "row" (shrinks its target row's change to its median row) | "head"
                                          # (sends the root head back unchanged) | "features" (adaptive to
                                          # fedhep.private_view: stamped images get the target class's features)
-                                         # | "both" ("row" and "features" together)
+                                         # | "both" ("row" and "features" together) | "balanced" (adaptive to
+                                         # plus.zero_sum too: as "row", and the other rows take what the target's
+                                         # row lost) | "balanced_both" ("balanced" and "features" together)
+    backdoor_pattern: str = "square"     # trigger: "square" (white 3 x 3 corner) | "blend" (a fixed noise picture
+                                         # mixed into the whole image at 15%; Blended, Chen et al., 2017)
     mix: tuple = ()                      # kind "mixed": attacker subgroups, each a dict of attack keys with its
                                          # own "kind", "count" and optional "start_round" (rfl.attacks.mixed);
                                          # the run's attacker count is the sum of the counts
@@ -75,6 +79,9 @@ class FedHEPConfig:
     private_head_sent: bool = True       # True (every run until 2026-12-25): the server's rules and screens see
                                          # each client's private head. False: they do not (FedHEP keeps it at the
                                          # client); training and prediction are otherwise the same
+    random_patches: float = 0.0          # > 0 (2026-12-26): honest clients paste a random square (any place, side
+                                         # 2 to 8, random colour or noise) into this share of their training images
+                                         # and keep the label (rfl.client.fedhep.paste_random_patches)
     exit_guard: bool = False             # evaluation only: also score with the depth-exit guard (rfl.defense.
                                          # exit_guard); the main metrics stay the unguarded ones
     head_agreement: bool = False         # evaluation only: also score with head-agreement inference (idea 9:
@@ -170,6 +177,10 @@ class PlusConfig:
                                        # is above this (rfl.defense.shared_target); flagged clients are left out
                                        # that round. Works beside any signal, or alone with signal "none"
     class_energy_patience: int = 2     # flagged rounds (in total, not in a row) after which a client is isolated
+    zero_sum: float = 0.0              # > 0 (2026-12-26; 0.05 is the calibrated cut): also flag clients whose root
+                                       # head changes do not add up over the classes as cross-entropy training
+                                       # makes them (rfl.defense.shared_target.zero_sum_gap); same patience, needs
+                                       # nothing else, works beside any signal or alone
 
 
 @dataclass(frozen=True)

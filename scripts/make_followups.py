@@ -31,6 +31,9 @@ not see each client's private head (fedhep.private_head_sent false). Run it befo
 gpu_c19a_private_head_backdoors.yaml, gpu_c20a_repaired_guard.yaml, gpu_c20b_repaired_hard.yaml (2026-12-25): the
 first part of gpu_c19, then the shared-target test without the private head as the repair (P168-P172). The files
 gpu_c21_* are the same with seeds 1 and 2.
+gpu_c22a_head_checks_patches.yaml, gpu_c22b_head_checks_patches_30.yaml (2026-12-26, log of that date): the zero-sum
+check (plus.zero_sum) and random patches in honest clients' training (fedhep.random_patches) against attackers that
+know the shared-target test, and against a second trigger (P173-P179).
 gpu_c19b_twins.yaml (2026-12-25, last log entry of that date): the ten twins of gpu_c19 with the private head that the
 lab server never ran (D1, seed 123).
 
@@ -164,6 +167,13 @@ REPAIRED = {"l0st_np": NO_PRIVATE["l0st_np"],
             "guard_g6h20_st_np": {**SHARED["guard_g6h20_st"], "fedhep.private_head_sent": False}}
 
 
+# 2026-12-26: two checks of the root head (shared target, zero sum) and random patches in honest clients' training
+_L0Z = {**REPAIRED["l0st_np"], "plus.zero_sum": 0.05}
+DEFENCES = {"l0st_np": REPAIRED["l0st_np"], "l0z_np": _L0Z,
+            "l0rp_np": {**NO_PRIVATE["l0_np"], "fedhep.random_patches": 0.5},
+            "l0zrp_np": {**_L0Z, "fedhep.random_patches": 0.5}}
+
+
 def hard_conditions(n: int) -> dict:
     c, m = shared_conditions(n), round(0.2 * n)
     return {k: c[k] for k in (f"backdoor{m}_burst21", f"backdoor{m}_sleeper10", f"backdoor{m}_p10",
@@ -183,6 +193,20 @@ def shared_conditions(n: int) -> dict:
             f"backdoor{m}_row": {**f, "attack.backdoor_hide": "row"},
             f"backdoor{m}_features": {**f, "attack.backdoor_hide": "features"},
             f"backdoor{m}_both": {**f, "attack.backdoor_hide": "both"}}
+
+
+def adaptive_conditions(n: int) -> dict:
+    """The most telling first: attackers that know both checks, then the known ones, a second trigger and the rest."""
+    c, m = shared_conditions(n), round(0.2 * n)
+    f = c[f"backdoor{m}"]
+    new = {f"backdoor{m}_balanced": {**f, "attack.backdoor_hide": "balanced"},
+           f"backdoor{m}_balboth": {**f, "attack.backdoor_hide": "balanced_both"},
+           f"backdoor{m}_blend": {**f, "attack.backdoor_pattern": "blend"},
+           f"backdoor{m}_blendbal": {**f, "attack.backdoor_pattern": "blend", "attack.backdoor_hide": "balanced"}}
+    order = ("clean", f"backdoor{m}_balanced", f"backdoor{m}_row", f"backdoor{m}", f"backdoor{m}_balboth",
+             f"backdoor{m}_both", f"backdoor{m}_blend", f"backdoor{m}_blendbal", f"backdoor{m}_p10", f"stealth{m}",
+             f"alie{m}", f"sign{m}")
+    return {k: {**c, **new}[k] for k in order}
 
 
 # the global step's assumed attacker count set to 0, otherwise the benchmark models
@@ -383,6 +407,20 @@ def main() -> None:
         head = f"# {name}.yaml with seeds 1 and 2 (2026-12-25), so that these comparisons rest on five seeds.\n"
         (out / f"{name.replace('gpu_c', 'gpu_c21_c')}.yaml").write_text(head + yaml.safe_dump(
             {**spec, "seeds": [1, 2], "axes": [conds, arms]}, sort_keys=False, allow_unicode=True))
+
+    for name, some, arms, seeds in (("gpu_c22a_head_checks_patches", settings[:2], DEFENCES, [42, 123, 7]),
+                                    ("gpu_c22b_head_checks_patches_30", settings[2:],
+                                     {k: DEFENCES[k] for k in ("l0z_np", "l0zrp_np")}, [42, 123, 7])):
+        conds = setting_axis(some, adaptive_conditions)
+        head = ("# GPU server or a rented card (2026-12-26, predictions P173-P179): the shared-target test with the "
+                "zero-sum check (l0z), L0 whose honest clients paste random patches into\n# half of their training "
+                "images (l0rp), and all three (l0zrp), without the private head. Attackers that shrink their target "
+                "row (row, both), that also restore the sum\n# (balanced, balboth), a second trigger (blend, "
+                "blendbal), 10% relabelled images (p10), and the benchmark's backdoors, ALIE and sign flip.\n"
+                f"# Written by scripts/make_followups.py. {len(seeds) * len(conds) * len(arms)} runs; those that "
+                "gpu_c19 and gpu_c20 already have are skipped.\n")
+        (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "seeds": seeds, "axes": [conds, arms]},
+                                                                sort_keys=False, allow_unicode=True))
 
     d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)
     spec = {"seeds": [123], "common": mb.COMMON,

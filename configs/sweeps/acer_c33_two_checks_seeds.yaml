@@ -1,0 +1,25 @@
+# Acer (XPU), 2026-12-26 (P180-P182). L0 with the two checks of the shared head: the shared-target test
+# (plus.class_energy 4) and the zero-sum check (plus.zero_sum 0.05), without the private head. Five new seeds, so that
+# with acer_c32 (l0st_np, seeds 42, 123, 7) every condition has eight, as the candidate has. Where the zero-sum check
+# flags nobody (logged each round), a run is the same as l0st_np's. x19_a05__row3 is new on the Acer: attackers that
+# shrink their target row. 5 conditions x 1 arm x 5 seeds = 25 runs, about 9 hours. The row runs come last.
+seeds: [1, 2, 3, 4, 5]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+  fedhep.private_head_sent: false
+axes:
+  - x19_a05__stealth3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: stealth_backdoor,
+                        attack.count: 3}
+    x19_a05__sleeper3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                        attack.count: 3, attack.start_round: 10}
+    x19_a05__clean: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3}
+    x19_a05__onoff21: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                       attack.count: 3, attack.on_rounds: 2, attack.off_rounds: 1}
+    x19_a05__row3: {data.num_clients: 15, data.alpha: 0.5, plus.global_f: 3, attack.kind: backdoor,
+                    attack.count: 3, attack.backdoor_hide: row}
+  - l0z_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.class_energy: 4, plus.zero_sum: 0.05}

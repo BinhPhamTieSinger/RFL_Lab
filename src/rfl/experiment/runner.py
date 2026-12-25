@@ -145,6 +145,10 @@ def run_experiment(cfg: ExperimentConfig) -> dict[str, Any]:
         if not hasattr(server, "private_head_sent"):
             raise ValueError(f"fedhep.private_head_sent needs a FedHEP-family method, not {cfg.method}")
         server.private_head_sent = False
+    if cfg.fedhep.random_patches:
+        if not hasattr(server, "random_patches"):
+            raise ValueError(f"fedhep.random_patches needs a FedHEP-family method, not {cfg.method}")
+        server.random_patches = cfg.fedhep.random_patches
     if cfg.fedhep.private_view:
         if not hasattr(server, "predict_head"):
             raise ValueError(f"fedhep.private_view needs a FedHEP-family method, not {cfg.method}")

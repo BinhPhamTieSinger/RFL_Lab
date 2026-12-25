@@ -50,6 +50,7 @@ class FedHEPServer:
         self.attack_start = 0  # ... before this round (sleeper)
         self.attack_on = self.attack_off = 0  # on-off cycle from attack_start (0 = always on)
         self.private_head_sent = True  # False: uploads hold the global model's; set by the runner
+        self.random_patches = 0.0  # share of honest clients' images with a random patch; set by the runner
         self.unscored = self.attackers  # attackers are not evaluated, as in the authors' evaluate_ensemble
         self.template = {k: v.detach().clone() for k, v in model.state_dict().items()}
         self.global_vec = flatten(self.template)
@@ -102,8 +103,8 @@ class FedHEPServer:
                 bad = bad.part(cid, round_idx)
             data = bad.poison_data(cid, data) if bad else data
             targets = bad.poison_labels(data.y_train, self.trainer.num_classes) if bad else None
-            self.trainer.train(self.model, data, round_idx, mem, targets)
-            if getattr(bad, "hide", "") in ("features", "both"):
+            self.trainer.train(self.model, data, round_idx, mem, targets, 0.0 if bad else self.random_patches)
+            if getattr(bad, "hide", "") in ("features", "both", "balanced_both"):
                 sgd = self.trainer.s
                 bad.align_features(self.model, self.clients[cid],
                                    cosine_lr(round_idx, self.trainer.total_rounds, sgd.lr, sgd.min_lr))
@@ -119,7 +120,7 @@ class FedHEPServer:
             mask = ~flat_layout(self.template, {k for k, _ in self.model.named_parameters()}).buffer_mask
             to_global = self.attack.poison_batch(to_global, start, self.attackers, mask)
             to_parent = self.attack.poison_batch(to_parent, start, self.attackers, mask)
-        if getattr(self.attack, "hide", "") in ("row", "head", "both") and self.attacking(round_idx):
+        if getattr(self.attack, "hide", "") not in ("", "features") and self.attacking(round_idx):
             at, where = 0, {}
             for name, v in self.template.items():
                 where[name], at = slice(at, at + v.numel()), at + v.numel()

@@ -2,7 +2,7 @@
 import pytest
 import torch
 
-from rfl.defense.shared_target import class_excess, energy_shares, excess_rows
+from rfl.defense.shared_target import class_excess, energy_shares, excess_rows, zero_sum_gap
 from test_screen_fixes import _cfg
 
 BASE = {"plus.signal": "none", "plus.gap_gate": 0, "plus.global_rule": "arc_nnm_tm", "plus.global_f": 2,
@@ -97,3 +97,101 @@ def test_off_is_unchanged_and_options_are_checked(tmp_path):
                 {"attack.kind": "sign_flip", "attack.backdoor_hide": "row"}):
         with pytest.raises(ValueError):
             run_experiment(_cfg(tmp_path / "c", **bad))
+
+
+# ------------------------------------------------------------------- zero-sum check (2026-12-26)
+
+def _trained_heads(clients: int, seed: int) -> torch.Tensor:
+    """Head changes of clients that really train a softmax layer with cross-entropy, momentum and weight decay."""
+    g = torch.Generator().manual_seed(seed)
+    start = 0.1 * torch.randn(10, 16, generator=g)
+    changes = []
+    for _ in range(clients):
+        w = start.clone().requires_grad_()
+        opt = torch.optim.SGD([w], lr=0.05, momentum=0.9, nesterov=True, weight_decay=5e-4)
+        x, classes = torch.rand(200, 16, generator=g), int(torch.randint(2, 11, (1,), generator=g))
+        y = torch.randint(0, classes, (200,), generator=g)
+        for i in range(0, 200, 20):
+            opt.zero_grad()
+            torch.nn.functional.cross_entropy(x[i:i + 20] @ w.T, y[i:i + 20]).backward()
+            opt.step()
+        changes.append((w - start).detach())
+    return torch.stack(changes)
+
+
+def test_trained_heads_add_up_and_an_edited_row_or_a_shift_of_every_weight_does_not():
+    heads = _trained_heads(9, 0)
+    assert float(zero_sum_gap(heads).max()) < 0.01
+    edited = heads.clone()
+    edited[0, 1] *= 0.3                                # hides its target row
+    edited[1] -= 0.5 * heads.std(dim=0)                # ALIE: every weight a little below the mean
+    gap = zero_sum_gap(edited)
+    assert float(gap[:2].min()) > 0.05 and float(gap[2:].max()) < 0.01
+    assert float(zero_sum_gap(torch.cat([heads[:8], 0 * heads[8:]]))[8]) > 0.05    # a head sent back unchanged
+
+
+@pytest.mark.parametrize("hide", ["row", "head", "both"])
+def test_the_zero_sum_check_isolates_attackers_that_edit_the_head_and_no_honest_client(tmp_path, hide):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **BASE, **{"attack.kind": "backdoor", "attack.backdoor_fraction": 0.9,
+                                                 "data.alpha": 100.0, "attack.backdoor_hide": hide,
+                                                 "plus.zero_sum": 0.05}))
+    assert set(r["diagnostics"][-1]["isolated"]) == set(r["attackers"])
+    gaps = r["diagnostics"][0]["zero_sum"]["gaps"]
+    assert {c for c, v in gaps.items() if v > 0.05} == set(r["attackers"])
+    assert max(v for c, v in gaps.items() if c not in r["attackers"]) < 0.01
+
+
+def test_balanced_hides_the_row_and_keeps_the_sum():
+    from rfl.attacks.backdoor import BackdoorAttack
+    g = torch.Generator().manual_seed(0)
+    start, w, b = torch.randn(5 * 4 + 5, generator=g), slice(0, 20), slice(20, 25)
+    up = start + torch.randn(25, generator=g)
+    up[4:8] += 5.0
+    up[21] += 5.0
+    sent = BackdoorAttack(target=1, hide="balanced").hide_head(up, start, w, b)
+    d, e = (sent - start)[w].view(5, 4), (up - start)[w].view(5, 4)
+    assert torch.allclose(d.sum(0), e.sum(0), atol=1e-5)
+    assert float((sent - start)[b].sum()) == pytest.approx(float((up - start)[b].sum()), abs=1e-5)
+    assert float(d[1].norm()) == pytest.approx(float(e.norm(dim=1).median()), rel=1e-4)
+    row = BackdoorAttack(target=1, hide="row").hide_head(up, start, w, b)
+    assert torch.equal(row[b], up[b])                 # "row" is as it was
+
+
+def test_zero_sum_off_and_random_patches_off_change_nothing(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    a = run_experiment(_cfg(tmp_path / "a", **BASE))
+    b = run_experiment(_cfg(tmp_path / "b", **BASE, **{"plus.zero_sum": 0.0, "fedhep.random_patches": 0.0,
+                                                       "attack.backdoor_pattern": "square"}))
+    assert a["final"] == b["final"] and "zero_sum" not in a["diagnostics"][0]
+
+
+# ------------------------------------------------------------------- random patches (2026-12-26)
+
+def test_random_patches_change_one_square_in_about_the_chosen_share_of_images():
+    from rfl.client.fedhep import paste_random_patches
+    torch.manual_seed(0)
+    x = torch.full((2000, 3, 32, 32), 9.0)            # no patch pixel can be 9
+    changed = (paste_random_patches(x, 0.5) != x).any(1)
+    has = changed.flatten(1).any(1)
+    assert 0.45 < float(has.float().mean()) < 0.55
+    rows, cols = changed.any(2).sum(1)[has], changed.any(1).sum(1)[has]
+    assert torch.equal(rows, cols) and int(rows.min()) == 2 and int(rows.max()) == 8
+    assert torch.equal(changed.flatten(1).sum(1)[has], rows * cols)
+    assert bool(changed[:, -1, -1].any()) and bool(changed[:, 0, 0].any())       # reaches every corner
+    assert torch.equal(paste_random_patches(x, 0.0), x)
+
+
+def test_only_honest_clients_paste_patches_and_the_blend_trigger_runs(tmp_path, monkeypatch):
+    from rfl.client.fedhep import FedHEPTrainer
+    from rfl.experiment.runner import run_experiment
+    seen, original = [], FedHEPTrainer.train
+    def train(self, *a, **k):
+        seen.append(a[5])
+        return original(self, *a, **k)
+    monkeypatch.setattr(FedHEPTrainer, "train", train)
+    r = run_experiment(_cfg(tmp_path, **BASE, **{"attack.kind": "backdoor", "attack.backdoor_pattern": "blend",
+                                                 "fedhep.random_patches": 0.5, "run.rounds": 1}))
+    assert [i for i, s in enumerate(seen) if s == 0.0] == sorted(r["attackers"]) and set(seen) == {0.0, 0.5}
+    with pytest.raises(ValueError):
+        run_experiment(_cfg(tmp_path / "x", method="fedavg", **{"fedhep.random_patches": 0.5}))

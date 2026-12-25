@@ -1,0 +1,236 @@
+# GPU server or a rented card (2026-12-26, predictions P173-P179): the shared-target test with the zero-sum check (l0z), L0 whose honest clients paste random patches into
+# half of their training images (l0rp), and all three (l0zrp), without the private head. Attackers that shrink their target row (row, both), that also restore the sum
+# (balanced, balboth), a second trigger (blend, blendbal), 10% relabelled images (p10), and the benchmark's backdoors, ALIE and sign flip.
+# Written by scripts/make_followups.py. 288 runs; those that gpu_c19 and gpu_c20 already have are skipped.
+seeds:
+- 42
+- 123
+- 7
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__clean:
+    data.num_clients: 15
+    data.alpha: 0.5
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3_balanced:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_hide: balanced
+  gg15_a05__backdoor3_row:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: row
+  gg15_a05__backdoor3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__backdoor3_balboth:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_hide: balanced_both
+  gg15_a05__backdoor3_both:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: both
+  gg15_a05__backdoor3_blend:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_pattern: blend
+  gg15_a05__backdoor3_blendbal:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_pattern: blend
+    attack.backdoor_hide: balanced
+  gg15_a05__backdoor3_p10:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_fraction: 0.1
+  gg15_a05__stealth3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: stealth_backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__alie3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.431
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a05__sign3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__clean:
+    data.num_clients: 20
+    data.alpha: 0.2
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4_balanced:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_hide: balanced
+  gg20_a02__backdoor4_row:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_hide: row
+  gg20_a02__backdoor4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__backdoor4_balboth:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_hide: balanced_both
+  gg20_a02__backdoor4_both:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_hide: both
+  gg20_a02__backdoor4_blend:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_pattern: blend
+  gg20_a02__backdoor4_blendbal:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_pattern: blend
+    attack.backdoor_hide: balanced
+  gg20_a02__backdoor4_p10:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_fraction: 0.1
+  gg20_a02__stealth4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: stealth_backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__alie4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.385
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg20_a02__sign4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: sign_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+- l0st_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+  l0z_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+  l0rp_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: arc_nnm_tm
+    fedhep.private_head_sent: false
+    fedhep.random_patches: 0.5
+  l0zrp_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    fedhep.random_patches: 0.5

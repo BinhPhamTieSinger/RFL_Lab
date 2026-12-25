@@ -176,10 +176,10 @@ def test_stop_round_switches_attackers_to_honest_training(tmp_path, monkeypatch)
     poisoned: list[int] = []
     train = FedHEPTrainer.train
 
-    def spy(self, model, data, round_idx, mem, targets=None):
+    def spy(self, model, data, round_idx, mem, targets=None, random_patches=0.0):
         if targets is not None:
             poisoned.append(round_idx)
-        return train(self, model, data, round_idx, mem, targets)
+        return train(self, model, data, round_idx, mem, targets, random_patches)
 
     monkeypatch.setattr(FedHEPTrainer, "train", spy)
     cfg = _cfg(tmp_path, "fedhep", kind="label_flip", count=2, stop_round=1)

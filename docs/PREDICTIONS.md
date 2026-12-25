@@ -505,3 +505,33 @@ The 152 finished lab runs with the private head that `gpu_c19` is compared with 
 | P170 | 2 on 1 off and from round 10 (18 runs): `l0st_np` holds at least 15 | 0.6 | 14 or fewer |
 | P171 | Attackers that shrink their target row and copy the target class's features (`both`, 9 runs): `l0st_np` holds at most 3 (its known weak point) | 0.65 | 4 or more |
 | P172 | 10% relabelled images (9 runs): `l0st_np` holds at most 3 | 0.6 | 4 or more |
+
+## Two checks of the shared head and random patches (`gpu_c22a`, `gpu_c22b`, written 2026-12-26 before any run of either)
+
+Reason: on the first 6 finished runs, attackers that shrink their target row (`attack.backdoor_hide: row`) were never flagged by the shared-target test and kept their backdoor in all 6. Three answers, all with `fedhep.private_head_sent: false`:
+
+- `l0z_np`: `l0st_np` with the zero-sum check (`plus.zero_sum: 0.05`). Cross-entropy training changes the rows of the root head by amounts that add up to zero over the classes; an attacker that shrinks one row breaks that sum. Formula in `rfl.defense.shared_target`.
+- `l0rp_np`: L0 with no screen at all, whose honest clients paste a random square into half of their training images and keep the label (`fedhep.random_patches: 0.5`; the first value tried, none was tuned).
+- `l0zrp_np`: both.
+
+New attackers: `balanced` shrinks the target row and spreads what it removed over the other rows, so both checks are blind to it by construction; `balboth` also copies the target class's features; `blend` uses a second trigger (a fixed noise picture mixed into the whole image at 15%) instead of the white square; `blendbal` is `blend` with `balanced`. D1, D2 (`gpu_c22a`, all four models) and 30 clients (`gpu_c22b`, `l0z_np` and `l0zrp_np`), seeds 42 / 123 / 7. "Held": backdoor success at round 30 at or below 5%. Basis for the check: 608 honest client-rounds recorded on a cloud CPU (gap at most 0.021) and the same attackers with the target row shrunk afterwards (0.077 or more, 152 of 152 above the cut); no full run of any of the three models exists.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P173 | Attackers that shrink their target row (`row`, `both`; 18 runs): `l0z_np` holds at least 16 | 0.75 | 15 or fewer |
+| P174 | No attack (9 runs): `l0z_np` isolates at most 0.2 honest clients per run | 0.85 | more |
+| P175 | ALIE (9 runs): `l0z_np` isolates every attacker in at least 8 | 0.75 | 7 or fewer |
+| P176 | `balanced` (9 runs): `l0z_np` holds at most 2 (its known weak point) | 0.75 | 3 or more |
+| P177 | Plain backdoor, D1 and D2 (6 runs): random patches alone lower the mean backdoor success by at least 20 points against `l0_np` on the same seeds | 0.45 | less than 20 |
+| P178 | `balanced` (9 runs): `l0zrp_np` holds at least 6 | 0.25 | 5 or fewer |
+| P179 | No attack (9 pairs): random patches change the mean accuracy by at least -0.5 points (`l0zrp_np` against `l0z_np`) | 0.55 | a larger loss |
+
+## The two checks on the Acer, five new seeds (`acer_c33`, written 2026-12-26 before any run)
+
+`l0z_np` on D1, seeds 1 to 5; `acer_c32` holds `l0st_np` for seeds 42, 123 and 7, where all 12 attacked runs were held and nobody honest was isolated.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P180 | Stealth, sleeper and 2 on 1 off (15 runs): held in at least 14 | 0.7 | 13 or fewer |
+| P181 | No attack (5 runs): no honest client isolated in any run | 0.75 | one or more |
+| P182 | Attackers that shrink their target row (5 runs): held in all 5 | 0.7 | 4 or fewer |

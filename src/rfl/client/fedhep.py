@@ -80,6 +80,25 @@ def heterogeneity_prior(r_skew: float, gamma: float = 1.0) -> tuple[float, float
 
 # --------------------------------------------------------------------------- local training
 
+def paste_random_patches(images: torch.Tensor, share: float) -> torch.Tensor:
+    """Copy of `images` (N, 3, H, W) in which a random `share` carries one random square: side 2 to 8, anywhere,
+    half of them one random colour, half noise, within the range of normalised pixels. The labels stay, so the
+    client learns that a patch says nothing about the class (2026-12-26). It knows no attacker's trigger."""
+    n, _, height, width = images.shape
+    device = images.device
+    side = torch.randint(2, 9, (n, 1), device=device)
+    top = (torch.rand(n, 1, device=device) * (height - side + 1)).long()
+    left = (torch.rand(n, 1, device=device) * (width - side + 1)).long()
+    rows, cols = torch.arange(height, device=device), torch.arange(width, device=device)
+    inside = (((rows >= top) & (rows < top + side)).unsqueeze(2) &
+              ((cols >= left) & (cols < left + side)).unsqueeze(1)).unsqueeze(1)
+    colour = 4 * torch.rand(n, 3, 1, 1, device=device) - 2
+    noise = 4 * torch.rand_like(images) - 2
+    solid = torch.rand(n, 1, 1, 1, device=device) < 0.5
+    chosen = torch.rand(n, 1, 1, 1, device=device) < share
+    return torch.where(inside & chosen, torch.where(solid, colour, noise), images)
+
+
 class FedHEPTrainer:
     """`alpha_lr_scale` and `prior_mix` are the authors' `ensemble_alpha_lr_scale` and `prior_mix`. The local head
     sees the trunk's features with only `min(1, 10 / C)` of their gradient (their "dimensional capacity" anchor),
@@ -95,11 +114,11 @@ class FedHEPTrainer:
         self.prior_mix = prior_mix
 
     def train(self, model: MultiHeadResNet9, data: ClientData, round_idx: int, memory: HeadMemory,
-              targets: torch.Tensor | None = None) -> None:
+              targets: torch.Tensor | None = None, random_patches: float = 0.0) -> None:
         """Trains `model` in place and updates `memory`. The caller has already loaded the global trunk and root
         head, the group's parent head, and (if any) this client's own local head. `targets` replaces the training
         labels (a label-flipping attacker); label statistics still come from the true labels, as in the
-        authors' code."""
+        authors' code. `random_patches`: see paste_random_patches."""
         C = self.num_classes
         device = data.x_train.device
         lr = cosine_lr(round_idx, self.total_rounds, self.s.lr, self.s.min_lr)
@@ -124,6 +143,8 @@ class FedHEPTrainer:
             for i in range(0, n, batch):
                 idx = order[i:i + batch]
                 x, y = data.x_train[idx], (data.y_train if targets is None else targets)[idx]
+                if random_patches:
+                    x = paste_random_patches(x, random_patches)
                 opt.zero_grad(set_to_none=True)
                 if anchor < 1.0:
                     h = model.extract_features(x)
