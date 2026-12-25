@@ -1,0 +1,230 @@
+# GPU server or a rented card (2026-12-26, predictions P209-P216): four tests of the shared head (shared target, zero sum, undo, peer) and a plain mean of the clients that pass,
+# on every attack that does not know them. No attacker count is assumed.
+# Written by scripts/make_followups.py. 162 runs; those that exist are skipped.
+seeds:
+- 1
+- 2
+- 3
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a05__label3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__label4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: label_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__label6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__clean:
+    data.num_clients: 15
+    data.alpha: 0.5
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__clean:
+    data.num_clients: 20
+    data.alpha: 0.2
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__clean:
+    data.num_clients: 30
+    data.alpha: 0.5
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__sign3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__sign4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: sign_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__sign6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__minmax3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__minmax4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__minmax6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__noise3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: random_noise
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__noise4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: random_noise
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__noise6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: random_noise
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__alie3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.431
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__alie4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.385
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__alie6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.431
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__backdoor3:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__backdoor4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__backdoor6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__backdoor3_sleeper10:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__backdoor4_sleeper10:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__backdoor6_sleeper10:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg15_a05__backdoor3_burst21:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg20_a02__backdoor4_burst21:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg30_a05__backdoor6_burst21:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+- l0_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_robust
+    robust.rule: arc_nnm_tm
+    fedhep.private_head_sent: false
+  plus_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.regroup: true
+    fedhep.private_head_sent: false

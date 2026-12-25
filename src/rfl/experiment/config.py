@@ -182,13 +182,13 @@ class PlusConfig:
                                        # makes them (rfl.defense.shared_target.zero_sum_gap); same patience, needs
                                        # nothing else, works beside any signal or alone
     undo_test: bool = False            # True (2026-12-26): from round 2 on, also flag clients whose root-head
-                                       # change points against the head the round started from (cosine below 0),
-                                       # as reversed updates do; no constant to choose, same patience
+                                       # change points against the head the round started from (cosine below 0 on
+                                       # average so far), as reversed updates do; no constant, same patience
                                        # (rfl.defense.shared_target.head_agreement)
-    label_test: float = 0.0            # > 0 (2026-12-26; 0.6 is the calibrated cut): also flag clients whose
-                                       # images do not look like the classes they teach to the shared head, on
-                                       # average since round 3 below this share of the median client; same
-                                       # patience (rfl.defense.shared_target.taught_agreement)
+    peer_test: float = 0.0             # > 0 (2026-12-26; 0.5 is the calibrated cut): also flag clients whose
+                                       # images do not look like those of the other clients that teach the same
+                                       # classes, on average over the rounds so far below this share of the median
+                                       # client; same patience (rfl.defense.shared_target.peer_agreement)
 
 
 @dataclass(frozen=True)

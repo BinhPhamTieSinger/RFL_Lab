@@ -225,8 +225,9 @@ def general_conditions(n: int, kinds=("label", "noise", "minmax")) -> dict:
 THREE = {"l0t3_np": {**REPAIRED["l0st_np"], "plus.zero_sum": 0.05, "plus.undo_test": True}}
 THREE["t3f0_np"] = {**THREE["l0t3_np"], "plus.global_f": 0}
 # the same day, after four runs: the undo test misses label flippers, so the label test joins it
-FOUR = {"l0t4_np": {**THREE["l0t3_np"], "plus.label_test": 0.6}}
-FOUR["t4f0_np"] = {**FOUR["l0t4_np"], "plus.global_f": 0}
+# (plus.label_test, commit c6fe006e). After 50 runs it gave way to the peer test, and the undo test to its mean over
+# the rounds: h4, a plain mean of the clients that pass, with no attacker count
+H4 = {"h4_np": {**THREE["t3f0_np"], "plus.peer_test": 0.5}}
 
 
 def guessed_conditions(n: int) -> dict:
@@ -480,19 +481,20 @@ def main() -> None:
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "axes": [conds, THREE]}, sort_keys=False,
                                                                 allow_unicode=True))
 
-    for name, kinds, seeds in (
-            ("gpu_c26a_four_tests", ("label", "minmax", "clean", "sign", "noise", "alie"), [42, 123, 7]),
-            ("gpu_c26b_four_tests_backdoors", ("backdoor", "sleeper", "burst", "features", "stealth"), [42, 123, 7]),
-            ("gpu_c26c_four_tests_new_seeds", ("label", "clean", "minmax", "sign", "backdoor"), [1, 2, 3])):
+    kinds = ("label", "clean", "sign", "minmax", "noise", "alie", "backdoor", "sleeper", "burst", "stealth",
+             "features")
+    for name, some, seeds, arms in (
+            ("gpu_c27a_head_tests", kinds, [42, 123, 7], H4),
+            ("gpu_c27b_head_tests_new_seeds", kinds[:9], [1, 2, 3], H4),
+            ("gpu_c27c_rivals_new_seeds", kinds[:9], [1, 2, 3], {k: hidden[k] for k in ("l0_np", "plus_np")})):
         # one attack after the other, so that what the paid hours cut off is whole attacks
-        conds = {k: v for kind in kinds for k, v in setting_axis(
+        conds = {k: v for kind in some for k, v in setting_axis(
             settings, lambda n, kind=kind: general_conditions(n, (kind,))).items()}
-        arms = FOUR if seeds[0] == 42 else FOUR | {k: hidden[k] for k in ("l0_np", "plus_np")}
-        head = ("# GPU server or a rented card (2026-12-26, predictions P201-P208): four tests of the shared head "
-                "(shared target, zero sum, undo, label) on every attack that does not know them.\n"
-                "# l0t4 keeps L0's global step with the true attacker count, t4f0 assumes no attackers (a plain mean of "
-                "the clients that pass).\n"
-                f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs.\n")
+        head = ("# GPU server or a rented card (2026-12-26, predictions P209-P216): four tests of the shared head "
+                "(shared target, zero sum, undo, peer) and a plain mean of the clients that pass,\n"
+                "# on every attack that does not know them. No attacker count is assumed.\n"
+                f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs; those that exist are "
+                "skipped.\n")
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "seeds": seeds, "axes": [conds, arms]},
                                                                 sort_keys=False, allow_unicode=True))
 

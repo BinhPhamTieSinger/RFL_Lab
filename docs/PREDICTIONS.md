@@ -604,3 +604,20 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P206 | Label flip, random noise, Min-Max, ALIE and sign flip: in each, `l0t4_np` or `t4f0_np` has the highest mean of all models run without the private head | 0.4 | another model leads in any |
 | P207 | The five backdoors (45 runs): `t4f0_np` holds at least 43 | 0.6 | 42 or fewer |
 | P208 | New seeds, label flip (9 runs): `l0t4_np` isolates every attacker in at least 8 and at most 2 honest clients in total | 0.55 | either part fails |
+
+**Outcome (05:35, provisional, 50 of 108 runs of `gpu_c26a`, then stopped).** P201 confirmed: label flip, every attacker isolated in 8 of 9 runs of `l0t4_np` (the ninth, 30 clients, seed 7: 5 of 6, and 5 honest clients isolated). P205 on course: with no attack `t4f0_np` has 49.1% at D1 against 47.7% for `l0t4_np`. The other predictions stay open, because two tests were changed, see the next section.
+
+## The head tests as they are now (`gpu_c27`, written 2026-12-26 at 05:38, before any run)
+
+`h4_np`: shared target (`plus.class_energy: 4`), zero sum (`plus.zero_sum: 0.05`), undo test (`plus.undo_test: true`, now the mean over the rounds) and peer test (`plus.peer_test: 0.5`, in place of the label test), then a plain mean of the clients that pass (`plus.global_f: 0`): no attacker count is assumed anywhere. The peer test's cut was chosen on eight recorded runs with seeds 42, 123 and 7; `gpu_c27b` runs nine conditions on seeds 1, 2 and 3, which no choice has seen, and `gpu_c27c` gives L0 and FedHEP+ the same.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P209 | Label flip, sign flip, Min-Max, random noise and ALIE, seeds 42 / 123 / 7 (45 runs): every attacker isolated in at least 43 | 0.7 | 42 or fewer |
+| P210 | The five backdoors (45 runs): held in at least 44 | 0.65 | 43 or fewer |
+| P211 | All 11 conditions (99 runs): at most 6 honest clients isolated in total | 0.6 | 7 or more |
+| P212 | No attack: at least 0.3 points more accurate than L0 (48.8%) in the mean | 0.65 | a smaller lead |
+| P213 | Label flip, sign flip, Min-Max, random noise and ALIE: in each of the five the highest mean accuracy of all models run without the private head | 0.55 | another model leads in any |
+| P214 | The five backdoors: mean accuracy at least that of L0 with the shared-target test (47.6 to 48.3%) in each | 0.6 | lower in any |
+| P215 | New seeds, label flip (9 runs): every attacker isolated in all 9 and no honest client | 0.6 | either part fails |
+| P216 | New seeds, all nine conditions (81 runs): at most 6 honest clients isolated in total, and every backdoor run held | 0.5 | either part fails |

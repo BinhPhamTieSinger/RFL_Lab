@@ -43,19 +43,24 @@ started from and W' = W minus its mean row,
 Training on true labels makes the head surer of what it knows and agrees with it, whatever classes a client holds:
 from round 2 on, all 2,610 honest client-rounds of seven recorded runs (15 clients, alpha 0.5, two seeds) gave
 0.027 or more.
-Uploading the opposite (sign flip) disagrees. The cut is zero, so there is no constant to choose. In round 1 the
-head is random and the test is off.
+Uploading the opposite (sign flip) disagrees. A client is flagged while its agreement, averaged since round 2, is
+below zero, so there is no constant to choose. In round 1 the head is random and the test is off. One round alone
+does not do: four honest clients in two runs fell below zero for two rounds between rounds 13 and 17.
 
-Label test (2026-12-26): do the images that a client teaches as class c look like class c to the shared head? Wrong
-labels pass the undo test too often, because most rows of a skewed client's change only say "none of the classes I
-do not hold". So only the rows it pushes up count, u[i, c] = max(0, sum_k dW[i, c, k]) (features are not negative):
+Peer test (2026-12-26): do the images that a client teaches as class c look like those of the other clients that
+teach class c? Wrong labels pass the undo test too often, because most rows of a skewed client's change only say
+"none of the classes I do not hold". So only the rows a client pushes up count, with weights
+w[i, c] = u[i, c] / sum_c u[i, c], u[i, c] = max(0, sum_k dW[i, c, k]) (features are not negative). The direction
+of such a row is the mean feature of the images taught as c. With D[i, c] that direction after removing what all
+pushed rows have in common (their weighted mean), of unit length,
 
-    taught[i] = sum_c u[i, c] cos(dW[i, c], W'_c) / sum_c u[i, c]
+    peer[i] = sum_c w[i, c] cos(D[i, c], sum_{j != i} w[j, c] D[j, c])
 
-A client is flagged while its taught[i] / median_j taught[j], averaged over the rounds since round 3, is below 0.6.
-Calibrated on five recorded label-flip runs (15 to 30 clients, alpha 0.2 and 0.5): all 19 attackers that no other
-test had taken out were below it by round 7, 17 of them in round 4; the lowest of 90 honest clients in seven other
-runs was 0.69. One round alone does not do: late in training an honest client gave 0.40 to 0.47 for four rounds."""
+A client is flagged while its peer[i] / median_j peer[j], averaged over the rounds so far, is below 0.5. In nine
+recorded runs with label flippers or none (15 to 30 clients, alpha 0.2 and 0.5, rounds 2 to 13) the running mean of
+honest clients was 0.76 or more and that of label flippers 0.25 or less from round 4 on; in seven recorded runs of
+30 rounds the lowest honest running mean was 0.73. One round alone does not do: late in training an honest client
+gave 0.30. Random noise gives 0.18 or less. Reversed updates pass it after a few rounds, hence the undo test."""
 from __future__ import annotations
 
 import torch
@@ -95,14 +100,17 @@ def head_agreement(head_change: torch.Tensor, head: torch.Tensor) -> torch.Tenso
     return (change * centred).sum(dim=(1, 2)) / size.clamp_min(1e-12)
 
 
-def taught_agreement(head_change: torch.Tensor, head: torch.Tensor) -> torch.Tensor:
-    """(clients,) mean cosine of the rows a client pushes up with the shared head's rows of the same classes,
-    weighted by the push."""
-    centred = (head - head.mean(dim=0)).float()
+def peer_agreement(head_change: torch.Tensor) -> torch.Tensor:
+    """(clients,) weighted cosine between the rows a client pushes up and the other clients' rows of the same
+    classes, after removing what all pushed rows have in common."""
     change = head_change.float()
     push = change.sum(dim=2).clamp_min(0.0)
-    cosine = (change * centred).sum(dim=2) / (change.norm(dim=2) * centred.norm(dim=1)).clamp_min(1e-9)
-    return (push * cosine).sum(dim=1) / push.sum(dim=1).clamp_min(1e-9)
+    weight = (push / push.sum(dim=1, keepdim=True).clamp_min(1e-9)).unsqueeze(2)
+    rows = torch.nn.functional.normalize(change, dim=2)
+    common = (weight * rows).sum(dim=(0, 1)) / weight.sum().clamp_min(1e-9)
+    rows = torch.nn.functional.normalize(rows - common, dim=2)
+    peers = (weight * rows).sum(dim=0) - weight * rows
+    return (weight.squeeze(2) * torch.nn.functional.cosine_similarity(rows, peers, dim=2)).sum(dim=1)
 
 
 def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset()

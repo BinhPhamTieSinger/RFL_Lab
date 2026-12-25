@@ -7,7 +7,7 @@ from rfl.defense.shared_target import (
     energy_shares,
     excess_rows,
     head_agreement,
-    taught_agreement,
+    peer_agreement,
     zero_sum_gap,
 )
 from test_screen_fixes import _cfg
@@ -149,7 +149,7 @@ def test_the_zero_sum_check_isolates_attackers_that_edit_the_head_and_no_honest_
     assert max(v for c, v in gaps.items() if c not in r["attackers"]) < 0.01
 
 
-def test_reversed_updates_disagree_with_a_trained_head_and_wrong_labels_teach_the_wrong_classes():
+def test_reversed_updates_disagree_with_a_trained_head_and_wrong_labels_with_the_other_clients():
     g = torch.Generator().manual_seed(0)
     means = 2.0 * torch.rand(10, 16, generator=g)
 
@@ -167,30 +167,32 @@ def test_reversed_updates_disagree_with_a_trained_head_and_wrong_labels_teach_th
     head = torch.zeros(10, 16)
     for _ in range(5):
         head = head + train(head, list(range(10)))
-    held = [list(range(10)), [0, 1, 2], [3, 9, 5], [1, 4, 6, 7]]
+    held = [list(range(10)), [0, 1, 2, 3], [3, 9, 5], [1, 4, 6, 7], [2, 8, 9], [0, 5, 6, 8], [4, 7, 1]]
     honest = torch.stack([train(head, c) for c in held])
-    wrong = torch.stack([train(head, c, flip=True) for c in held])
     assert float(head_agreement(honest, head).min()) > 0 > float(head_agreement(-1.5 * honest, head).max())
-    taught = taught_agreement(torch.cat([honest, wrong]), head)
-    assert float(taught[4:].max()) < 0.6 * float(taught[:4].min())
+    for start in (head, torch.zeros(10, 16)):          # no trained head needed
+        wrong = [train(start, c, flip=True) for c in ([0, 1, 2, 3], [4, 7, 8])]
+        changes = torch.stack([*(train(start, c) for c in held), *wrong])
+        share = peer_agreement(changes) / peer_agreement(changes).median()
+        assert float(share[:7].min()) > 0.5 > float(share[7:].max())
 
 
 @pytest.mark.parametrize("kind", ["label_flip", "sign_flip"])
-def test_the_undo_and_label_tests_wait_for_a_trained_head_and_off_changes_nothing(tmp_path, kind):
+def test_the_undo_test_waits_for_a_trained_head_and_off_changes_nothing(tmp_path, kind):
     from rfl.experiment.runner import run_experiment
-    over = {**BASE, "attack.kind": kind, "data.alpha": 100.0, "run.rounds": 4}
-    r = run_experiment(_cfg(tmp_path / "a", **over, **{"plus.undo_test": True, "plus.label_test": 0.6}))
-    undo, label = ([d[k] for d in r["diagnostics"]] for k in ("undo_test", "label_test"))
+    over = {**BASE, "attack.kind": kind, "data.alpha": 100.0, "run.rounds": 3}
+    r = run_experiment(_cfg(tmp_path / "a", **over, **{"plus.undo_test": True, "plus.peer_test": 0.5}))
+    undo, peer = ([d[k] for d in r["diagnostics"]] for k in ("undo_test", "peer_test"))
     assert undo[0] == {"flagged": [], "agreement": {}} and len(undo[1]["agreement"]) > 0
-    assert label[0] == label[1] == {"flagged": [], "mean": {}} and len(label[2]["mean"]) > 0
-    for d, u, b in zip(r["diagnostics"], undo, label, strict=True):
+    assert len(peer[0]["mean"]) > 0
+    for d, u, b in zip(r["diagnostics"], undo, peer, strict=True):
         assert set(u["flagged"]) | set(b["flagged"]) <= set(d["excluded"])
-        assert all(u["agreement"][c] < 0 for c in u["flagged"]) and all(b["mean"][c] < 0.6 for c in b["flagged"])
+        assert all(u["agreement"][c] < 0 for c in u["flagged"]) and all(b["mean"][c] < 0.5 for c in b["flagged"])
     a = run_experiment(_cfg(tmp_path / "b", **over))
-    b = run_experiment(_cfg(tmp_path / "c", **over, **{"plus.undo_test": False, "plus.label_test": 0.0}))
-    assert a["final"] == b["final"] and not {"undo_test", "label_test"} & set(a["diagnostics"][0])
+    b = run_experiment(_cfg(tmp_path / "c", **over, **{"plus.undo_test": False, "plus.peer_test": 0.0}))
+    assert a["final"] == b["final"] and not {"undo_test", "peer_test"} & set(a["diagnostics"][0])
     with pytest.raises(ValueError):
-        run_experiment(_cfg(tmp_path / "d", **over, **{"plus.label_test": 1.5}))
+        run_experiment(_cfg(tmp_path / "d", **over, **{"plus.peer_test": 1.5}))
 
 
 def test_balanced_hides_the_row_and_keeps_the_sum():

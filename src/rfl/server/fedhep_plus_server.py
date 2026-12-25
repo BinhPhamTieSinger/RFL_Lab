@@ -41,7 +41,7 @@ from rfl.defense.shared_target import (
     energy_shares,
     excess_rows,
     head_agreement,
-    taught_agreement,
+    peer_agreement,
     zero_sum_gap,
 )
 from rfl.defense.soft_cosine import coordinate_median
@@ -50,6 +50,14 @@ from rfl.models.resnet9 import MultiHeadResNet9
 from rfl.server.defended_fedhep_server import DefendedFedHEPServer
 
 AGREE_ROUNDS = 5   # two-signal: both signals below -evidence_cut in one of a client's last 5 scored rounds (8.2)
+
+
+def running_means(history: dict[int, list[float]], clients: Sequence[int], values: Sequence[float]
+                  ) -> dict[int, float]:
+    """Add this round's values and return each client's mean over the rounds so far."""
+    for c, v in zip(clients, values, strict=True):
+        history.setdefault(c, []).append(v)
+    return {c: sum(history[c]) / len(history[c]) for c in clients}
 
 
 class FedHEPPlusServer(DefendedFedHEPServer):
@@ -63,7 +71,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
                  clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
                  class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
-                 undo_test: bool = False, label_test: float = 0.0) -> None:
+                 undo_test: bool = False, peer_test: float = 0.0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -150,14 +158,15 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError("class_energy_patience must be positive")
         if zero_sum < 0:
             raise ValueError("zero_sum is a share of the head's change, above 0 (0: off)")
-        self.head_tests = bool(class_energy or zero_sum or undo_test or label_test)
+        self.head_tests = bool(class_energy or zero_sum or undo_test or peer_test)
         if screen.signal == "none" and not self.head_tests:
             raise ValueError("signal 'none' screens nobody: it needs a test of the shared head")
-        if not 0 <= label_test < 1:
-            raise ValueError("label_test is a share of the median client's agreement, below 1 (0: off)")
+        if not 0 <= peer_test < 1:
+            raise ValueError("peer_test is a share of the median client's agreement, below 1 (0: off)")
         self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
-        self.zero_sum, self.undo_test, self.label_test = zero_sum, undo_test, label_test
-        self.taught: dict[int, list[float]] = {}   # client -> agreement over the median client's, since round 3
+        self.zero_sum, self.undo_test, self.peer_test = zero_sum, undo_test, peer_test
+        self.undo_history: dict[int, list[float]] = {}   # client -> its agreement with the head, per round
+        self.peer_history: dict[int, list[float]] = {}   # client -> its peer agreement over the median client's
         self.energy_rounds: dict[int, int] = {}   # client -> rounds flagged by the shared-target test
         self.energy_targets: set[int] = set()     # classes it has caught so far
         sizes = [(name, v.numel()) for name, v in self.template.items()]
@@ -294,8 +303,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         sum_gaps: dict[int, float] = {}
         undo_flagged: set[int] = set()
         agreements: dict[int, float] = {}
-        label_flagged: set[int] = set()
-        taught_mean: dict[int, float] = {}
+        peer_flagged: set[int] = set()
+        peer_mean: dict[int, float] = {}
         if self.head_tests:
             senders = [c for c in ids if c not in isolated]
             heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders]
@@ -314,22 +323,21 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
         if self.undo_test and round_idx > 1:     # in round 1 the head is random: nothing to undo
             head = start[self.root_weight].view(self.trainer.num_classes, -1)
-            agreements = dict(zip(senders, head_agreement(heads, head).tolist(), strict=True))
+            agreements = running_means(self.undo_history, senders, head_agreement(heads, head).tolist())
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
             against = [c for c, a in agreements.items() if a < 0 and c not in energy_flagged | sum_flagged]
             undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
-        if self.label_test and round_idx > 2:
-            taught = taught_agreement(heads, start[self.root_weight].view(self.trainer.num_classes, -1))
-            middle = float(taught.median())
-            if middle > 0:
-                for c, t in zip(senders, (taught / middle).tolist(), strict=True):
-                    self.taught.setdefault(c, []).append(t)
-            taught_mean = {c: sum(self.taught[c]) / len(self.taught[c]) for c in senders if c in self.taught}
-            others = energy_flagged | sum_flagged | undo_flagged
+        if self.peer_test:
+            others = energy_flagged | sum_flagged | undo_flagged    # caught this round: not a peer to compare with
+            rows = [i for i, c in enumerate(senders) if c not in others]
+            peer = peer_agreement(heads[rows])
+            if float(peer.median()) > 0:
+                peer_mean = running_means(self.peer_history, [senders[i] for i in rows],
+                                          (peer / peer.median()).tolist())
             room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
-            low = [c for c, t in taught_mean.items() if t < self.label_test and c not in others]
-            label_flagged = set(sorted(low, key=lambda c: taught_mean[c])[:room])
-        head_flagged = energy_flagged | sum_flagged | undo_flagged | label_flagged
+            low = [c for c, share in peer_mean.items() if share < self.peer_test]
+            peer_flagged = set(sorted(low, key=lambda c: peer_mean[c])[:room])
+        head_flagged = energy_flagged | sum_flagged | undo_flagged | peer_flagged
         if self.head_tests:
             for c in head_flagged:
                 self.energy_rounds[c] = self.energy_rounds.get(c, 0) + 1
@@ -481,8 +489,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                     if self.zero_sum else {}),
                                  **({"undo_test": {"flagged": sorted(undo_flagged), "agreement": agreements}}
                                     if self.undo_test else {}),
-                                 **({"label_test": {"flagged": sorted(label_flagged), "mean": taught_mean}}
-                                    if self.label_test else {}),
+                                 **({"peer_test": {"flagged": sorted(peer_flagged), "mean": peer_mean}}
+                                    if self.peer_test else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}
                                     if self.signal_evidence else {}),
