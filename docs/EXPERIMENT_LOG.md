@@ -3121,5 +3121,28 @@ A flagged client is left out that round and isolated for good after two flagged 
 | Trimmed mean | 46.0% | 53.0% | – | – |
 | L0 + shared-target test | 44.3% | 52.3% | 1 of 21 | 0 |
 
-The other attacks, the backdoors and the new seeds are running.
+**6. Two faults, and the tests as they are now (05:30 to 05:40).** The runs of `gpu_c26a` that had finished showed:
 
+- *Min-Max:* 39 of 39 attackers isolated in round 2, no honest client, with both models.
+- *Label test:* in one of 18 label-flip runs (`l0t4_np`, 30 clients, seed 7) it isolated the honest clients 4 and 12 in round 4 and missed one attacker. Clients 4 and 12 hold classes that the model learns slowly: in runs where they stayed in, their share of the median rose from 0.5 or 0.6 to 0.8, while that of label flippers fell. In the same run the shared-target test isolated three honest clients (3, 13 and 29) in round 29, whose main class is the same. That fault remains.
+- *Undo test:* with no attack at D1 it isolated four honest clients in two runs of `l0t4_np`, whose cosine fell below zero for two rounds between rounds 13 and 17.
+- *No attack:* the plain mean (`t4f0_np`) reaches 49.1% at D1, L0 48.1%.
+
+Four ways to score the recorded label flippers were compared on eight recorded runs. The lowest running mean of an honest client against the highest of a label flipper in round 5: share of the median agreement with the shared head 0.47 against 0.87 (30 clients, seed 7); the same relative to the clients that push the same classes 0.50 against 0.91; agreement with the *other clients'* rows of the same classes 0.87 against 0.19. The last one replaces the label test:
+
+$$p_i=\sum_c w_{ic}\cos\Big(D_{ic},\sum_{j\ne i}w_{jc}D_{jc}\Big),\qquad w_{ic}=\frac{u_{ic}}{\sum_{c'}u_{ic'}},\quad u_{ic}=\max\Big(0,\sum_k\Delta W_{ick}\Big)$$
+
+$D_{ic}$ is the direction of client $i$'s row for class $c$ after subtracting what all pushed rows have in common, of unit length. Peer test: flagged while the mean of $p_i/\mathrm{median}_j\,p_j$ over the rounds so far is below 0.5 (`plus.peer_test: 0.5`). It needs no trained head, so it works from round 1. The undo test now also uses the mean over the rounds. The clients that pass are averaged, and no attacker count is assumed anywhere (`plus.global_f: 0`). This model is `h4_np` (`gpu_c27`).
+
+**7. First results of `h4_np` (seeds 42 / 123 / 7).**
+
+| Label flip | 15 clients | 20 clients | 30 clients | Mean | Attackers isolated | Honest isolated |
+|---|---|---|---|---|---|---|
+| **`h4_np`** | 46.5% | **53.6%** | **43.3%** | **47.8%** | 39 of 39 (37 in round 2, all by round 4) | 0 |
+| FedHEP+ | **46.6%** | 51.5% | 42.3% | 46.8% | 39 of 39 | 59 in 9 runs |
+| L0 + shared-target test | 44.3% | 52.3% | 41.5% | 46.0% | 3 of 39 | 0 |
+| L0 | 44.1% | 51.3% | 41.5% | 45.7% | – | – |
+
+No attack, 15 and 20 clients (6 runs): 49.1% and 54.6%, against 48.1% and 53.9% for L0, no client isolated. Sign flip, 20 clients (3 runs): 53.9%, all 12 attackers isolated by round 3, no honest client.
+
+The other conditions and the new seeds are running.
