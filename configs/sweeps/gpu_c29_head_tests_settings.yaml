@@ -1,0 +1,522 @@
+# GPU server or a rented card (2026-12-26, predictions P220-P222): the four tests of the shared head (gpu_c27a) in the benchmark's six other settings:
+# 15, 30 and 50 clients alpha 0.1, 50 and 20 clients alpha 0.5, 15 clients alpha 0.05. No attack first.
+# Written by scripts/make_followups.py. 198 runs; those that exist are skipped.
+seeds:
+- 42
+- 123
+- 7
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg15_a01__clean:
+    data.num_clients: 15
+    data.alpha: 0.1
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__clean:
+    data.num_clients: 30
+    data.alpha: 0.1
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__clean:
+    data.num_clients: 50
+    data.alpha: 0.1
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__clean:
+    data.num_clients: 50
+    data.alpha: 0.5
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__clean:
+    data.num_clients: 20
+    data.alpha: 0.5
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__clean:
+    data.num_clients: 15
+    data.alpha: 0.05
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__label3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: label_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__label6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: label_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__label10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: label_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__label10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__label4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: label_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__label3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: label_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__sign3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: sign_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__sign6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: sign_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__sign10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: sign_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__sign10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__sign4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__sign3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: sign_flip
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__minmax3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__minmax6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__minmax10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__minmax10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__minmax4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__minmax3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__noise3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: random_noise
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__noise6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: random_noise
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__noise10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: random_noise
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__noise10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: random_noise
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__noise4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: random_noise
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__noise3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: random_noise
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__alie3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.431
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__alie6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.431
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__alie10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.468
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__alie10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.468
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__alie4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.385
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__alie3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: alie
+    attack.knowledge: colluders
+    attack.alie_z: 0.431
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__backdoor3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__backdoor6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__backdoor10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__backdoor10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__backdoor4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__backdoor3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__backdoor3_sleeper10:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__backdoor6_sleeper10:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__backdoor10_sleeper10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__backdoor10_sleeper10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__backdoor4_sleeper10:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__backdoor3_sleeper10:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: backdoor
+    attack.start_round: 10
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__backdoor3_burst21:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__backdoor6_burst21:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__backdoor10_burst21:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__backdoor10_burst21:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__backdoor4_burst21:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__backdoor3_burst21:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: backdoor
+    attack.on_rounds: 2
+    attack.off_rounds: 1
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__stealth3:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.kind: stealth_backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg30_a01__stealth6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: stealth_backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__stealth10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: stealth_backdoor
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a05__stealth10:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.kind: stealth_backdoor
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg20_a05__stealth4:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.kind: stealth_backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg15_a005__stealth3:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.kind: stealth_backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+  gg15_a01__backdoor3_features:
+    data.num_clients: 15
+    data.alpha: 0.1
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg30_a01__backdoor6_features:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg50_a01__backdoor10_features:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg50_a05__backdoor10_features:
+    data.num_clients: 50
+    data.alpha: 0.5
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg20_a05__backdoor4_features:
+    data.num_clients: 20
+    data.alpha: 0.5
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+  gg15_a005__backdoor3_features:
+    data.num_clients: 15
+    data.alpha: 0.05
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.kind: backdoor
+    attack.backdoor_hide: features
+- h4_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    plus.undo_test: true
+    plus.global_f: 0
+    plus.peer_test: 0.5

@@ -635,3 +635,11 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P217 | FLTrust, five backdoors (45 runs): held at 5% or less in at most 9 | 0.8 | 10 or more held |
 | P218 | FLTrust, no attack: less accurate than `h4_np` (49.5%) in the mean | 0.55 | equal or more |
 | P219 | Trimmed mean, median and Defended FedHEP, five backdoors (135 runs): held in at most 3 | 0.75 | 4 or more held |
+
+**The four tests in the six other settings, written on 2026-12-26 at 09:00, before any of these runs** (`gpu_c29_head_tests_settings`, 198 runs: 15, 30 and 50 clients α 0.1, 50 and 20 clients α 0.5, 15 clients α 0.05; eleven conditions, seeds 42 / 123 / 7, private heads not sent). With α 0.1 and 0.05 a client holds few classes, so two honest clients share a main class more often (the shared-target test) or teach classes that nobody else has (the peer test).
+
+| # | Prediction | Probability | Refuted by |
+|---|---|---|---|
+| P220 | No attack, 18 runs: at most 10 honest clients isolated in total | 0.45 | 11 or more |
+| P221 | The five backdoors, 90 runs: held at 5% or less in at least 85 | 0.6 | 84 or fewer |
+| P222 | Label flip, sign flip, Min-Max, noise and ALIE, 540 attackers: at least 513 (95%) isolated | 0.55 | 512 or fewer |

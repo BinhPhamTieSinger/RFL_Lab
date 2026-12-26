@@ -490,12 +490,17 @@ def main() -> None:
             ("gpu_c27c_rivals_new_seeds", kinds[:9], [1, 2, 3], {k: hidden[k] for k in ("l0_np", "plus_np")}),
             ("gpu_c28a_fltrust_rest", rest, [42, 123, 7], {"fltrust_np": hidden["fltrust_np"]}),
             ("gpu_c28b_classic_rest", rest, [42, 123, 7],
-             {k: hidden[k] for k in ("tmean_np", "median_np", "defended_np")})):
+             {k: hidden[k] for k in ("tmean_np", "median_np", "defended_np")}),
+            ("gpu_c29_head_tests_settings", ("clean", *(k for k in kinds if k != "clean")), [42, 123, 7], H4)):
         # one attack after the other, so that what the paid hours cut off is whole attacks
+        where = mb.SETTINGS[3:] if name.startswith("gpu_c29") else settings
         conds = {k: v for kind in some for k, v in setting_axis(
-            settings, lambda n, kind=kind: general_conditions(n, (kind,))).items()}
+            where, lambda n, kind=kind: general_conditions(n, (kind,))).items()}
         what = ("predictions P217-P219): the rivals of the four tests (gpu_c27a) on the conditions that gpu_c24b "
                 "does not have,\n# without the private head.\n") if name.startswith("gpu_c28") else (
+                "predictions P220-P222): the four tests of the shared head (gpu_c27a) in the benchmark's six other "
+                "settings:\n# 15, 30 and 50 clients alpha 0.1, 50 and 20 clients alpha 0.5, 15 clients alpha 0.05. "
+                "No attack first.\n") if name.startswith("gpu_c29") else (
                 "predictions P209-P216): four tests of the shared head "
                 "(shared target, zero sum, undo, peer) and a plain mean of the clients that pass,\n"
                 "# on every attack that does not know them. No attacker count is assumed.\n")
