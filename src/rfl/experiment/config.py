@@ -189,6 +189,11 @@ class PlusConfig:
                                        # images do not look like those of the other clients that teach the same
                                        # classes, on average over the rounds so far below this share of the median
                                        # client; same patience (rfl.defense.shared_target.peer_agreement)
+    undo_cut: float = 0.0              # the undo test's cut as a share of the median client's mean (0: below zero)
+    tests_from: int = 1                # first round of the undo and peer tests (undo never before round 2): in the
+                                       # first rounds the rows of classes with one or two images are noise, and
+                                       # honest clients with many of them look like label flippers (2026-12-26)
+    peer_from: int = 0                 # first round of the peer test alone (0: tests_from)
 
 
 @dataclass(frozen=True)

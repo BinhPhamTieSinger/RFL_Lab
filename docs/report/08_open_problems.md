@@ -345,7 +345,7 @@ In the pilot (uploads recorded on a cloud CPU) it found 64 of 65 attackers and f
 
 ### Four tests of the shared head: one for each kind of attack (2026-12-26)
 
-The shared-target test sees only colluding backdoors. L0 with it was behind other models under label flip and Min-Max. The new leading model, `h4_np`, asks four questions about the change $\Delta W_i$ of client $i$'s shared root head, whose rows belong to the classes, and averages the clients that pass. No similarity screen, no trimming, and no number of attackers is assumed.
+The shared-target test sees only colluding backdoors. L0 with it was behind other models under label flip and Min-Max. The next model, `h4_np`, asks four questions about the change $\Delta W_i$ of client $i$'s shared root head, whose rows belong to the classes, and averages the clients that pass. No similarity screen, no trimming, and no number of attackers is assumed.
 
 | Test | Question | A client is flagged when | Finds | Key |
 |---|---|---|---|---|
@@ -371,7 +371,33 @@ $W'$ is the root head at the start of the round minus its mean row; $p_i$ is def
 - **Behind FLTrust under Min-Max (0.9 points) and random noise (0.35).** FLTrust needs 100 clean images at the server. It let backdoors in at 28 to 58% in the benchmark; without the private heads it has not been run against them (`gpu_c28a`).
 - **Behind under ALIE,** by 1.4 points. ALIE as configured harms nobody (L0: 48.8% with and without it), and its attackers train on real images, so removing them only loses data.
 - **Missed:** one sign flipper, whose undo score stayed at 0.01 to 0.03, just above the limit, and one backdoor client that was alone after the other five had been isolated (success 0.5%).
-- **Not known yet:** the six other settings of the benchmark (50 clients, α 0.1 and 0.05, 20 clients α 0.5; `gpu_c29`), an attacker that knows the four tests, another dataset or network, and the classic rules under the other eight conditions.
+- **Not known yet:** an attacker that knows the four tests, another dataset or network, and the classic rules under the other eight conditions.
+
+**On very uneven data the first version isolates honest clients; the undo and the peer test now start at round 3** (2026-12-26, log points 11 and 12). With no attack, `h4_np` isolated 26 honest clients in 3 runs at 50 clients α 0.1 and 11 in 3 runs at 30 clients α 0.1 (4 in the 12 runs of the four other settings). Some honest clients there hold a single image of 60 to 77 classes. After one or two rounds of training those rows of the head are noise, and the peer test took them for wrong labels.
+
+![Why the tests start at round 3, and what it changes](../figures/head_tests_round3.png)
+
+*Left: one point per recorded run and round, the lowest honest client and the highest label flipper (14 recordings, 7 settings). Right: honest clients isolated with no attack, one point per run.*
+
+| | `h4_np` | `h5_np` | `h6_np`, the leading model |
+|---|---|---|---|
+| Undo and peer test start in round (`plus.tests_from`) | 1 (undo: 2) | 3 | 3 |
+| Peer test: flagged below this share of the median client (`plus.peer_test`) | 0.5 | 0.35 | **0.3** |
+| Undo test: flagged below this share of the median client (`plus.undo_cut`) | 0 | 0.2 | **0.15** |
+
+![The tests with the start at round 3](figures/diagrams/43_head_tests_round3.png)
+
+| Provisional, rented RTX PRO 4500, private heads not sent | Runs | Attackers isolated | Honest isolated | Backdoor success |
+|---|---|---|---|---|
+| `h4_np`, no attack, 50 and 30 clients α 0.1, seeds 42 / 123 / 7 | 6 | – | **37** | – |
+| `h5_np`, the same runs | 6 | – | **1** | – |
+| `h5_np`, label flip, sign flip, Min-Max and backdoor, eight settings, seeds 42 / 123 / 7 and one run on seed 1 | 25 | 159 of 159 | 2 | 0.1 and 0.6% |
+| `h6_np`, no attack, label flip and sign flip, 50 and 30 clients α 0.1, **seed 1, not used to set anything** | 6 | 32 of 32 | 0 | – |
+
+- **Accuracy with no attack** rises from 48.1 to 49.8% at 50 clients α 0.1 and from 54.5 to 55.3% at 30 clients α 0.1. The price is two rounds in which label and sign flippers stay in the average: under label flip −0.2, 0.0 and −1.1 points at D1, D2 and 30 clients α 0.5 (seed 42).
+- **More than a quarter of the label flippers (26 of 94) were not caught by a test.** Their training on wrong labels diverged, and the server refuses uploads that are not finite numbers, as Defended FedHEP does.
+- **The margin is thin** under sign flip at 50 clients α 0.1: one honest client stood exactly at the peer limit.
+- **`h6_np` has 7 runs.** The table of 180 runs above belongs to `h4_np` and has to be repeated (`gpu_c30a`, `gpu_c30b`).
 
 
 ### Our whole-upload screens read the private head (2026-12-25)
@@ -463,7 +489,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
 - **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs, with the repair `gpu_c20`, 153 runs; on rented GPUs, provisional results of 2026-12-26 above) and `acer_c32_private_head` (30 runs, done 2026-12-25).
-- **The leading model, `h4_np`** (2026-12-26, 8.2). Next, in this order: the six other settings (`gpu_c29`, 198 runs), its rivals under the other conditions, FLTrust first (`gpu_c28a`, 72 runs; `gpu_c28b`, 216), L0 and FedHEP+ on the new seeds (`gpu_c27c`, 162), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
+- **The leading model, `h6_np`** (2026-12-26, 8.2). Next, in this order: all nine settings and eleven conditions with its final limits (`gpu_c30a`, 297 runs), the same on seeds 1 / 2 / 3, which had no part in choosing them (`gpu_c30b`, 243), its rivals under the other conditions, FLTrust first (`gpu_c28a`, 72 runs; `gpu_c28b`, 216), L0 and FedHEP+ on the new seeds (`gpu_c27c`, 162), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
 - **Not yet run on the rented GPUs:** the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer next: `acer_c33_two_checks_seeds` (25 runs, P180–P182).
 - **The shared-target test and private-view prediction** with the private heads visible wait behind these: `acer_c30a`, `acer_c31`, `acer_c30b`, `acer_c30c` (123 runs) and `gpu_c18_shared_target` (882 runs). Every run is scored with both predictions. If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** is done on the Acer and not adopted (2026-12-25, 7.8); `gpu_c16_tiered` moves to the end of the GPU queue, `gpu_c17_data_per_client` stays. The geometric screen has reached its limit here, and the next signal is one about the backdoor itself: the shared-target test above, or BackdoorIndicator's indicator task (literature review Part 5).

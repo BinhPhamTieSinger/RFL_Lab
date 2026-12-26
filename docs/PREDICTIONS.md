@@ -643,3 +643,41 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P220 | No attack, 18 runs: at most 10 honest clients isolated in total | 0.45 | 11 or more |
 | P221 | The five backdoors, 90 runs: held at 5% or less in at least 85 | 0.6 | 84 or fewer |
 | P222 | Label flip, sign flip, Min-Max, noise and ALIE, 540 attackers: at least 513 (95%) isolated | 0.55 | 512 or fewer |
+
+**Outcome of P220 (11:20, 17 of 18 runs, rented RTX PRO 4500): refuted.** `h4_np` isolated at least 39 honest clients, up to 9 of 50 in one run at α 0.1, almost all by the peer test in rounds 1 and 2. P221 and P222 were not run: the test has to be repaired first (experiment log, 2026-12-26, point 11).
+
+**The repaired model `h5_np`, written on 2026-12-26 at 11:32, before any of its runs.** `h4_np` with the undo test and the peer test from round 3 on (`plus.tests_from: 3`), the peer limit at 0.35 of the median client instead of 0.5 and the undo limit at 0.2 of the median client instead of zero (`plus.undo_cut: 0.2`). The three values were read off recordings of `h4_np` (seeds 42 and 7) and off the logged scores of 197 finished runs.
+
+| # | Prediction | Probability | Refuted by |
+|---|---|---|---|
+| P223 | No attack, 50 and 30 clients α 0.1, seeds 42 / 123 / 7: at most 2 honest clients isolated in the six runs (`h4_np`: 37) | 0.75 | 3 or more |
+| P224 | The same runs at 50 clients α 0.1: more accurate than `h4_np` (48.12%) in the mean by at least 0.5 points | 0.65 | less than 0.5 |
+| P225 | Label flip at 50 and 30 clients α 0.1, six runs, 48 flippers: at least 46 isolated and at most 2 honest clients | 0.6 | either fails |
+| P226 | Backdoor at 50 and 30 clients α 0.1: every run held at 5% or less | 0.75 | any run above 5% |
+| P227 | Label flip at D1, D2 and 30 clients α 0.5, seed 42: every flipper isolated; accuracy at most 0.7 points below `h4_np` in the mean, because flippers now stay for two rounds | 0.6 | either fails |
+| P228 | Sign flip at D2 seed 1, where `h4_np` missed client 16: all four isolated | 0.7 | fewer than four |
+
+**The limits moved once more, `h6_np`, written on 2026-12-26 at 12:07, before any of its runs.** After eleven runs `h5_np` had lost two honest clients, both by a hair in rounds 3 and 4: peer score 0.31 and 0.34 against the limit 0.35, undo score 0.19 and 0.20 against 0.2. Label flippers stood at 0.27 or below, and the slowest sign flipper fell below 0.15 one round later. `h6_np` is `h5_np` with `plus.peer_test: 0.3` and `plus.undo_cut: 0.15`. Because these limits were chosen after seeing the scores of seeds 42 / 123 / 7, they are judged on seeds 1 / 2 / 3, which have never been run in these settings.
+
+| # | Prediction | Probability | Refuted by |
+|---|---|---|---|
+| P229 | `h6_np` at 50 and 30 clients α 0.1, seed 1 (no attack, label flip, sign flip): at most 1 honest client isolated in all runs together | 0.6 | 2 or more |
+| P230 | The same runs with an attack: at least 95% of the attackers isolated | 0.7 | fewer |
+
+**Start at round 4 instead of 3, `h6f4_np`, written on 2026-12-26 at 13:06, before its runs.** In the sign-flip run of `h6_np` at 50 clients α 0.1, seed 1, an honest client reached 0.26 and 0.30 in rounds 3 and 4 against the limit 0.3.
+
+| # | Prediction | Probability | Refuted by |
+|---|---|---|---|
+| P231 | The same run and the label-flip run with the two tests from round 4: the lowest honest peer score in rounds 4 and 5 is at least 0.35, and all 20 attackers are isolated | 0.6 | either fails |
+
+**Outcome of P231 (13:14): refuted.** The lowest honest score was 0.33 in round 4 and 0.40 in round 5, and one of ten sign flippers was missed (client 35, undo score 0.31 falling to 0.16 in round 8). The peer test gets better by waiting, the undo test gets worse.
+
+**Undo from round 3, peers from round 4, `h6p4_np`, written on 2026-12-26 at 13:15, before its runs.**
+
+| # | Prediction | Probability | Refuted by |
+|---|---|---|---|
+| P232 | Sign flip at 50 clients α 0.1, seed 1: all 10 attackers isolated, no honest client, lowest honest peer score at least 0.35 | 0.55 | any of the three fails |
+
+**Outcome of P223 to P232 (13:25, 48 runs, rented RTX PRO 4500; log 2026-12-26, point 12).** P223 confirmed: 1 honest client in the six runs (`h4_np`: 37). P224 confirmed: 49.8 against 48.1%. P225 confirmed: 48 of 48 flippers, 1 honest client. P226 confirmed: 0.1 and 0.6%. P227 confirmed: 13 of 13 isolated, 0.4 points lower in the mean, with −1.1 at 30 clients. P228 confirmed: four of four, 53.9 against 50.7%. P229 confirmed: no honest client in six runs. P230 confirmed: 32 of 32. P231 refuted: one of ten sign flippers missed. P232 refuted by 0.01: 0.34 instead of 0.35, with 10 of 10 attackers and no honest client.
+
+P221 and P222 (`h4_np` with attacks in the six other settings) will not be run: `h6_np` replaces it. `gpu_c29` was removed from the queue, `gpu_c30c`, `gpu_c30a` and `gpu_c30b` take its place.

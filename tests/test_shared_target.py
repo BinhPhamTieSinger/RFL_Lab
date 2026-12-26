@@ -1,4 +1,6 @@
 """Shared-target test (2026-12-24): several clients push the same class row of the root head."""
+import statistics
+
 import pytest
 import torch
 
@@ -193,6 +195,19 @@ def test_the_undo_test_waits_for_a_trained_head_and_off_changes_nothing(tmp_path
     assert a["final"] == b["final"] and not {"undo_test", "peer_test"} & set(a["diagnostics"][0])
     with pytest.raises(ValueError):
         run_experiment(_cfg(tmp_path / "d", **over, **{"plus.peer_test": 1.5}))
+
+
+def test_the_undo_and_peer_tests_can_start_later_each_and_with_an_undo_limit_above_zero(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **{**BASE, "attack.kind": "sign_flip", "data.alpha": 100.0, "run.rounds": 4,
+                                         "plus.undo_test": True, "plus.peer_test": 0.35, "plus.undo_cut": 0.2,
+                                         "plus.tests_from": 3, "plus.peer_from": 4}))
+    undo, peer = ([d[k] for d in r["diagnostics"]] for k in ("undo_test", "peer_test"))
+    assert all(u["agreement"] == {} and p["mean"] == {} for u, p in zip(undo[:2], peer[:2], strict=True))
+    for u in undo[2:]:
+        limit = 0.2 * statistics.median(u["agreement"].values())
+        assert all(u["agreement"][c] < limit for c in u["flagged"])
+    assert len(undo[2]["agreement"]) > 0 and peer[2]["mean"] == {} and len(peer[3]["mean"]) > 0
 
 
 def test_balanced_hides_the_row_and_keeps_the_sum():

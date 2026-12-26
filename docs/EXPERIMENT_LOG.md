@@ -3214,3 +3214,76 @@ Each point is the mean of 9 runs (D1, D2 and 30 clients, 3 seeds). Hollow circle
 - **FLTrust uses something the others do not have:** 100 clean images at the server, on which it computes a reference update every round.
 - **Its lead comes from 30 clients** (Min-Max 45.2 against 43.1%, noise 45.3 against 43.0%). There it is even above `h4_np` with no attack (45.0%), so part of the lead may come from the way it averages (it scales every update to the same length) and not from resisting the attack. Not tested.
 - **It does not stop backdoors in the benchmark,** where the server saw the private heads: 57.6% success at D1 (2 seeds), 28.2% at D2, 46.0% at 30 clients. Without the private heads it has not been run against backdoors, ALIE or sign flip, nor with no attack. `gpu_c28a_fltrust_rest` (72 runs) does that, `gpu_c28b_classic_rest` (216 runs) the same for the other three rules (P217 to P219).
+
+**11. `h4_np` in the benchmark's six other settings: it isolates honest clients when the data are very uneven (18 runs without attack, 09:35 to 11:37, a second rented RTX PRO 4500).** P220 is refuted: 41 honest clients isolated in 18 runs, against the 10 allowed.
+
+| No attack, seeds 42 / 123 / 7 | 15, α 0.1 | 20, α 0.5 | 15, α 0.05 | 50, α 0.5 | 30, α 0.1 | 50, α 0.1 |
+|---|---|---|---|---|---|---|
+| Honest clients isolated | 0 / 0 / 0 | 0 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 2 | **5 / 2 / 4** | **9 / 8 / 9** |
+| Accuracy, mean | 61.2% | 48.0% | 65.9% | 39.0% | 54.5% | 48.1% |
+
+- **Which test.** All 41 were flagged by the peer test in round 1; 39 were flagged by it again in round 2, two by the undo test (50 clients, seed 7).
+- **Which clients.** Always the lowest client numbers (0 to 8 at α 0.1). The authors' split rounds every client's share of a class down and hands the leftover images out one by one, starting at client 0. Computed for these splits, those clients hold a single image of 60 to 77 classes, the others of 5 to 15. After one round of training the rows of classes with one image are noise, so the client's classes do not look like the others' same classes, which is exactly what the peer test reads as wrong labels.
+- **The honest claim until this is repaired:** almost no honest client lost at 15 clients α 0.5, 20 clients α 0.2 and 30 clients α 0.5, and up to 9 of 50 lost at α 0.1. The attack runs of `h4_np` in these settings were cancelled; they would have measured a model that has to change.
+
+**The repair, `h5_np`.** Fifteen runs of six rounds recorded every client's change of the shared head, with the peer test switched to flag nobody (seven settings, no attack and label flip, plus one sign flip; seeds 42, 7 and 1).
+
+![Why the tests start at round 3, and what it changes](figures/head_tests_round3.png)
+
+Left: one point per recording and round, the lowest honest client and the highest label flipper of the 14 recordings without sign flip; the score is that round's alone, while the test uses the mean over its rounds. Right: honest clients isolated with no attack.
+
+| Peer score over the median client's | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
+|---|---|---|---|---|---|---|
+| Lowest honest client, 14 recordings | −0.06 | 0.26 | 0.43 | 0.49 | 0.51 | 0.57 |
+| Highest label flipper, 7 recordings | 0.86 | 0.59 | 0.34 | 0.27 | 0.21 | 0.31 |
+
+In rounds 1 and 2 no limit separates the two groups; from round 3 on one does. So:
+
+| Key | `h4_np` | `h5_np` | Why |
+|---|---|---|---|
+| `plus.tests_from` | 1 | 3 | first round of the undo and the peer test |
+| `plus.peer_test` | 0.5 | 0.35 | between 0.34 and 0.43 in round 3, and the gap widens afterwards |
+| `plus.undo_cut` | 0 | 0.2 | flagged below 0.2 of the median client's mean instead of below zero: catches the sign flipper that `h4_np` missed (point 9); the lowest honest client in 17 runs without attack stands at 0.28 |
+
+Replayed from round 3 on the logged scores of 180 runs of last night and 17 of the new ones, no honest client falls below 0.5 in two rounds. The cost is known in advance: label and sign flippers now stay in the average for rounds 1 and 2.
+
+
+**12. The repaired model (11:33 to 13:24, the same machine, 48 runs: `h5_np` 37, `h6_np` 7, later starts 4).** Private heads not sent. Pooled accuracy at round 30; with an attack only honest clients are evaluated, so accuracy with and without an attack are not on the same clients.
+
+| No attack | 50, α 0.1 | 30, α 0.1 | 15, α 0.05 | 50, α 0.5 | 20, α 0.5 |
+|---|---|---|---|---|---|
+| Honest isolated, `h4_np` (seeds 42 / 123 / 7) | 9 / 8 / 9 | 5 / 2 / 4 | 1 / 0 / 0 | 1 / 0 / 2 | 0 / 0 / 0 |
+| Honest isolated, `h5_np` | **0 / 0 / 1** | **0 / 0 / 0** | 0 / 0 / 0 | 0 / 0 / – | 0 / – / – |
+| Accuracy, `h4_np`, same seeds | 48.1% | 54.5% | 65.9% | 38.6% | 49.0% |
+| Accuracy, `h5_np` | **49.8%** | **55.3%** | 66.0% | 38.9% | 49.0% |
+
+| `h5_np`, with an attack | Seeds | Attackers isolated | of these by the sanity check | Honest isolated | Accuracy | Backdoor success |
+|---|---|---|---|---|---|---|
+| Label flip, 50 clients α 0.1 | 42 / 123 / 7 | 30 of 30 | 12 | 1 | 47.9% | |
+| Label flip, 30 clients α 0.1 | 42 / 123 / 7 | 18 of 18 | 6 | 0 | 55.2% | |
+| Label flip, 15 clients α 0.05 | 42 / 123 / 7 | 9 of 9 | 6 | 0 | 64.4% | |
+| Label flip, D1 / D2 / 30 clients α 0.5 / 20 clients α 0.5 | 42 | 3 of 3, 4 of 4, 6 of 6, 4 of 4 | 0, 0, 1, 0 | 0 | 46.6 / 54.9 / 42.4 / 48.2% | |
+| Label flip, 50 clients α 0.5 | 42 / 123 | 20 of 20 | 1 | 0 | 37.5% | |
+| Sign flip, 50 / 30 clients α 0.1 | 42 | 10 of 10, 6 of 6 | 0 | 0, 1 | 46.7 / 52.9% | |
+| Sign flip, D1 / D2 / 30 clients α 0.5 | 42 | 3 of 3, 4 of 4, 6 of 6 | 0 | 0 | 47.1 / 55.0 / 43.7% | |
+| Sign flip, D2 | 1 | **4 of 4** (`h4_np`: 3) | 0 | 0 | **53.9%** (`h4_np`: 50.7%) | |
+| Backdoor, 50 / 30 clients α 0.1 | 42 | 10 of 10, 6 of 6 | 0 | 0 | 47.2 / 54.3% | **0.1 / 0.6%** |
+| Min-Max, 50 / 30 clients α 0.1 | 42 | 10 of 10, 6 of 6 | 0 | 0 | 47.7 / 54.3% | |
+
+- **Every attacker isolated so far** (159 of 159 in 25 runs). Three honest clients were lost in 37 runs, all by a hair: client 5 at 50 clients seed 7 (peer score 0.31 and 0.34 with no attack, 0.30 and 0.33 with label flip, limit 0.35) and client 19 at 30 clients under sign flip (undo score 0.19 and 0.20, limit 0.2).
+- **The sanity check** (as in Defended FedHEP): an upload that contains numbers that are not finite is refused and its sender isolated. 26 of the 94 label flippers were removed that way, not by the four tests: their training on wrong labels diverged. It never happened to an honest client. The same is true of 4 of the 78 label flippers that points 8 and 9 count for `h4_np` (3 at D2, 1 at 30 clients); every other attacker there was isolated by the tests.
+- **The price of waiting two rounds,** paired with `h4_np` at seed 42: label flip −0.2 points at D1, 0.0 at D2 and −1.1 at 30 clients α 0.5; sign flip +0.2, 0.0 and +0.3.
+
+**The final limits on a seed that had no part in choosing them (`h6_np`: peer limit 0.3, undo limit 0.15; seed 1).**
+
+| `h6_np`, seed 1 | No attack | Label flip | Sign flip |
+|---|---|---|---|
+| 50 clients α 0.1 | 50.9%, 0 honest isolated | 50.8%, 10 of 10, 0 honest (4 by the sanity check) | 51.1%, 10 of 10, 0 honest |
+| 30 clients α 0.1 | 56.6%, 0 honest isolated | 55.9%, 6 of 6, 0 honest (4 by the sanity check) | 54.3%, 6 of 6, 0 honest |
+
+- **32 of 32 attackers and no honest client,** in the two settings where `h4_np` lost the most. No attack at 50 clients on seed 2: 50.6%, no honest client isolated.
+- **The margin is still thin under sign flip at 50 clients α 0.1:** one honest client had 0.26 in round 3 (flagged once) and 0.30 in round 4, exactly at the limit. A second flag would have isolated it. Sign flippers now stay in the average for two rounds, which makes the head that the tests read worse.
+- **Starting later still (`plus.tests_from: 4`, same limits, seed 1, 50 clients α 0.1).** The peer test gets clearer: label flippers at 0.15 or below in round 4, honest clients at 0.33 or above, 10 of 10 label flippers and no honest client. The undo test gets worse: one of ten sign flippers was missed (its score fell only from 0.31 to 0.16 by round 8). P231 refuted.
+- **Undo from round 3, peers from round 4 (`h6p4_np`: `plus.peer_from: 4`).** The same sign-flip run: 10 of 10 isolated, no honest client, lowest honest peer score 0.34 in round 4 and 0.43 in round 5, 50.5%. P232 asked for 0.35 and is refuted by 0.01; attackers and honest clients came out as predicted. No attack, seed 7, the run where `h5_np` lost client 5: no honest client isolated, 49.8%, but client 5 was flagged once (0.27 in round 5). So this start is a little safer, not safe.
+- **Compared with other models only roughly.** In the benchmark (lab server, private heads visible, same seeds) the best defenses at 50 clients α 0.1 with no attack have 49.7% (FedHEP+) and 49.4% (Defended FedHEP), and undefended FedHEP 50.6%; at 30 clients 55.6, 55.6 and 56.1%. Under label flip FedHEP+ has 47.6 and 55.9%. So `h5_np` is level with the best models in accuracy there, and unlike them it removes every attacker and holds the backdoor (FedHEP+ 24.8 to 27.8% success at 50 clients, 2 seeds). Paired runs without the private heads do not exist yet for these settings.
+- **Not run:** the other conditions with the final limits, and D1, D2 and 30 clients α 0.5 beyond seed 42. The results of points 8 and 9 belong to `h4_np` and have to be repeated: `gpu_c30a_head_tests_round3` (all nine settings, eleven conditions, seeds 42 / 123 / 7, 297 runs) and `gpu_c30b_head_tests_round3_new_seeds` (seeds 1 / 2 / 3, 243 runs). First a short comparison of the starting round, `gpu_c30c_start_round` (36 runs).

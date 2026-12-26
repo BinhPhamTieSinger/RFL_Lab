@@ -228,6 +228,11 @@ THREE["t3f0_np"] = {**THREE["l0t3_np"], "plus.global_f": 0}
 # (plus.label_test, commit c6fe006e). After 50 runs it gave way to the peer test, and the undo test to its mean over
 # the rounds: h4, a plain mean of the clients that pass, with no attacker count
 H4 = {"h4_np": {**THREE["t3f0_np"], "plus.peer_test": 0.5}}
+# the same day, after no-attack runs in the six other settings (up to 9 of 50 honest clients isolated in rounds 1 and
+# 2 at alpha 0.1): the undo and peer tests start in round 3, with limits read off recorded uploads and logged scores
+H5 = {"h5_np": {**H4["h4_np"], "plus.peer_test": 0.35, "plus.undo_cut": 0.2, "plus.tests_from": 3}}
+# h5 lost two honest clients in eleven runs, both just past a limit: the same with slightly lower limits
+H6 = {"h6_np": {**H5["h5_np"], "plus.peer_test": 0.3, "plus.undo_cut": 0.15}}
 
 
 def guessed_conditions(n: int) -> dict:
@@ -491,16 +496,16 @@ def main() -> None:
             ("gpu_c28a_fltrust_rest", rest, [42, 123, 7], {"fltrust_np": hidden["fltrust_np"]}),
             ("gpu_c28b_classic_rest", rest, [42, 123, 7],
              {k: hidden[k] for k in ("tmean_np", "median_np", "defended_np")}),
-            ("gpu_c29_head_tests_settings", ("clean", *(k for k in kinds if k != "clean")), [42, 123, 7], H4)):
+            ("gpu_c30a_head_tests_round3", ("clean", *(k for k in kinds if k != "clean")), [42, 123, 7], H6),
+            ("gpu_c30b_head_tests_round3_new_seeds", ("clean", *(k for k in kinds[:9] if k != "clean")), [1, 2, 3], H6)):
         # one attack after the other, so that what the paid hours cut off is whole attacks
-        where = mb.SETTINGS[3:] if name.startswith("gpu_c29") else settings
+        where = mb.SETTINGS if name.startswith("gpu_c30") else settings
         conds = {k: v for kind in some for k, v in setting_axis(
             where, lambda n, kind=kind: general_conditions(n, (kind,))).items()}
         what = ("predictions P217-P219): the rivals of the four tests (gpu_c27a) on the conditions that gpu_c24b "
                 "does not have,\n# without the private head.\n") if name.startswith("gpu_c28") else (
-                "predictions P220-P222): the four tests of the shared head (gpu_c27a) in the benchmark's six other "
-                "settings:\n# 15, 30 and 50 clients alpha 0.1, 50 and 20 clients alpha 0.5, 15 clients alpha 0.05. "
-                "No attack first.\n") if name.startswith("gpu_c29") else (
+                "after P223-P230): the four tests of the shared head,\n# the undo and peer tests from round 3 on (h6), "
+                "in all nine settings of the benchmark. No attack first.\n") if name.startswith("gpu_c30") else (
                 "predictions P209-P216): four tests of the shared head "
                 "(shared target, zero sum, undo, peer) and a plain mean of the clients that pass,\n"
                 "# on every attack that does not know them. No attacker count is assumed.\n")
@@ -509,6 +514,15 @@ def main() -> None:
                 "skipped.\n")
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "seeds": seeds, "axes": [conds, arms]},
                                                                 sort_keys=False, allow_unicode=True))
+
+    conds = setting_axis([s for s in mb.SETTINGS if s[:2] in ((50, 0.1), (30, 0.1))],
+                         lambda n: general_conditions(n, ("clean", "sign", "label")))
+    arms = H6 | {"h6p4_np": {**H6["h6_np"], "plus.peer_from": 4}}
+    head = ("# GPU server (2026-12-26, before gpu_c30a): does the peer test start in round 3 or 4 (the undo test: 3)?\n"
+            "# 50 and 30 clients alpha 0.1, where honest clients come closest to the limits. "
+            f"Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs.\n")
+    (out / "gpu_c30c_start_round.yaml").write_text(head + yaml.safe_dump(
+        {**spec, "seeds": [42, 123, 7], "axes": [conds, arms]}, sort_keys=False, allow_unicode=True))
 
     d1 = setting_axis([mb.SETTINGS[0]], private_head_conditions)
     spec = {"seeds": [123], "common": mb.COMMON,

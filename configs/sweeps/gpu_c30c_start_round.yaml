@@ -1,0 +1,84 @@
+# GPU server (2026-12-26, before gpu_c30a): does the peer test start in round 3 or 4 (the undo test: 3)?
+# 50 and 30 clients alpha 0.1, where honest clients come closest to the limits. Written by scripts/make_followups.py. 36 runs.
+seeds:
+- 42
+- 123
+- 7
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg30_a01__clean:
+    data.num_clients: 30
+    data.alpha: 0.1
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a01__sign6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: sign_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg30_a01__label6:
+    data.num_clients: 30
+    data.alpha: 0.1
+    attack.kind: label_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg50_a01__clean:
+    data.num_clients: 50
+    data.alpha: 0.1
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a01__sign10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: sign_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg50_a01__label10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: label_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+- h6_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    plus.undo_test: true
+    plus.global_f: 0
+    plus.peer_test: 0.3
+    plus.undo_cut: 0.15
+    plus.tests_from: 3
+  h6p4_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    plus.undo_test: true
+    plus.global_f: 0
+    plus.peer_test: 0.3
+    plus.undo_cut: 0.15
+    plus.tests_from: 3
+    plus.peer_from: 4

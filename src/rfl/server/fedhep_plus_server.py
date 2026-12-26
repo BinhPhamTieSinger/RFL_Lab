@@ -13,6 +13,7 @@ Per round:
 from __future__ import annotations
 
 import math
+import statistics
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -71,7 +72,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  shadow_isolated: bool = False, permanent: str = "union", transient_cut: float = 0.0,
                  clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
                  class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
-                 undo_test: bool = False, peer_test: float = 0.0) -> None:
+                 undo_test: bool = False, peer_test: float = 0.0, undo_cut: float = 0.0,
+                 tests_from: int = 1, peer_from: int = 0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -163,6 +165,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError("signal 'none' screens nobody: it needs a test of the shared head")
         if not 0 <= peer_test < 1:
             raise ValueError("peer_test is a share of the median client's agreement, below 1 (0: off)")
+        if not 0 <= undo_cut < 1 or tests_from < 1:
+            raise ValueError("undo_cut is a share of the median agreement, below 1; tests_from is a round")
+        self.undo_cut, self.tests_from, self.peer_from = undo_cut, tests_from, peer_from or tests_from
         self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
         self.zero_sum, self.undo_test, self.peer_test = zero_sum, undo_test, peer_test
         self.undo_history: dict[int, list[float]] = {}   # client -> its agreement with the head, per round
@@ -321,13 +326,14 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged))    # an honest majority
             above = [c for c, gap in sum_gaps.items() if gap > self.zero_sum and c not in energy_flagged]
             sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
-        if self.undo_test and round_idx > 1:     # in round 1 the head is random: nothing to undo
+        if self.undo_test and round_idx >= max(2, self.tests_from):   # the head of round 1 is random
             head = start[self.root_weight].view(self.trainer.num_classes, -1)
             agreements = running_means(self.undo_history, senders, head_agreement(heads, head).tolist())
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
-            against = [c for c, a in agreements.items() if a < 0 and c not in energy_flagged | sum_flagged]
+            limit = self.undo_cut * statistics.median(agreements.values())
+            against = [c for c, a in agreements.items() if a < limit and c not in energy_flagged | sum_flagged]
             undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
-        if self.peer_test:
+        if self.peer_test and round_idx >= self.peer_from:
             others = energy_flagged | sum_flagged | undo_flagged    # caught this round: not a peer to compare with
             rows = [i for i, c in enumerate(senders) if c not in others]
             peer = peer_agreement(heads[rows])

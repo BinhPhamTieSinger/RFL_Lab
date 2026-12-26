@@ -818,6 +818,29 @@ def head_tests() -> str:
         "  G ~~~ LEG", STYLE])
 
 
+def head_tests_round3() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["change $\\Delta W_i$ of the shared root head, one row per class,", "from every client not isolated so far"],
+             "same"),
+        node("T", ["1. Shared target, every round", "do several clients push the same class?", "$$r_c > 4$$",
+                   "finds: backdoors"], "same"),
+        node("Z", ["2. Zero sum, every round", "do the rows add up to zero, as training makes them?",
+                   "$$\\frac{\\|g_i - \\mathrm{median}_j\\, g_j\\|}{\\|\\Delta W_i\\|} > 0.05,\\quad g_i = \\sum_c \\Delta W_{ic}$$",
+                   "finds: Min-Max, ALIE, noise"], "same"),
+        node("U", ["3. Undo, from round 3", "does it reverse what the head has learned?",
+                   "$$a_i = \\mathrm{mean}_{t \\geq 3}\\,\\cos(\\Delta W_i,\\ W')$$", "$$a_i < 0.15\\,\\mathrm{median}_j\\, a_j$$",
+                   "finds: sign flip"], "changed"),
+        node("P", ["4. Peers, from round 3", "do its classes look like the others' same classes?",
+                   "$$\\mathrm{mean}_{t \\geq 3}\\,\\frac{p_i}{\\mathrm{median}_j\\, p_j} < 0.3$$", "finds: label flip"], "changed"),
+        node("F", ["any test says yes: left out this round", "in two rounds: isolated for good"], "same"),
+        node("M", ["plain mean of the clients that pass", "(no attacker count is assumed)"], "same"),
+        node("G", ["Global model"], "same"),
+        *[edge("UP", x) for x in "TZUP"], *[edge(x, "F") for x in "TZUP"], edge("F", "M"), edge("M", "G"),
+        legend(("as in the first four tests (h4)", "same"), ("changed: starts at round 3, new limit", "changed")),
+        "  G ~~~ LEG", STYLE])
+
+
 DIAGRAMS = {
     "01_fedavg_round": fedavg, "02_fedhep_model": fedhep_model, "03_fedhep_round": fedhep_round,
     "04_defended_round": defended_round, "05_fedhep_plus_round": plus_round, "06_drill_down": drill_down,
@@ -833,7 +856,7 @@ DIAGRAMS = {
     "31_peer_reference": peer_reference, "32_high_gate": high_gate, "33_low_gate": low_gate,
     "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
     "39_guard_v2": guard_v2, "40_handover": handover, "41_shared_target": shared_target,
-    "42_head_tests": head_tests,
+    "42_head_tests": head_tests, "43_head_tests_round3": head_tests_round3,
     "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 
