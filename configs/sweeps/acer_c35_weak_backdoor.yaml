@@ -1,0 +1,22 @@
+# Acer (XPU), 2026-12-26 (P238, P239), after acer_c34. The leading model h6_np against a weak backdoor: attackers stamp
+# and relabel only 10% of their images instead of half. On the rented cards the shared-target test alone held 3 of 9 of
+# these runs (gpu_c20b, l0st_np, up to 68% success); the model with all four tests has not met them. The server logs the
+# leading class and the third-largest ratio in every round, so that adding the scores up over rounds can be replayed.
+# 3 settings x 3 seeds = 9 runs of 30 rounds, about 3 hours.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+  attack.kind: backdoor
+  attack.backdoor_fraction: 0.1
+axes:
+  - x35_n15a05__weak: {data.num_clients: 15, data.alpha: 0.5, attack.count: 3}
+    x35_n20a02__weak: {data.num_clients: 20, data.alpha: 0.2, attack.count: 4}
+    x35_n30a05__weak: {data.num_clients: 30, data.alpha: 0.5, attack.count: 6}
+  - h6_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                 plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+                 plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3,
+                 plus.tests_from: 3, fedhep.private_head_sent: false}

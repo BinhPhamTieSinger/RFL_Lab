@@ -1,0 +1,22 @@
+# Acer (XPU), 2026-12-26 (P240, P241), after acer_c35. Does the peer test of the leading model start in round 3 (h6_np)
+# or round 4 (h6p4_np)? 50 clients alpha 0.1, 10 attackers: the setting in which honest clients come closest to the
+# limits. Takes the place of gpu_c30c_start_round, so that the lab job can be one block with the final model.
+# 3 conditions x 2 arms x 3 seeds = 18 runs of 30 rounds, about 6 hours.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 30
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+  data.num_clients: 50
+  data.alpha: 0.1
+axes:
+  - x36_n50a01__clean: {}
+    x36_n50a01__sign10: {attack.kind: sign_flip, attack.count: 10}
+    x36_n50a01__label10: {attack.kind: label_flip, attack.count: 10}
+  - h6_np: &h6 {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                 plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+                 plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3,
+                 plus.tests_from: 3, fedhep.private_head_sent: false}
+    h6p4_np: {<<: *h6, plus.peer_from: 4}

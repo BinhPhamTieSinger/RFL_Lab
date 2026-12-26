@@ -697,3 +697,14 @@ P180 confirmed: 15 of 15 held. P181 confirmed: no honest client isolated in the 
 | P235 | 15 clients α 0.5, no attack: the mean of the largest class ratio is higher in rounds 91 to 100 than in rounds 21 to 30 | 0.7 | not higher |
 | P236 | Backdoor from round 50 (3 runs): held in all 3, all 9 attackers isolated | 0.7 | either fails |
 | P237 | With the limit raised to 8 after round 20 (replay on these runs) at least half of the honest isolations by the shared-target test disappear and no attacker is lost | 0.5 | either fails |
+
+## The weak backdoor and the starting round (`acer_c35`, `acer_c36`, written 2026-12-26 at 21:00, before any run)
+
+`h6_np` on the Acer, seeds 42 / 123 / 7, 30 rounds. Weak backdoor: 10% of the attackers' images relabelled; on the rented cards the shared-target test alone held 3 of 9 of these runs.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P238 | Weak backdoor, 9 runs: `h6_np` holds at most 4 (the undo, peer and zero-sum tests do not see it) | 0.65 | 5 or more |
+| P239 | The same runs: at most 1 honest client isolated in total | 0.6 | 2 or more |
+| P240 | 50 clients α 0.1, 9 pairs: with the peer test from round 4 no more honest clients are isolated than from round 3 | 0.7 | more |
+| P241 | The same pairs: both starts isolate at least 59 of the 60 attackers | 0.6 | either fewer |

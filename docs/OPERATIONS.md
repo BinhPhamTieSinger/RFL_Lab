@@ -114,17 +114,21 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 3-00:00:00 scripts/gpu_sweep.py \
     configs/sweeps/bench_6_gg50_a01.yaml configs/sweeps/bench_7_gg50_a05.yaml configs/sweeps/bench_8_gg20_a05.yaml \
     configs/sweeps/bench_9_gg15_a005.yaml --procs 1 --set data.root=data
 ```
-**From 2026-12-26:** first the leading model `h6_np` and its rivals, after `git push` on the Mac and `--update` on the server (the sweeps need the new keys `plus.tests_from`, `plus.undo_cut` and `plus.peer_from`). Times are estimates for all four GPUs from the 1,400 client-runs an hour measured in November.
+**From 2026-12-26 (evening): one block, after the Acer has decided the final model.** The server is used on site, so everything that settles a design question runs on the Acer first (`acer_c34`: 100 rounds, `acer_c35`: weak backdoor, `acer_c36`: starting round), and the server then gets one block that needs no reading in between. Do not start it before those three are analysed: `gpu_c30a` and `gpu_c30b` are rewritten if the model changes. `gpu_c30c_start_round` is replaced by `acer_c36`. Times are estimates for all four GPUs from the 1,400 client-runs an hour measured in November.
 
 | Order | Sweep | Runs | Hours | Why |
 |---|---|---|---|---|
-| 1 | `gpu_c30c_start_round` | 36 | 1 | does the peer test start in round 3 or 4? Decides the final model |
+| 1 | `gpu_c30a_head_tests_round3` | 297 | 6 | the leading model in all nine settings, eleven conditions |
 | 2 | `gpu_c28a_fltrust_rest` | 72 | 1 | FLTrust, the strongest rival in accuracy, against backdoors, sign flip and ALIE |
-| 3 | `gpu_c30a_head_tests_round3` | 297 | 6 | the leading model in all nine settings, eleven conditions |
-| 4 | `gpu_c30b_head_tests_round3_new_seeds` | 243 | 5 | the same on seeds 1 / 2 / 3, which had no part in choosing its limits |
-| 5 | `gpu_c28b_classic_rest`, `gpu_c27c_rivals_new_seeds` | 216, 138 | 6 | the other rivals |
+| 3 | `gpu_c30b_head_tests_round3_new_seeds` | 243 | 5 | the leading model on seeds 1 / 2 / 3, which had no part in choosing its limits |
+| 4 | `gpu_c27c_rivals_new_seeds`, `gpu_c28b_classic_rest` | 162, 216 | 6 | the other rivals |
 
-Run 1 and 2 first and wait for the reading of 1: if round 4 wins, 3 and 4 are rewritten before they start.
+990 runs, about 18 hours. A block that reaches its time limit continues where it stopped when the same command is given again. After `git push` on the Mac and `bash scripts/runner_sync.sh pc --update` on the server:
+```bash
+qbatch --gpus 4 --cpus 16 --mem 96G --time 24:00:00 scripts/gpu_sweep.py configs/sweeps/gpu_c30a_head_tests_round3.yaml \
+  configs/sweeps/gpu_c28a_fltrust_rest.yaml configs/sweeps/gpu_c30b_head_tests_round3_new_seeds.yaml \
+  configs/sweeps/gpu_c27c_rivals_new_seeds.yaml configs/sweeps/gpu_c28b_classic_rest.yaml --procs 1 --set data.root=data
+```
 
 **From 2026-12-17:** put `configs/sweeps/gpu_c15_shadow.yaml` first, before the order below (72 runs, about 1.5 hours on four GPUs; P102–P105; needs `--update`).
 
@@ -371,6 +375,10 @@ run acer_c33_two_checks_seeds                               # about 9 hours, 25 
 **Next (from 2026-12-26, 17:30)**, after `bash scripts/runner_sync.sh acer --update` (it needs `plus.tests_from` and `plus.undo_cut`): the leading model over 100 rounds. The first nine runs have no attacker, so every isolated client is an honest one.
 ```bash
 run acer_c34_long_training                                  # about 10 hours, 12 runs of 100 rounds (P233-P237)
+```
+Then, after another `--update` once `c34` has finished:
+```bash
+run acer_c35_weak_backdoor && run acer_c36_start_round      # about 9 hours, 27 runs (P238-P241)
 ```
 
 **Waiting since 2026-12-26 (first in line from 2026-12-25)**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run (`acer_c29`, `acer_c30`, `acer_c31`, `gpu_c18`).
