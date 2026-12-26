@@ -623,3 +623,5 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 | P216 | New seeds, all nine conditions (81 runs): at most 6 honest clients isolated in total, and every backdoor run held | 0.5 | either part fails |
 
 **Outcome, provisional (06:16, 72 of 99 runs of `gpu_c27a`).** P209 confirmed: every attacker isolated in all 45 runs. P212 confirmed: 49.5% against 48.8%. P213 refuted: first under label flip, Min-Max and random noise, but 0.1 points behind L0 with the shared-target test under sign flip and 1.4 behind it under ALIE. P211 on course: 3 honest clients so far. P210, P214 to P216 wait for the other runs.
+
+**Outcome (07:21, all 180 runs).** P210 confirmed: 45 of 45 held. P211 confirmed: 5 honest clients in 99 runs. P214 refuted: level under the plain and the stealth backdoor and ahead under two others, but 0.07 points lower with 2 rounds on and 1 off. P215 confirmed: 39 of 39 label flippers on the new seeds, no honest client. P216 confirmed: no honest client isolated in 81 runs and 27 of 27 backdoor runs held. All on the rented RTX PRO 4500.

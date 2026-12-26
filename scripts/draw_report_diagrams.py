@@ -797,6 +797,27 @@ def shared_target() -> str:
         edge("F", "I"), edge("F", "L0"), edge("L0", "G"), CHANGE_LEGEND, STYLE])
 
 
+def head_tests() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["change $\\Delta W_i$ of the shared root head, one row per class,", "from every client not isolated so far"],
+             "same"),
+        node("T", ["1. Shared target", "do several clients push the same class?", "$$r_c > 4$$", "finds: backdoors"], "same"),
+        node("Z", ["2. Zero sum", "do the rows add up to zero, as training makes them?",
+                   "$$\\frac{\\|g_i - \\mathrm{median}_j\\, g_j\\|}{\\|\\Delta W_i\\|} > 0.05,\\quad g_i = \\sum_c \\Delta W_{ic}$$",
+                   "finds: Min-Max, ALIE, noise"], "new"),
+        node("U", ["3. Undo", "does it reverse what the head has learned?",
+                   "$$\\mathrm{mean}_t\\,\\cos(\\Delta W_i,\\ W') < 0$$", "finds: sign flip"], "new"),
+        node("P", ["4. Peers", "do its classes look like the others' same classes?",
+                   "$$\\mathrm{mean}_t\\,\\frac{p_i}{\\mathrm{median}_j\\, p_j} < 0.5$$", "finds: label flip, noise"], "new"),
+        node("F", ["any test says yes: left out this round", "in two rounds: isolated for good"], "changed"),
+        node("M", ["plain mean of the clients that pass", "(no attacker count is assumed)"], "changed"),
+        node("G", ["Global model"], "same"),
+        *[edge("UP", x) for x in "TZUP"], *[edge(x, "F") for x in "TZUP"], edge("F", "M"), edge("M", "G"),
+        legend(("as in L0 with the shared-target test", "same"), ("new", "new"), ("changed", "changed")),
+        "  G ~~~ LEG", STYLE])
+
+
 DIAGRAMS = {
     "01_fedavg_round": fedavg, "02_fedhep_model": fedhep_model, "03_fedhep_round": fedhep_round,
     "04_defended_round": defended_round, "05_fedhep_plus_round": plus_round, "06_drill_down": drill_down,
@@ -812,6 +833,7 @@ DIAGRAMS = {
     "31_peer_reference": peer_reference, "32_high_gate": high_gate, "33_low_gate": low_gate,
     "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
     "39_guard_v2": guard_v2, "40_handover": handover, "41_shared_target": shared_target,
+    "42_head_tests": head_tests,
     "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 

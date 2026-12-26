@@ -3159,4 +3159,35 @@ $D_{ic}$ is the direction of client $i$'s row for class $c$ after subtracting wh
 - **Why it is behind under ALIE.** The attack as configured ($z = 0.431$) does no harm: L0 has 48.8% under it and 48.8% without any attack. The attackers train on their own true images before they shift their upload, so a model that isolates them loses a fifth of the clients' data and gains nothing. Under Min-Max, ALIE and the plain backdoor `h4_np` ends in nearly the same runs (D1: 46.05, 46.83 and 46.53% in all three), which is the accuracy of training without the attackers. A stronger ALIE has not been run with it.
 - **Honest clients isolated:** 3 in 72 runs, all by the shared-target test: two in round 27 (30 clients, seed 7, the clients with the same main class as in point 6) and one in round 11 (D2, seed 42).
 
-The other three backdoors and the new seeds are running.
+**9. All 180 runs of `h4_np` (read at 07:21): eleven conditions on seeds 42 / 123 / 7, nine on the new seeds 1 / 2 / 3.** The tests and their constants were fixed before the new seeds ran.
+
+![The four tests against the other models, eleven conditions](figures/head_tests_general.png)
+
+Each point is the mean of 9 runs (D1, D2 and 30 clients, 3 seeds). Hollow circles are the new seeds, where only no attack has been run with other models so far; compare them with the filled circle, not with the rivals. Models without a full set of 9 runs in a condition are left out. Drawn from the means printed on the rented machine, before the run files were copied.
+
+| Seeds | Attackers isolated | Honest isolated | Backdoor runs held (5% or less) | Backdoor success |
+|---|---|---|---|---|
+| 42 / 123 / 7, 99 runs | 390 of 390 | 5 | 45 of 45 | 0.4% in each of the five |
+| **1 / 2 / 3, 81 runs** | **310 of 312** | **0** | **27 of 27** | **0.3 to 0.4%** |
+
+| New seeds | No attack | Label flip | Sign flip | Min-Max | Noise | ALIE | Backdoor | From round 10 | 2 on 1 off |
+|---|---|---|---|---|---|---|---|---|---|
+| `h4_np` | 49.7% | 48.6% | 48.1% | 48.3% | 48.1% | 48.3% | 48.2% | 49.3% | 48.5% |
+
+*Paired comparison.* Mean difference in accuracy, `h4_np` minus the other model in the same setting and seed, seeds 42 / 123 / 7, with the number of runs in which `h4_np` is ahead:
+
+| Condition | Closest other model | FedHEP+ | L0 |
+|---|---|---|---|
+| No attack | L0 +0.73 (7 of 9) | – | +0.73 (7 of 9) |
+| Label flip | trimmed mean +0.51 (5 of 6) | +0.98 (7 of 9) | +2.12 (9 of 9) |
+| Min-Max | L0 +0.65 (6 of 9) | +0.75 (7 of 9) | +0.65 (6 of 9) |
+| Random noise | trimmed mean +0.06 (3 of 6) | +1.36 (8 of 9) | +0.92 (9 of 9) |
+| Sign flip | L0 + shared-target test −0.07 (3 of 9) | – | +4.17 (9 of 9) |
+| ALIE | L0 + shared-target test −1.42 (1 of 9) | −1.26 (0 of 9) | −1.16 (1 of 9) |
+| Plain backdoor | L0 + shared-target test 0.00 | – | −0.10 (4 of 9), with 65.8% backdoor success for L0 |
+
+- **What holds.** It catches the attackers of all ten attacks with almost no honest client lost, and no other model here does that. On accuracy it is first or level everywhere except under ALIE, but several leads are small: over L0 with no attack 0.73 points on the first seeds and only 0.25 on the new ones (4 of 9 runs), and under random noise the trimmed mean, which is told the number of attackers, is level.
+- **The two attackers it missed (new seeds).** (a) Sign flip, D2, seed 1, client 16: its running undo score stayed between 0.01 and 0.03 up to round 14, just above the limit of 0, while every honest client stayed at 0.06 or above from round 4 on. That run ends at 50.7%, about 2 points below the other attacks on that seed (52.9 to 53.5%). (b) Two rounds on and one off, 30 clients, seed 1, client 19: not flagged in round 1, flagged in round 3 together with the other five, which were isolated in that round. Alone it shares its target with nobody, and alone it does not get the backdoor in (0.5%).
+- **Honest clients isolated, first seeds.** All five by the shared-target test: clients 13 and 29 (30 clients, seed 7) in round 27 under noise and in round 30 under the feature-copying backdoor, and client 16 (D2, seed 42) in round 11.
+- **A possible repair, not run.** Replayed on the logged scores of the 180 runs, an undo limit relative to the median client (0.2 or 0.25 of the median, from round 3) would have removed 78 of 78 sign flippers and no honest client. At 0.3 it already hits one honest client in three runs, so the margin is thin, and it was chosen after seeing these seeds. It needs its own seeds before it counts. The replay does not model how the training changes when a client leaves earlier.
+- **Not compared yet:** other models on the new seeds under attack, and Defended FedHEP, FLTrust, the trimmed mean and the median in every setting (`gpu_c24b`, `gpu_c27c`, running). No attacker that knows the four tests has been run, and only CIFAR-100 with one network.

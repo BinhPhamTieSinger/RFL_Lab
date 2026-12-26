@@ -343,6 +343,36 @@ and catches a class whose ratio $r_c$ is above 4 and above 2.5 times the third-l
 
 In the pilot (uploads recorded on a cloud CPU) it found 64 of 65 attackers and flagged 0 of 260 honest uploads on seeds it was not calibrated on. The closest published rule, LFighter, found 58 and flagged 10, and with no attack it flagged 98 of 450 where the test flagged none. LFighter is better on weak attacks (14 of 18 attackers against 3 when only 10–20% of the images are relabelled). In full runs on seed 7, which the similarity screens lose most often, L0 with the test kept the sleeper at 0.3% and the 2-on-1-off backdoor at 0.4% (the candidate: 60.1% and 75.6%, on the Acer, so not paired). Known limits: it sees only relabelling to a shared class, needs at least two attackers and many classes, and **an attacker that knows it can shrink the row it reads: the backdoor then reached 75.5%**. `acer_c30a`–`c30c` and `gpu_c18` test it at scale, including those limits (P132–P146). Prior work: literature review Part 7.
 
+### Four tests of the shared head: one for each kind of attack (2026-12-26)
+
+The shared-target test sees only colluding backdoors. L0 with it was behind other models under label flip and Min-Max. The new leading model, `h4_np`, asks four questions about the change $\Delta W_i$ of client $i$'s shared root head, whose rows belong to the classes, and averages the clients that pass. No similarity screen, no trimming, and no number of attackers is assumed.
+
+| Test | Question | A client is flagged when | Finds | Key |
+|---|---|---|---|---|
+| 1. Shared target | do several clients push the same class? | the class ratio $r_c$ is above 4 | backdoors | `plus.class_energy: 4` |
+| 2. Zero sum | do the rows add up to zero, as training with cross-entropy makes them? | $\lVert g_i - \mathrm{median}_j\, g_j\rVert / \lVert\Delta W_i\rVert > 0.05$, with $g_i = \sum_c \Delta W_{ic}$ | Min-Max, ALIE, noise | `plus.zero_sum: 0.05` |
+| 3. Undo | does it reverse what the head has learned? | the mean over rounds of $\cos(\Delta W_i, W')$ is below 0 | sign flip | `plus.undo_test: true` |
+| 4. Peers | do the images it teaches as a class look like the others' images of that class? | the mean over rounds of $p_i / \mathrm{median}_j\, p_j$ is below 0.5 | label flip, noise | `plus.peer_test: 0.5` |
+
+$W'$ is the root head at the start of the round minus its mean row; $p_i$ is defined in chapter 9. A flagged client is left out of that round, and one flagged in two rounds is isolated for good.
+
+![The four tests, step by step](figures/diagrams/42_head_tests.png)
+
+**Provisional results** (rented RTX PRO 4500, 15, 20 and 30 clients, private heads not sent, 180 runs; attackers do not know the tests):
+
+![The four tests against the other models](../figures/head_tests_general.png)
+
+| Seeds | Attackers isolated | Honest isolated | Backdoor runs held | Backdoor success |
+|---|---|---|---|---|
+| 42 / 123 / 7, eleven conditions, 99 runs | 390 of 390 | 5 | 45 of 45 | 0.4% |
+| 1 / 2 / 3, nine conditions, 81 runs, not used to set anything | 310 of 312 | 0 | 27 of 27 | 0.3 to 0.4% |
+
+- **Accuracy:** first or level in ten of the eleven conditions. The leads are 0.7 points with no attack (0.25 on the new seeds), 1.0 under label flip over FedHEP+, 0.65 under Min-Max and 0.4 under the backdoor from round 10; the others are ties.
+- **Behind under ALIE,** by 1.4 points. ALIE as configured harms nobody (L0: 48.8% with and without it), and its attackers train on real images, so removing them only loses data.
+- **Missed:** one sign flipper, whose undo score stayed at 0.01 to 0.03, just above the limit, and one backdoor client that was alone after the other five had been isolated (success 0.5%).
+- **Not known yet:** an attacker that knows the four tests, another dataset or network, and the classic rules in every setting.
+
+
 ### Our whole-upload screens read the private head (2026-12-25)
 
 FedHEP keeps the private head $W_l$ at the client (chapter 2). The simulation passes full models to the server, as the authors' code does. That is harmless in their Defended FedHEP, whose trust score reads only the shared root head, and in FedHEP+, which kept that signal. **We** made it matter by adding rules and screens that compare whole uploads: Krum, Bulyan and FLAME in the Global step, L0's mixing step, and `plus.signal: weights` and `weights_critical`. They have also compared the clients' private heads. On five recorded L0 runs (cloud CPU, seeds 7 and 42) this decides whether backdoor attackers are found:
@@ -432,7 +462,8 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
 - **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs, with the repair `gpu_c20`, 153 runs; on rented GPUs, provisional results of 2026-12-26 above) and `acer_c32_private_head` (30 runs, done 2026-12-25).
-- **Running tonight on the rented GPUs** (2026-12-26): the attacks the test has not met (`gpu_c24`, P189–P192) and the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer next: `acer_c33_two_checks_seeds` (25 runs, P180–P182).
+- **The leading model, `h4_np`** (2026-12-26, 8.2). Next, in this order: its rivals in every setting and on the new seeds (`gpu_c24b`, `gpu_c27c`, running), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
+- **Not yet run on the rented GPUs:** the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer next: `acer_c33_two_checks_seeds` (25 runs, P180–P182).
 - **The shared-target test and private-view prediction** with the private heads visible wait behind these: `acer_c30a`, `acer_c31`, `acer_c30b`, `acer_c30c` (123 runs) and `gpu_c18_shared_target` (882 runs). Every run is scored with both predictions. If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** is done on the Acer and not adopted (2026-12-25, 7.8); `gpu_c16_tiered` moves to the end of the GPU queue, `gpu_c17_data_per_client` stays. The geometric screen has reached its limit here, and the next signal is one about the backdoor itself: the shared-target test above, or BackdoorIndicator's indicator task (literature review Part 5).
 - **FLAME's clustering as a signal.** FLAME is the only rule that holds every backdoor run in every benchmark setting, including the D2 timed backdoor, at 5.6–11.3 points of accuracy with no attack (log 2026-12-21). Its clustering as one more exclusion signal inside FedHEP-Guard is the next design to test; not built yet.
