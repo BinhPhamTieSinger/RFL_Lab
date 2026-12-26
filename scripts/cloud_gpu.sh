@@ -14,6 +14,7 @@
 # outputs_cards/<card>/. Repeat the same command after an interruption: finished runs are skipped. Two machines with
 # the same number of the same card share a sweep with PART=1/2 and PART=2/2 before "bash". PROCS=4 before "bash" puts
 # four runs on each card: use it where nvidia-smi shows the cards mostly idle, because one CPU core cannot feed them.
+# BASELINE=0 before "bash" leaves out the other lab runs. On Google Colab: scripts/colab_gpu.ipynb.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -86,7 +87,7 @@ fi
 
 if grep -qx "all identical" outputs_env/quick_check.txt; then
   echo "== 5. Skipped: this card reproduces the lab exactly, so the lab's own runs are the baseline"
-elif [ "${part%/*}" = 1 ]; then
+elif [ "${part%/*}" = 1 ] && [ "${BASELINE:-1}" = 1 ]; then
   echo "== 5. Baseline: the other lab runs again on $card"
   CUDA_VISIBLE_DEVICES=$each python scripts/compare_lab_runs.py "$out"
 fi
@@ -96,5 +97,5 @@ code=0
 python scripts/gpu_sweep.py "$@" --procs "$procs" --part "$part" --set data.root=data run.output_dir="$out" || code=$?
 
 results="$(dirname "$PWD")/rfl_results_part${part/\//of}.tgz"
-tar czf "$results" outputs_cards outputs_env logs
+tar czhf "$results" outputs_cards outputs_env logs             # h: outputs_cards may be a link (Colab)
 echo "== 7. $(ls "$out"/*/metrics.json | wc -l) runs finished, sweep exit code $code. Download $results, then delete the machine."
