@@ -365,7 +365,12 @@ run acer_c29c_cycle_off                                     # about 6 hours
 
 **From 2026-12-26, run only this**, after `bash scripts/runner_sync.sh acer --update` (it needs the new option `plus.zero_sum`): L0 with the shared-target test and the zero-sum check on five new seeds, so that every condition of `c32` has eight. The files below it wait, because `c32` and the rented cards already answer most of what they ask (log of 2026-12-26).
 ```bash
-run acer_c33_two_checks_seeds                               # about 9 hours, 25 runs (P180-P182)
+run acer_c33_two_checks_seeds                               # about 9 hours, 25 runs (P180-P182), done 2026-12-26
+```
+
+**Next (from 2026-12-26, 17:30)**, after `bash scripts/runner_sync.sh acer --update` (it needs `plus.tests_from` and `plus.undo_cut`): the leading model over 100 rounds. The first nine runs have no attacker, so every isolated client is an honest one.
+```bash
+run acer_c34_long_training                                  # about 10 hours, 12 runs of 100 rounds (P233-P237)
 ```
 
 **Waiting since 2026-12-26 (first in line from 2026-12-25)**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run (`acer_c29`, `acer_c30`, `acer_c31`, `gpu_c18`).

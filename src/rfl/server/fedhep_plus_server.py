@@ -303,7 +303,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             scored = []   # nobody is scored, left out or newly isolated this round
         energy_flagged: set[int] = set()
         energy_classes: dict[int, float] = {}
-        energy_top = 0.0
+        energy_top: dict[str, float | int] = {}
         sum_flagged: set[int] = set()
         sum_gaps: dict[int, float] = {}
         undo_flagged: set[int] = set()
@@ -316,7 +316,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                 ).view(len(senders), self.trainer.num_classes, -1)
         if self.class_energy:
             shares = energy_shares(heads)
-            energy_top = float(class_excess(shares)[1].max())
+            ratios, classes = class_excess(shares)[1].topk(3)
+            energy_top = {"top": float(ratios[0]), "top_class": int(classes[0]), "third": float(ratios[2])}
             rows, energy_classes = excess_rows(shares, self.class_energy, (len(ids) - 1) // 2 - len(isolated),
                                                frozenset(self.energy_targets))
             self.energy_targets |= set(energy_classes)
@@ -489,7 +490,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                  "rewind_target": rewind_target, "two_signal": sorted(self.two_signal()),
                                  **({"cycle": {"quiet": quiet, "readmit": readmit}} if self.cycle_defend else {}),
                                  **({"class_energy": {"flagged": sorted(energy_flagged), "ratio": energy_classes,
-                                                      "top": energy_top}}
+                                                      **energy_top}}
                                     if self.class_energy else {}),
                                  **({"zero_sum": {"flagged": sorted(sum_flagged), "gaps": sum_gaps}}
                                     if self.zero_sum else {}),

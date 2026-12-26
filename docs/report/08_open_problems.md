@@ -399,6 +399,14 @@ $W'$ is the root head at the start of the round minus its mean row; $p_i$ is def
 - **The margin is thin** under sign flip at 50 clients α 0.1: one honest client stood exactly at the peer limit.
 - **`h6_np` has 7 runs.** The table of 180 runs above belongs to `h4_np` and has to be repeated (`gpu_c30a`, `gpu_c30b`).
 
+**A second machine, five new seeds, and a score that rises** (`acer_c33`, Acer, 15 clients, α 0.5, 25 runs, 2026-12-26). The first two tests alone (shared target and zero sum on L0, `l0z_np`) held 20 of 20 backdoor runs at 0.2 to 0.7% and isolated 60 of 60 attackers and no honest client. Five of these runs had attackers that know the shared-target test and shrink their target row; the zero-sum check caught them (0 of 9 held without it). With `acer_c32` that makes eight seeds: 24 of 24 held, against 17 for the candidate and 7 for FedHEP-Guard.
+
+![The two checks on eight seeds](../figures/acer_c33_two_checks.png)
+
+*(a), (b): one mark per seed, bars are means. (c): the shared-target test's largest class ratio by round; lines: no attack; crosses: attackers caught.*
+
+With nobody attacking, the shared-target score rises from about 2 in round 10 to about 6 in round 30, past its limit of 4; the second condition of the test (2.5 times the third-largest ratio) then does all the work. The lowest honest undo score falls from 0.29 to 0.21 of the median client (limit 0.15). **No run with these tests is longer than 30 rounds**, so whether they keep honest clients in longer training is open: `acer_c34_long_training` (100 rounds, P233–P237). A limit of 8 after round 20 would have removed 9 of 12 double flags on honest clients in 649 logged runs; it has not been run.
+
 
 ### Our whole-upload screens read the private head (2026-12-25)
 
@@ -490,7 +498,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
 - **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs, with the repair `gpu_c20`, 153 runs; on rented GPUs, provisional results of 2026-12-26 above) and `acer_c32_private_head` (30 runs, done 2026-12-25).
 - **The leading model, `h6_np`** (2026-12-26, 8.2). Next, in this order: all nine settings and eleven conditions with its final limits (`gpu_c30a`, 297 runs), the same on seeds 1 / 2 / 3, which had no part in choosing them (`gpu_c30b`, 243), its rivals under the other conditions, FLTrust first (`gpu_c28a`, 72 runs; `gpu_c28b`, 216), L0 and FedHEP+ on the new seeds (`gpu_c27c`, 162), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
-- **Not yet run on the rented GPUs:** the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer next: `acer_c33_two_checks_seeds` (25 runs, P180–P182).
+- **Not yet run on the rented GPUs:** the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer, `acer_c33_two_checks_seeds` is done (2026-12-26: 20 of 20 held, 60 of 60 attackers and no honest client isolated); next is `acer_c34_long_training`, the leading model over 100 rounds (12 runs, P233–P237).
 - **The shared-target test and private-view prediction** with the private heads visible wait behind these: `acer_c30a`, `acer_c31`, `acer_c30b`, `acer_c30c` (123 runs) and `gpu_c18_shared_target` (882 runs). Every run is scored with both predictions. If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** is done on the Acer and not adopted (2026-12-25, 7.8); `gpu_c16_tiered` moves to the end of the GPU queue, `gpu_c17_data_per_client` stays. The geometric screen has reached its limit here, and the next signal is one about the backdoor itself: the shared-target test above, or BackdoorIndicator's indicator task (literature review Part 5).
 - **FLAME's clustering as a signal.** FLAME is the only rule that holds every backdoor run in every benchmark setting, including the D2 timed backdoor, at 5.6–11.3 points of accuracy with no attack (log 2026-12-21). Its clustering as one more exclusion signal inside FedHEP-Guard is the next design to test; not built yet.

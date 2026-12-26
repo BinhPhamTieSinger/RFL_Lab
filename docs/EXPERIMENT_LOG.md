@@ -3287,3 +3287,57 @@ Replayed from round 3 on the logged scores of 180 runs of last night and 17 of t
 - **Undo from round 3, peers from round 4 (`h6p4_np`: `plus.peer_from: 4`).** The same sign-flip run: 10 of 10 isolated, no honest client, lowest honest peer score 0.34 in round 4 and 0.43 in round 5, 50.5%. P232 asked for 0.35 and is refuted by 0.01; attackers and honest clients came out as predicted. No attack, seed 7, the run where `h5_np` lost client 5: no honest client isolated, 49.8%, but client 5 was flagged once (0.27 in round 5). So this start is a little safer, not safe.
 - **Compared with other models only roughly.** In the benchmark (lab server, private heads visible, same seeds) the best defenses at 50 clients α 0.1 with no attack have 49.7% (FedHEP+) and 49.4% (Defended FedHEP), and undefended FedHEP 50.6%; at 30 clients 55.6, 55.6 and 56.1%. Under label flip FedHEP+ has 47.6 and 55.9%. So `h5_np` is level with the best models in accuracy there, and unlike them it removes every attacker and holds the backdoor (FedHEP+ 24.8 to 27.8% success at 50 clients, 2 seeds). Paired runs without the private heads do not exist yet for these settings.
 - **Not run:** the other conditions with the final limits, and D1, D2 and 30 clients α 0.5 beyond seed 42. The results of points 8 and 9 belong to `h4_np` and have to be repeated: `gpu_c30a_head_tests_round3` (all nine settings, eleven conditions, seeds 42 / 123 / 7, 297 runs) and `gpu_c30b_head_tests_round3_new_seeds` (seeds 1 / 2 / 3, 243 runs). First a short comparison of the starting round, `gpu_c30c_start_round` (36 runs).
+
+## 2026-12-26 (evening) · Results: the two checks on five new seeds hold 20 of 20 on the Acer, and their score rises during training (`acer_c33`, 25 runs)
+
+**Runs:** `acer_c33_two_checks_seeds.yaml`, Acer (XPU), deterministic, 15 clients, α 0.5, 3 attackers, 30 rounds, seeds 1 to 5, `fedhep.private_head_sent: false`. One model, `l0z_np`: L0 with the shared-target test (`plus.class_energy: 4`) and the zero-sum check (`plus.zero_sum: 0.05`), which are the first two of the leading model's four tests. L0 is told the number of attackers (`plus.global_f: 3`); the leading model `h6_np` is not and averages plainly. Attacks: stealth backdoor, sleeper from round 10, 2 rounds on and 1 off, and `row3`, a backdoor whose attackers know the shared-target test and shrink their target row (`attack.backdoor_hide: row`). "Held": backdoor success at round 30 at or below 5%. Script `scripts/plot_c33.py`, results `docs/results/acer_c33.json`.
+
+| `l0z_np`, seeds 1 to 5 | Held | Backdoor success, range | Attackers isolated | Honest isolated | Accuracy |
+|---|---|---|---|---|---|
+| No attack | – | – | – | 0 | 47.8% |
+| Stealth | 5 of 5 | 0.3–0.7% | 15 of 15 | 0 | 47.4% |
+| Sleeper from round 10 | 5 of 5 | 0.2–0.5% | 15 of 15 | 0 | 47.6% |
+| 2 on, 1 off | 5 of 5 | 0.4–0.6% | 15 of 15 | 0 | 47.1% |
+| Shrunk target row (`row3`) | 5 of 5 | 0.3–0.7% | 15 of 15 | 0 | 47.4% |
+
+![Acer c33](figures/acer_c33_two_checks.png)
+
+*Marks: one seed each; bars: mean of eight seeds. (c) One line per run with no attack; crosses: rounds in which attackers were caught.*
+
+**With `acer_c32`, eight seeds per attack.** FedHEP-Guard and the candidate saw the private heads, the two checks did not. In `c32` (seeds 42 / 123 / 7) the zero-sum check was not yet part of the model.
+
+| Same machine, same eight seeds, 24 attacked runs | Held | Success, mean · worst | Attackers isolated | Honest isolated per run | Accuracy |
+|---|---|---|---|---|---|
+| FedHEP-Guard | 7 | 40.7 · 79.8% | 45 of 72 | 1.9 | 46.2% |
+| Candidate (`guard_w5g6h20`) | 17 | 14.1 · 75.6% | 64 of 72 | 3.3 | 44.7% |
+| **L0 + the two checks** | **24** | **0.4 · 0.7%** | **72 of 72** | **0** | **46.8%** |
+
+- **P180, P181 and P182 confirmed.** Over `c32` and `c33` together: 40 runs, 504 honest clients, none isolated.
+- **An attacker that shrinks its target row is caught by the zero-sum check instead.** In rounds 1 and 2 the shared-target score was only 1.5 to 2.5, so that test saw nothing; the zero-sum gap of these attackers was 0.22 to 0.40, against 0.0045 for the highest of 9,450 honest values (limit 0.05). In `gpu_c20b`, without the zero-sum check, the same attack was held in 0 of 9 runs. These are the first full runs against it.
+- **The `row3` and stealth runs end identically on every seed,** because the attackers are out from round 1 in both. They are five more detections, not five more independent accuracy results.
+- **Accuracy:** 2.1 points above the candidate (better in 20 of 24 pairs) and 0.6 above FedHEP-Guard (better in 14 of 24, so level).
+
+**What the scores show beyond the result: the shared-target score rises during training even when nobody attacks.** Late in training each client's change concentrates on its main class.
+
+| Largest class ratio, no attack | Round 10 | Round 20 | Round 30 | Runs above the limit of 4 at round 30 |
+|---|---|---|---|---|
+| Acer, 15 clients α 0.5 (5 runs), mean · highest | 2.2 · 2.4 | 3.8 · 4.4 | 5.8 · 6.3 | 5 of 5 |
+| RTX PRO 4500, all nine settings (52 runs), mean · highest | 2.3 · 4.4 | 2.8 · 4.5 | 4.5 · 6.5 | 31 of 52 |
+
+- In 266 of the 720 rounds of `c33` without a catch the score was above the limit, once at 10.1 (seed 3, round 23, after the attackers were gone), higher than the weakest attack (9.5). Only the test's second condition, 2.5 times the third-largest ratio, kept the honest clients in. That is where the leading model's five honest isolations of last night came from: four of the five fell in rounds 26 to 30.
+- **The undo test drifts too.** The lowest honest client stood at 0.29 of the median client in round 10 and at 0.21 in round 30 (52 runs on the cards, six seeds; limit 0.15). The peer test moves the other way (0.43, then 0.54; limit 0.3).
+- **So 30 rounds is where these tests have been tried, and it may be where they start to fail.** No run with them is longer.
+
+**Would a higher limit help? Replayed on the logged scores of 649 runs with this test (Acer and cards, all models), not run:**
+
+| Limit of the shared-target test | Attackers with two flags kept, of 899 | Honest clients with two flags |
+|---|---|---|
+| 4 in every round (now) | 899 | 12 |
+| 8 in every round | 866 | 3 |
+| 4 to round 20, then 8 | 894 | 3 |
+
+- Attackers that relabel half of their images score 8.9 or more, apart from one that attacked alone after the others were isolated (5.0). Attackers that relabel only 10% score 4.2 to 5.7, so a limit of 8 from the start would lose them. The five that the last row loses are in one run whose backdoor had already got through (62%).
+- **That weak backdoor stays an open hole** (known since `gpu_c20b`): 3 of 9 held, up to 68% success. The server now logs which class leads the score and the third-largest ratio (`class_energy.top_class`, `third`), so that adding the scores up over rounds can be tried on recorded runs. This changes no decision.
+- The replay was made after seeing these scores. It is a hypothesis for longer runs, not a result.
+
+**Next:** `acer_c34_long_training` (12 runs of 100 rounds, about 10 hours): the leading model `h6_np` with no attack at 15 clients α 0.5, 30 clients α 0.5 and 50 clients α 0.1, and a backdoor that begins in round 50. Predictions P233 to P237, written before any run.

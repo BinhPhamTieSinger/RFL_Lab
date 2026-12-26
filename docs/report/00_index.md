@@ -110,10 +110,11 @@ Paths starting `figures/` are in `docs/figures/`; `report/figures/` is `docs/rep
 | Why do backdoor success and honest isolations trade off? | `figures/tradeoff_causes.png` | 8.2 |
 | When is a backdoor held, and why does the tiered screen lose it? | `figures/acer_c28b_tiered_8seeds.png` | 7.8, 8.2 |
 | Do the defenses work without the clients' private heads? | `figures/acer_c32_private_head.png` | 8.2 |
+| Do the first two tests hold on a second machine and new seeds, and what happens to their score during training? | `figures/acer_c33_two_checks.png` | 8.2 |
 | **Does the shared-target test break the trade-off between backdoors and honest clients, and what beats it?** (provisional) | `figures/cards_tradeoff.png`, `report/figures/diagrams/41_shared_target.png` | 8.2 |
 | **Does one model handle every general attack without knowing the number of attackers?** (provisional) | `figures/head_tests_general.png`, `report/figures/diagrams/42_head_tests.png` | 8.2 |
 | Why do two of the four tests start at round 3? | `figures/head_tests_round3.png`, `report/figures/diagrams/43_head_tests_round3.png` | 8.2 |
-| What is being tested now? | the leading model with its final limits in all nine settings (GPU `gpu_c30a`, `gpu_c30b`); the classic rules, L0 and FedHEP+ beside the four tests (GPU `gpu_c28a`, `gpu_c28b`, `gpu_c27c`); then attackers that know the test (GPU `gpu_c22`), its controls (GPU `gpu_c23`) and five new seeds (Acer `acer_c33`); then isolated clients still scored and logged (GPU `gpu_c15`); the defenses without the private head and their repair (GPU `gpu_c19`, `gpu_c20`; Acer `acer_c32` done), then the shared-target test (GPU `gpu_c18`, Acer `acer_c30`) and the defend-pause-readmit cycle (Acer `acer_c29`); the rest of the benchmark (GPU) | 8.2–8.4 |
+| What is being tested now? | the leading model with its final limits in all nine settings (GPU `gpu_c30a`, `gpu_c30b`); the classic rules, L0 and FedHEP+ beside the four tests (GPU `gpu_c28a`, `gpu_c28b`, `gpu_c27c`); then attackers that know the test (GPU `gpu_c22`), its controls (GPU `gpu_c23`); the leading model over 100 rounds (Acer `acer_c34`); then isolated clients still scored and logged (GPU `gpu_c15`); the defenses without the private head and their repair (GPU `gpu_c19`, `gpu_c20`; Acer `acer_c32` done), then the shared-target test (GPU `gpu_c18`, Acer `acer_c30`) and the defend-pause-readmit cycle (Acer `acer_c29`); the rest of the benchmark (GPU) | 8.2–8.4 |
 
 ## Conventions
 

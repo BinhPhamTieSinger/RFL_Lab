@@ -681,3 +681,19 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 **Outcome of P223 to P232 (13:25, 48 runs, rented RTX PRO 4500; log 2026-12-26, point 12).** P223 confirmed: 1 honest client in the six runs (`h4_np`: 37). P224 confirmed: 49.8 against 48.1%. P225 confirmed: 48 of 48 flippers, 1 honest client. P226 confirmed: 0.1 and 0.6%. P227 confirmed: 13 of 13 isolated, 0.4 points lower in the mean, with −1.1 at 30 clients. P228 confirmed: four of four, 53.9 against 50.7%. P229 confirmed: no honest client in six runs. P230 confirmed: 32 of 32. P231 refuted: one of ten sign flippers missed. P232 refuted by 0.01: 0.34 instead of 0.35, with 10 of 10 attackers and no honest client.
 
 P221 and P222 (`h4_np` with attacks in the six other settings) will not be run: `h6_np` replaces it. `gpu_c29` was removed from the queue, `gpu_c30c`, `gpu_c30a` and `gpu_c30b` take its place.
+
+## Outcome of `acer_c33` (2026-12-26, evening; 25 runs, Acer)
+
+P180 confirmed: 15 of 15 held. P181 confirmed: no honest client isolated in the five runs with no attack, nor in the 20 others. P182 confirmed: 5 of 5 held against attackers that shrink their target row, all caught by the zero-sum check.
+
+## The leading model over 100 rounds (`acer_c34`, written 2026-12-26 at 17:30, before any run)
+
+`h6_np` on the Acer, seeds 42 / 123 / 7, 100 rounds. With no attacker the shared-target score rises from 2 in round 10 to 6 in round 30 (limit 4) and the lowest honest undo score falls from 0.29 to 0.21 of the median client (limit 0.15).
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P233 | No attack, 9 runs: honest clients are isolated in at least 4 runs | 0.65 | 3 or fewer |
+| P234 | More than half of these isolations come from the shared-target test | 0.55 | half or fewer, or none at all |
+| P235 | 15 clients α 0.5, no attack: the mean of the largest class ratio is higher in rounds 91 to 100 than in rounds 21 to 30 | 0.7 | not higher |
+| P236 | Backdoor from round 50 (3 runs): held in all 3, all 9 attackers isolated | 0.7 | either fails |
+| P237 | With the limit raised to 8 after round 20 (replay on these runs) at least half of the honest isolations by the shared-target test disappear and no attacker is lost | 0.5 | either fails |

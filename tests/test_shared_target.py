@@ -83,7 +83,9 @@ def test_alone_it_isolates_backdoor_attackers_and_no_honest_client(tmp_path):
     r = run_experiment(_cfg(tmp_path, **BASE, **{"attack.kind": "backdoor", "attack.backdoor_fraction": 0.9,
                                                  "data.alpha": 100.0}))
     assert set(r["diagnostics"][-1]["isolated"]) == set(r["attackers"])
-    assert r["diagnostics"][0]["class_energy"]["flagged"] == r["diagnostics"][0]["excluded"]   # out from round 1
+    first = r["diagnostics"][0]["class_energy"]
+    assert first["flagged"] == r["diagnostics"][0]["excluded"]   # out from round 1
+    assert first["ratio"][first["top_class"]] == first["top"] > first["third"]
 
 
 @pytest.mark.parametrize("hide", ["row", "head", "both"])
