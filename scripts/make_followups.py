@@ -483,16 +483,23 @@ def main() -> None:
 
     kinds = ("label", "clean", "sign", "minmax", "noise", "alie", "backdoor", "sleeper", "burst", "stealth",
              "features")
+    rest = ("backdoor", "clean", "sign", "alie", "sleeper", "burst", "stealth", "features")
     for name, some, seeds, arms in (
             ("gpu_c27a_head_tests", kinds, [42, 123, 7], H4),
             ("gpu_c27b_head_tests_new_seeds", kinds[:9], [1, 2, 3], H4),
-            ("gpu_c27c_rivals_new_seeds", kinds[:9], [1, 2, 3], {k: hidden[k] for k in ("l0_np", "plus_np")})):
+            ("gpu_c27c_rivals_new_seeds", kinds[:9], [1, 2, 3], {k: hidden[k] for k in ("l0_np", "plus_np")}),
+            ("gpu_c28a_fltrust_rest", rest, [42, 123, 7], {"fltrust_np": hidden["fltrust_np"]}),
+            ("gpu_c28b_classic_rest", rest, [42, 123, 7],
+             {k: hidden[k] for k in ("tmean_np", "median_np", "defended_np")})):
         # one attack after the other, so that what the paid hours cut off is whole attacks
         conds = {k: v for kind in some for k, v in setting_axis(
             settings, lambda n, kind=kind: general_conditions(n, (kind,))).items()}
-        head = ("# GPU server or a rented card (2026-12-26, predictions P209-P216): four tests of the shared head "
+        what = ("predictions P217-P219): the rivals of the four tests (gpu_c27a) on the conditions that gpu_c24b "
+                "does not have,\n# without the private head.\n") if name.startswith("gpu_c28") else (
+                "predictions P209-P216): four tests of the shared head "
                 "(shared target, zero sum, undo, peer) and a plain mean of the clients that pass,\n"
-                "# on every attack that does not know them. No attacker count is assumed.\n"
+                "# on every attack that does not know them. No attacker count is assumed.\n")
+        head = (f"# GPU server or a rented card (2026-12-26, {what}"
                 f"# Written by scripts/make_followups.py. {3 * len(conds) * len(arms)} runs; those that exist are "
                 "skipped.\n")
         (out / f"{name}.yaml").write_text(head + yaml.safe_dump({**spec, "seeds": seeds, "axes": [conds, arms]},

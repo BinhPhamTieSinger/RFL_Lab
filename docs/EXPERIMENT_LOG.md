@@ -3149,8 +3149,8 @@ $D_{ic}$ is the direction of client $i$'s row for class $c$ after subtracting wh
 |---|---|---|---|---|---|
 | No attack | **49.5%** | – | 0 | L0 48.8% | first |
 | Label flip | **47.8%** | – | 0 | FedHEP+ 46.8% (honest 59) | first; trimmed mean 46.0% and 53.0% at D1 and D2, against 46.5% and 53.6% |
-| Min-Max | **47.7%** | – | 0 | L0 47.0% | first |
-| Random noise | **48.0%** | – | 2 | L0 + shared-target test 47.8% | first, by 0.2 points |
+| Min-Max | 47.7% | – | 0 | L0 47.0% | first of the models finished then; FLTrust 48.6% (point 10) |
+| Random noise | 48.0% | – | 2 | L0 + shared-target test 47.8% | level; FLTrust 48.3% (point 10) |
 | Sign flip | 48.0% | – | 0 | L0 + shared-target test 48.1% | level |
 | ALIE | 47.7% | – | 0 | L0 + shared-target test 49.1% | 1.4 points behind |
 | Plain backdoor | 47.6% | **0.4%** (9 of 9) | 0 | L0 + shared-target test 47.6%, 0.4% | level with it, ahead of all others |
@@ -3179,15 +3179,37 @@ Each point is the mean of 9 runs (D1, D2 and 30 clients, 3 seeds). Hollow circle
 | Condition | Closest other model | FedHEP+ | L0 |
 |---|---|---|---|
 | No attack | L0 +0.73 (7 of 9) | – | +0.73 (7 of 9) |
-| Label flip | trimmed mean +0.51 (5 of 6) | +0.98 (7 of 9) | +2.12 (9 of 9) |
-| Min-Max | L0 +0.65 (6 of 9) | +0.75 (7 of 9) | +0.65 (6 of 9) |
-| Random noise | trimmed mean +0.06 (3 of 6) | +1.36 (8 of 9) | +0.92 (9 of 9) |
+| Label flip | FedHEP+ +0.98 (7 of 9) | +0.98 (7 of 9) | +2.12 (9 of 9) |
+| Min-Max | FLTrust −0.92 (4 of 9), see point 10 | +0.75 (7 of 9) | +0.65 (6 of 9) |
+| Random noise | FLTrust −0.35 (3 of 9), see point 10 | +1.36 (8 of 9) | +0.92 (9 of 9) |
 | Sign flip | L0 + shared-target test −0.07 (3 of 9) | – | +4.17 (9 of 9) |
 | ALIE | L0 + shared-target test −1.42 (1 of 9) | −1.26 (0 of 9) | −1.16 (1 of 9) |
 | Plain backdoor | L0 + shared-target test 0.00 | – | −0.10 (4 of 9), with 65.8% backdoor success for L0 |
 
-- **What holds.** It catches the attackers of all ten attacks with almost no honest client lost, and no other model here does that. On accuracy it is first or level everywhere except under ALIE, but several leads are small: over L0 with no attack 0.73 points on the first seeds and only 0.25 on the new ones (4 of 9 runs), and under random noise the trimmed mean, which is told the number of attackers, is level.
+- **What holds.** It catches the attackers of all ten attacks with almost no honest client lost, and no other model here does that. On accuracy it is first or level except under ALIE and Min-Max (point 10), and several leads are small: over L0 with no attack 0.73 points on the first seeds and only 0.25 on the new ones (4 of 9 runs).
 - **The two attackers it missed (new seeds).** (a) Sign flip, D2, seed 1, client 16: its running undo score stayed between 0.01 and 0.03 up to round 14, just above the limit of 0, while every honest client stayed at 0.06 or above from round 4 on. That run ends at 50.7%, about 2 points below the other attacks on that seed (52.9 to 53.5%). (b) Two rounds on and one off, 30 clients, seed 1, client 19: not flagged in round 1, flagged in round 3 together with the other five, which were isolated in that round. Alone it shares its target with nobody, and alone it does not get the backdoor in (0.5%).
 - **Honest clients isolated, first seeds.** All five by the shared-target test: clients 13 and 29 (30 clients, seed 7) in round 27 under noise and in round 30 under the feature-copying backdoor, and client 16 (D2, seed 42) in round 11.
 - **A possible repair, not run.** Replayed on the logged scores of the 180 runs, an undo limit relative to the median client (0.2 or 0.25 of the median, from round 3) would have removed 78 of 78 sign flippers and no honest client. At 0.3 it already hits one honest client in three runs, so the margin is thin, and it was chosen after seeing these seeds. It needs its own seeds before it counts. The replay does not model how the training changes when a client leaves earlier.
-- **Not compared yet:** other models on the new seeds under attack, and Defended FedHEP, FLTrust, the trimmed mean and the median in every setting (`gpu_c24b`, `gpu_c27c`, running). No attacker that knows the four tests has been run, and only CIFAR-100 with one network.
+- **Not compared yet:** other models on the new seeds under attack (`gpu_c27c`). No attacker that knows the four tests has been run, and only CIFAR-100 with one network.
+
+**10. The classic rules under label flip, Min-Max and noise (`gpu_c24b`, 108 runs, complete at 08:15): FLTrust is ahead of `h4_np` under two of the three.** Private heads not sent, 9 runs per number, D1 / D2 / 30 clients.
+
+| Model | Label flip | Min-Max | Random noise | Attackers isolated |
+|---|---|---|---|---|
+| **`h4_np`** | **47.8%** (46.5 / 53.6 / 43.3) | 47.7% (46.5 / 53.4 / 43.1) | 48.0% (46.9 / 54.1 / 43.0) | 117 of 117 |
+| FLTrust | 46.6% (44.2 / 52.3 / 43.4) | **48.6%** (45.7 / 54.8 / 45.2) | **48.3%** (45.4 / 54.4 / 45.3) | never isolates |
+| Defended FedHEP | 46.2% (44.5 / 52.2 / 42.0) | 47.2% (45.4 / 54.4 / 41.9) | 47.9% (47.1 / 53.9 / 42.6) | 7 of 117 |
+| Trimmed mean (told the attacker count) | 46.8% (46.0 / 53.0 / 41.3) | 42.3% (43.6 / 49.0 / 34.3) | 47.9% (46.8 / 54.1 / 42.8) | never isolates |
+| Median | 46.7% (46.5 / 52.4 / 41.3) | 41.9% (43.3 / 48.5 / 34.0) | 47.7% (46.6 / 53.7 / 42.8) | never isolates |
+
+| `h4_np` minus the other model, same setting and seed | Label flip | Min-Max | Random noise |
+|---|---|---|---|
+| FLTrust | +1.14 (6 of 9) | **−0.92 (4 of 9)** | −0.35 (3 of 9) |
+| Defended FedHEP | +1.54 (9 of 9) | +0.42 (5 of 9) | +0.13 (5 of 9) |
+| Trimmed mean | +1.01 (8 of 9) | +5.35 (9 of 9) | +0.10 (5 of 9) |
+| Median | +1.04 (6 of 9) | +5.71 (9 of 9) | +0.31 (7 of 9) |
+
+- **This corrects points 8 and 9 as first written,** which called `h4_np` first under Min-Max and noise before FLTrust had finished.
+- **FLTrust uses something the others do not have:** 100 clean images at the server, on which it computes a reference update every round.
+- **Its lead comes from 30 clients** (Min-Max 45.2 against 43.1%, noise 45.3 against 43.0%). There it is even above `h4_np` with no attack (45.0%), so part of the lead may come from the way it averages (it scales every update to the same length) and not from resisting the attack. Not tested.
+- **It does not stop backdoors in the benchmark,** where the server saw the private heads: 57.6% success at D1 (2 seeds), 28.2% at D2, 46.0% at 30 clients. Without the private heads it has not been run against backdoors, ALIE or sign flip, nor with no attack. `gpu_c28a_fltrust_rest` (72 runs) does that, `gpu_c28b_classic_rest` (216 runs) the same for the other three rules (P217 to P219).

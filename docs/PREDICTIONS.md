@@ -625,3 +625,13 @@ On the rented cards `l0st_np` has met no attack, the backdoors, sign flip and (a
 **Outcome, provisional (06:16, 72 of 99 runs of `gpu_c27a`).** P209 confirmed: every attacker isolated in all 45 runs. P212 confirmed: 49.5% against 48.8%. P213 refuted: first under label flip, Min-Max and random noise, but 0.1 points behind L0 with the shared-target test under sign flip and 1.4 behind it under ALIE. P211 on course: 3 honest clients so far. P210, P214 to P216 wait for the other runs.
 
 **Outcome (07:21, all 180 runs).** P210 confirmed: 45 of 45 held. P211 confirmed: 5 honest clients in 99 runs. P214 refuted: level under the plain and the stealth backdoor and ahead under two others, but 0.07 points lower with 2 rounds on and 1 off. P215 confirmed: 39 of 39 label flippers on the new seeds, no honest client. P216 confirmed: no honest client isolated in 81 runs and 27 of 27 backdoor runs held. All on the rented RTX PRO 4500.
+
+**Correction (08:20, `gpu_c24b` complete).** P213 fails under two more attacks: FLTrust is 0.9 points ahead of `h4_np` under Min-Max and 0.35 under random noise.
+
+**The classic rules on the other conditions, written on 2026-12-26 at 08:25, before any of these runs** (`gpu_c28a_fltrust_rest`, `gpu_c28b_classic_rest`; D1, D2 and 30 clients, seeds 42 / 123 / 7, private heads not sent).
+
+| # | Prediction | Probability | Refuted by |
+|---|---|---|---|
+| P217 | FLTrust, five backdoors (45 runs): held at 5% or less in at most 9 | 0.8 | 10 or more held |
+| P218 | FLTrust, no attack: less accurate than `h4_np` (49.5%) in the mean | 0.55 | equal or more |
+| P219 | Trimmed mean, median and Defended FedHEP, five backdoors (135 runs): held in at most 3 | 0.75 | 4 or more held |

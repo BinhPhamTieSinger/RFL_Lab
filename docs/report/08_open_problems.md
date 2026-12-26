@@ -367,10 +367,11 @@ $W'$ is the root head at the start of the round minus its mean row; $p_i$ is def
 | 42 / 123 / 7, eleven conditions, 99 runs | 390 of 390 | 5 | 45 of 45 | 0.4% |
 | 1 / 2 / 3, nine conditions, 81 runs, not used to set anything | 310 of 312 | 0 | 27 of 27 | 0.3 to 0.4% |
 
-- **Accuracy:** first or level in ten of the eleven conditions. The leads are 0.7 points with no attack (0.25 on the new seeds), 1.0 under label flip over FedHEP+, 0.65 under Min-Max and 0.4 under the backdoor from round 10; the others are ties.
+- **Accuracy:** first with no attack (by 0.7 points, 0.25 on the new seeds), under label flip (1.0) and under the backdoor from round 10 (0.4); level under sign flip and the other backdoors.
+- **Behind FLTrust under Min-Max (0.9 points) and random noise (0.35).** FLTrust needs 100 clean images at the server. It let backdoors in at 28 to 58% in the benchmark; without the private heads it has not been run against them (`gpu_c28a`).
 - **Behind under ALIE,** by 1.4 points. ALIE as configured harms nobody (L0: 48.8% with and without it), and its attackers train on real images, so removing them only loses data.
 - **Missed:** one sign flipper, whose undo score stayed at 0.01 to 0.03, just above the limit, and one backdoor client that was alone after the other five had been isolated (success 0.5%).
-- **Not known yet:** an attacker that knows the four tests, another dataset or network, and the classic rules in every setting.
+- **Not known yet:** an attacker that knows the four tests, another dataset or network, and the classic rules under the other eight conditions.
 
 
 ### Our whole-upload screens read the private head (2026-12-25)
@@ -462,7 +463,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
 - **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs, with the repair `gpu_c20`, 153 runs; on rented GPUs, provisional results of 2026-12-26 above) and `acer_c32_private_head` (30 runs, done 2026-12-25).
-- **The leading model, `h4_np`** (2026-12-26, 8.2). Next, in this order: its rivals in every setting and on the new seeds (`gpu_c24b`, `gpu_c27c`, running), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
+- **The leading model, `h4_np`** (2026-12-26, 8.2). Next, in this order: its rivals under the other conditions, FLTrust first (`gpu_c28a`, 72 runs; `gpu_c28b`, 216), L0 and FedHEP+ on the new seeds (`gpu_c27c`, 162), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
 - **Not yet run on the rented GPUs:** the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer next: `acer_c33_two_checks_seeds` (25 runs, P180–P182).
 - **The shared-target test and private-view prediction** with the private heads visible wait behind these: `acer_c30a`, `acer_c31`, `acer_c30b`, `acer_c30c` (123 runs) and `gpu_c18_shared_target` (882 runs). Every run is scored with both predictions. If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** is done on the Acer and not adopted (2026-12-25, 7.8); `gpu_c16_tiered` moves to the end of the GPU queue, `gpu_c17_data_per_client` stays. The geometric screen has reached its limit here, and the next signal is one about the backdoor itself: the shared-target test above, or BackdoorIndicator's indicator task (literature review Part 5).
