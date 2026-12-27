@@ -1,0 +1,15 @@
+# Rented RTX PRO 4500, 2026-12-27: h6_np with no attack at 15 clients over 100 rounds, the card's own copy of the three
+# runs of acer_c34 (in one of them the undo test isolated 6 honest clients). Reference for gpu_c31_long_training. 3 runs.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 100
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+axes:
+  - x34_n15a05__clean: {data.num_clients: 15, data.alpha: 0.5}
+  - h6_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+            plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+            plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15,
+            plus.peer_test: 0.3, plus.tests_from: 3, fedhep.private_head_sent: false}

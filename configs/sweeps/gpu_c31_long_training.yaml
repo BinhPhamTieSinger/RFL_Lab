@@ -1,0 +1,28 @@
+# Rented RTX PRO 4500, 2026-12-27 (P242-P247). The leading model over 100 rounds with the repaired undo test (h7_np:
+# plus.undo_weighted). acer_c34 found that the undo test of h6_np isolates honest clients late in training: once the
+# group's own agreement with the head is near zero, a limit that is a share of it means nothing. Private head not sent.
+# No attack in three settings; at 15 clients also attackers from round 1 (sign flip) and from round 50 (backdoor, sign
+# flip, label flip). 7 conditions x 3 seeds = 21 runs of 100 rounds, about 2.7 hours with 3 runs at once. h6_np with no
+# attack at 15 clients: gpu_c31b (3 runs). Run with scripts/record_undo.py to keep other scores for the undo question.
+seeds: [42, 123, 7]
+common:
+  run.rounds: 100
+  run.deterministic: true
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view: [16, 24, 32]
+axes:
+  - x34_n15a05__clean: {data.num_clients: 15, data.alpha: 0.5}
+    x34_n50a01__clean: {data.num_clients: 50, data.alpha: 0.1}
+    x34_n20a02__clean: {data.num_clients: 20, data.alpha: 0.2}
+    x34_n15a05__sign3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3}
+    x34_n15a05__sleeper50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                            attack.start_round: 50}
+    x34_n15a05__sign3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3,
+                               attack.start_round: 50}
+    x34_n15a05__label3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: label_flip, attack.count: 3,
+                                attack.start_round: 50}
+  - h7_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+            plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+            plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.undo_weighted: true,
+            plus.peer_test: 0.3, plus.tests_from: 3, fedhep.private_head_sent: false}

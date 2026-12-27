@@ -140,6 +140,13 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 24:00:00 scripts/gpu_sweep.py configs
 
 **Google Colab (2026-12-26).** `scripts/colab_gpu.ipynb` runs the same script on Colab. Its G4 is an RTX PRO 6000 Blackwell (96 GB, 48 CPU cores), the same generation as the lab's RTX PRO 4500. Steps: pack on the Mac (`bash scripts/cloud_gpu.sh pack`), upload `outputs_export/rfl_cloud.tgz` to a Drive folder `rfl`, open the notebook in Colab, choose GPU G4, run the cells in order. Finished runs go straight to `rfl/outputs_cards` in Drive, so after a disconnect the same cells carry on. Google AI Pro gives 200 compute units a month; users measured 9 to 11 units an hour for the G4 and 1.5 to 1.9 for an L4 (Google publishes no table; read the rate under Runtime, View resources). The plan has no background execution: keep the tab open. The notebook first repeats eight lab runs. If they are not identical, run `gpu_c27a_head_tests` on Colab too, so that `h4_np` and its rivals are compared on one card. Four runs at once on the G4: a run with 50 clients peaks at 15 GB of GPU memory. Do not take the A100: 40 GB, 12 CPU cores; there the eight check runs (8 at once) had not finished after 47 minutes on 2026-12-26 (24 minutes one after another on the lab card). Not run on the G4 yet.
 
+**Next on a rented card (2026-12-27, about $5): the repaired undo test over 100 rounds.** One RTX PRO 4500, 3 to 4 runs at once, about 3.5 hours for 24 runs. `scripts/record_undo.py` runs a sweep unchanged and also stores four cosines per round and client, which the design of a test against late attackers needs.
+```bash
+python scripts/record_undo.py configs/sweeps/gpu_c31b_long_training_h6.yaml 0 3 /workspace/undo   # 3 runs: does h6_np fail here as on the Acer?
+python scripts/record_undo.py configs/sweeps/gpu_c31_long_training.yaml 0 3 /workspace/undo       # 21 runs of h7_np (P242-P247)
+```
+The two numbers are this worker's share and the number of workers (start one process per share).
+
 **Rented GPUs (2026-12-25), when the lab server is occupied.** `scripts/cloud_gpu.sh` runs sweeps on a rented machine with the lab's software (PyTorch 2.7.1 + CUDA 12.8, Python 3.11) and without GitHub access there. It needs a machine with a terminal (a GPU "pod" or virtual machine, not a serverless endpoint) and works on any NVIDIA card PyTorch 2.7.1 supports, such as the lab's RTX PRO 4500 Blackwell or an RTX 5090 or 4090. All cards of one machine must be the same model.
 ```bash
 bash scripts/cloud_gpu.sh pack          # on the Mac: committed code and 152 finished lab runs -> outputs_export/rfl_cloud.tgz

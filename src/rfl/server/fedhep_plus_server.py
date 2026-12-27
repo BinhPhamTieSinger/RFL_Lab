@@ -73,7 +73,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
                  class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
                  undo_test: bool = False, peer_test: float = 0.0, undo_cut: float = 0.0,
-                 tests_from: int = 1, peer_from: int = 0) -> None:
+                 tests_from: int = 1, peer_from: int = 0, undo_weighted: bool = False) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -168,6 +168,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         if not 0 <= undo_cut < 1 or tests_from < 1:
             raise ValueError("undo_cut is a share of the median agreement, below 1; tests_from is a round")
         self.undo_cut, self.tests_from, self.peer_from = undo_cut, tests_from, peer_from or tests_from
+        self.undo_weighted = undo_weighted
+        self.undo_sums: dict[int, float] = {}
+        self.undo_weight = 0.0
         self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
         self.zero_sum, self.undo_test, self.peer_test = zero_sum, undo_test, peer_test
         self.undo_history: dict[int, list[float]] = {}   # client -> its agreement with the head, per round
@@ -329,9 +332,18 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
         if self.undo_test and round_idx >= max(2, self.tests_from):   # the head of round 1 is random
             head = start[self.root_weight].view(self.trainer.num_classes, -1)
-            agreements = running_means(self.undo_history, senders, head_agreement(heads, head).tolist())
+            scores = head_agreement(heads, head).tolist()
+            if self.undo_weighted:       # slope of a client's scores on the group's median: honest near 1
+                group = statistics.median(scores)
+                self.undo_weight += group ** 2
+                for c, a in zip(senders, scores, strict=True):
+                    self.undo_sums[c] = self.undo_sums.get(c, 0.0) + a * group
+                agreements = {c: self.undo_sums[c] / self.undo_weight for c in senders}
+                limit = self.undo_cut
+            else:
+                agreements = running_means(self.undo_history, senders, scores)
+                limit = self.undo_cut * statistics.median(agreements.values())
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
-            limit = self.undo_cut * statistics.median(agreements.values())
             against = [c for c, a in agreements.items() if a < limit and c not in energy_flagged | sum_flagged]
             undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
         if self.peer_test and round_idx >= self.peer_from:

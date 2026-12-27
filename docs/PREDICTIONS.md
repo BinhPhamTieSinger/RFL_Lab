@@ -708,3 +708,16 @@ P180 confirmed: 15 of 15 held. P181 confirmed: no honest client isolated in the 
 | P239 | The same runs: at most 1 honest client isolated in total | 0.6 | 2 or more |
 | P240 | 50 clients α 0.1, 9 pairs: with the peer test from round 4 no more honest clients are isolated than from round 3 | 0.7 | more |
 | P241 | The same pairs: both starts isolate at least 59 of the 60 attackers | 0.6 | either fewer |
+
+## The repaired undo test over 100 rounds (`gpu_c31`, written 2026-12-27 at 16:30, before any run)
+
+Reason: in the first five runs of `acer_c34`, `h6_np` isolated 6 of 15 honest clients in one run (seed 42, rounds 79 to 100), all by the undo test. From about round 40 the whole group's agreement with the head is near zero or below it, and a limit that is a share of the group's mean says nothing there. `h7_np` = `h6_np` with `plus.undo_weighted: true`: the score is the slope of the client's agreements on the group's median agreement. Replayed on the logged agreements of 251 runs (5 of 100 rounds, 246 of 30), it isolates no honest client; the lowest honest slope in the long runs is 0.32, the limit 0.15. The replay also says that an attacker that starts sign flipping in round 50 is not caught.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P242 | No attack, 9 runs of 100 rounds (15 clients α 0.5, 20 clients α 0.2, 50 clients α 0.1): the undo test isolates no honest client | 0.75 | 1 or more |
+| P243 | The same runs: at most 3 honest clients isolated by any test | 0.6 | 4 or more |
+| P244 | Sign flip from round 1, 3 runs: all 9 attackers isolated | 0.85 | fewer |
+| P245 | Sign flip from round 50, 3 runs: at most 2 of 9 attackers isolated (known gap) | 0.7 | 3 or more |
+| P246 | Backdoor from round 50, 3 runs: success at most 5% at round 100, all 9 attackers isolated | 0.65 | either fails |
+| P247 | Label flip from round 50, 3 runs: at most 4 of 9 attackers isolated, because the peer score is a mean over all rounds | 0.6 | 5 or more |

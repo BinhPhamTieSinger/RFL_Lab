@@ -199,6 +199,19 @@ def test_the_undo_test_waits_for_a_trained_head_and_off_changes_nothing(tmp_path
         run_experiment(_cfg(tmp_path / "d", **over, **{"plus.peer_test": 1.5}))
 
 
+def test_the_weighted_undo_score_is_the_slope_on_the_groups_median(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    over = {**BASE, "attack.kind": "sign_flip", "data.alpha": 100.0, "run.rounds": 4, "plus.undo_test": True,
+            "plus.undo_cut": 0.15, "plus.tests_from": 3}
+    mean = run_experiment(_cfg(tmp_path / "a", **over))["diagnostics"][2]["undo_test"]["agreement"]
+    r = run_experiment(_cfg(tmp_path / "b", **over, **{"plus.undo_weighted": True}))
+    slope = r["diagnostics"][2]["undo_test"]["agreement"]       # one round so far: score / median
+    middle = statistics.median(mean.values())
+    assert slope == pytest.approx({c: a / middle for c, a in mean.items()})
+    assert all(slope[a] < 0.15 for a in r["attackers"])
+    assert set(r["attackers"]) <= set(r["diagnostics"][-1]["isolated"])
+
+
 def test_the_undo_and_peer_tests_can_start_later_each_and_with_an_undo_limit_above_zero(tmp_path):
     from rfl.experiment.runner import run_experiment
     r = run_experiment(_cfg(tmp_path, **{**BASE, "attack.kind": "sign_flip", "data.alpha": 100.0, "run.rounds": 4,

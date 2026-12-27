@@ -3341,3 +3341,38 @@ Replayed from round 3 on the logged scores of 180 runs of last night and 17 of t
 - The replay was made after seeing these scores. It is a hypothesis for longer runs, not a result.
 
 **Next:** `acer_c34_long_training` (12 runs of 100 rounds, about 10 hours): the leading model `h6_np` with no attack at 15 clients α 0.5, 30 clients α 0.5 and 50 clients α 0.1, and a backdoor that begins in round 50. Predictions P233 to P237, written before any run.
+
+## 2026-12-27 · First look at 100 rounds: the undo test isolates honest clients once training has levelled off (`acer_c34`, 5 of 12 runs)
+
+**Runs so far:** `h6_np`, no attack, 100 rounds, Acer, deterministic, private head not sent. Every isolated client is an honest one.
+
+| No attack, 100 rounds | Seed 42 | Seed 123 | Seed 7 |
+|---|---|---|---|
+| 15 clients α 0.5: honest clients isolated | **6 of 15** (rounds 79 to 100) | 0 | 0 |
+| 15 clients α 0.5: accuracy, best (round) → round 100 | 48.2% (60) → 45.3% | 47.2% (60) → 44.6% | 46.7% (65) → 44.8% |
+| 30 clients α 0.5: honest clients isolated | 0 | 0 | not finished |
+
+- **All six by the undo test,** none by the shared-target test, against my expectation (P234). The shared-target score did rise, to 6.6 to 8.9 on average in the last ten rounds (limit 4), and its second condition kept every honest client in.
+- **Cause.** The test asks whether a client's change points against the shared head as it stands. At 15 clients the accuracy is highest near round 60 and from about round 40 the changes of all honest clients shrink the head a little: 24 to 47% of the honest scores are negative in rounds 31 to 40, 98 to 100% after round 70. The group's running mean falls from 0.24 to about 0.01, and a limit that is 0.15 of it (0.002) isolates clients over differences of a thousandth. At 30 clients training is slower and the scores stay positive.
+- **The attack is not the problem, the yardstick is.** The first 30 rounds could not show it.
+
+![The undo test over 100 rounds](figures/acer_c34_undo_100_rounds.png)
+
+*No attack, Acer, 5 runs. (a) Undo score of the median client by round. (b) The lowest honest score in the run that lost six clients: present rule, and the repaired score recomputed from the same run. The dashed line jumps up when the lowest client has been isolated.* Script: `scripts/plot_c34.py`.
+
+**The repair, `h7_np`** (`plus.undo_weighted: true`, chapter 9). The client's score becomes the slope of its agreements $a_{i,t}$ on the group's median agreement $m_t$ over all rounds since round 3:
+
+$$\beta_i = \frac{\sum_t a_{i,t}\, m_t}{\sum_t m_t^2}, \qquad \text{flagged if } \beta_i < 0.15$$
+
+An honest client is near 1, a sign flipper near −1, and rounds in which the group has no direction ($m_t \approx 0$) hardly count. As long as $m_t$ is constant this is the old rule.
+
+| Replayed on logged scores, not run: honest clients isolated by the undo test | 5 runs of 100 rounds (105 clients) | 246 runs of 30 rounds |
+|---|---|---|
+| Slope over all rounds, limit 0.15 | **0** (lowest slope 0.32) | **0** |
+| Slope over the last 20 rounds | 8 | 0 |
+| Slope over the last 10 rounds | 8 | 2 |
+
+- **Attackers are still caught:** of 73 logged sign flippers with at least two scored rounds, the present rule flags 67 twice and the slope 68; the other 5 were left to the peer test in both cases.
+- **What it does not solve:** a client that starts sending the opposite in round 50 is caught in 0 of 105 replays, because its first 47 honest rounds weigh more. Shorter windows catch it (98 to 104 of 105) and isolate honest clients. `scripts/record_undo.py` records three other scores (agreement with the other clients, with the coordinate-wise median and with the head's last move) for that question.
+
+**Next:** `gpu_c31_long_training` and `gpu_c31b` on a rented RTX PRO 4500 (24 runs of 100 rounds; P242 to P247, written before the runs), while the Acer finishes `c34`, `c35` and `c36`. Those three still run `h6_np`; up to round 30 the two versions decide alike on every logged honest client.

@@ -194,6 +194,10 @@ class PlusConfig:
                                        # first rounds the rows of classes with one or two images are noise, and
                                        # honest clients with many of them look like label flippers (2026-12-26)
     peer_from: int = 0                 # first round of the peer test alone (0: tests_from)
+    undo_weighted: bool = False        # the undo test's score is the slope of the client's agreements on the
+                                       # group's median agreement over all rounds (honest: near 1, sign flip: near
+                                       # -1): late rounds in which the group itself has no direction hardly count
+                                       # (2026-12-27); undo_cut is then the limit itself
 
 
 @dataclass(frozen=True)
