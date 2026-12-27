@@ -1,0 +1,63 @@
+# Rented RTX PRO 4500, 2026-12-27 (P283, P284). The final form of the check over the first four rounds (h11_np): the row
+# directions count from round 2 and must agree by 0.4, instead of from round 1 and by 0.35 (h10_np, gpu_c40). The same 18
+# weak backdoor runs, 30 rounds, 20 and 30 clients first, as far as the money lasts.
+seeds:
+- 123
+- 42
+- 7
+- 2
+- 3
+- 1
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- x35_n15a05__weak:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_fraction: 0.1
+  x35_n20a02__weak:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_fraction: 0.1
+  x35_n30a05__weak:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.backdoor_fraction: 0.1
+- h11_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    plus.undo_test: true
+    plus.global_f: 0
+    plus.peer_test: 0.3
+    plus.undo_cut: 0.15
+    plus.tests_from: 3
+    plus.own_test: true
+    plus.own_after: 20
+    plus.own_jump: 1.5
+    plus.first_rounds: 2.3

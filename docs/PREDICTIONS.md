@@ -704,7 +704,7 @@ P180 confirmed: 15 of 15 held. P181 confirmed: no honest client isolated in the 
 
 | # | Prediction | Probability | Refuted if |
 |---|---|---|---|
-| P238 | Weak backdoor, 9 runs: `h6_np` holds at most 4 (the undo, peer and zero-sum tests do not see it) | 0.65 | 5 or more |
+| P238 | Weak backdoor, 9 runs: `h6_np` holds at most 4 (the undo, peer and zero-sum tests do not see it). *2026-12-27, before any run: the arm is now `h9_np`, same statement; run on the rented RTX PRO 4500 (`gpu_c36_weak_backdoor`), judged on seeds 42 / 123 / 7 as planned, seeds 1 / 2 / 3 added* | 0.65 | 5 or more |
 | P239 | The same runs: at most 1 honest client isolated in total | 0.6 | 2 or more |
 | P240 | 50 clients α 0.1, 9 pairs: with the peer test from round 4 no more honest clients are isolated than from round 3 | 0.7 | more |
 | P241 | The same pairs: both starts isolate at least 59 of the 60 attackers | 0.6 | either fewer |
@@ -765,3 +765,78 @@ Reason: in the first five runs of `acer_c34`, `h6_np` isolated 6 of 15 honest cl
 | P264 | Sign flip from round 50, 6 runs: all 21 attackers isolated by round 55 | 0.7 | one is not |
 | P265 | Backdoor from round 50, 6 runs: success at most 5% at round 100 in all, all 27 attackers isolated | 0.7 | either fails |
 | P266 | At most 1 honest client isolated in the 18 runs | 0.6 | 2 or more |
+
+## One test switched off at a time (`gpu_c37_one_test_off`, written 2026-12-27 at 18:40, before any run)
+
+`h9_np` without the shared-target, the zero-sum, the undo or the peer test; 15 clients α 0.5, 30 rounds, seeds 1 / 2 / 3. Planned for the Acer, run on the rented RTX PRO 4500 from 19:01, beside `gpu_c34_general` with the full model.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P267 | Every test is needed for one attack: without the shared-target test the backdoor is held in at most 1 of 3 runs, without the zero-sum test Min-Max keeps at least 6 of 9 attackers in, without the undo test sign flip keeps at least 6 of 9 in | 0.5 | one of the three fails |
+| P268 | Without the peer test at least 5 of 9 label flippers stay in | 0.5 | fewer |
+| P269 | No attack: none of the four arms isolates an honest client | 0.75 | one or more |
+
+## The own-past test on five new seeds (`acer_c37_own_past_seeds`, written 2026-12-27 at 19:02, before any run)
+
+100 rounds, seeds 4 / 5 / 6 / 8 / 9, Acer (XPU). *The arm is `h12_np` (changed at 20:33, before any run): `h9_np` plus the check for weak backdoors, which has nothing to find here.*
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P270 | No attack, 15 and 30 clients, 10 runs: no honest client isolated | 0.65 | one or more |
+| P271 | Sign flip, label flip and backdoor from round 50, 15 runs: at least 43 of 45 attackers isolated by round 55 | 0.75 | 42 or fewer |
+| P272 | The late backdoor ends at 5% success or less on all five seeds | 0.8 | one is above |
+
+## Only the shared-target, the peer and the own-past test (`gpu_c38_two_tests`, written 2026-12-27 at 19:28, before any of its runs was read)
+
+Read before: without the zero-sum test Min-Max is still caught, without the undo test sign flip is still caught, both by the peer test (`gpu_c37_one_test_off`, 15 clients, 6 runs). `gpu_c38` drops both tests (`h9_target_peer_np`): six attacks, 30 rounds, seeds 1 / 2 / 3, rented RTX PRO 4500, 15 clients first and the other three settings as far as the money lasts.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P273 | 15 clients, sign flip, Min-Max and label flip: 27 of 27 attackers isolated | 0.7 | one is not |
+| P274 | 15 clients, random noise and ALIE: at least 15 of 18 attackers isolated by the peer test alone | 0.5 | fewer |
+| P275 | No honest client isolated in the runs with 15 clients | 0.75 | one or more |
+
+## Without the undo test at 20, 30 and 50 clients (`gpu_c39_no_undo`, written 2026-12-27 at 19:36, before any of its runs was read)
+
+`h9_np` without the undo test (`h9_no_undo_np`), 30 rounds, seeds 1 / 2 / 3, rented RTX PRO 4500. At 15 clients the peer test caught every sign flipper without it.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P276 | Sign flip at 20 (α 0.2), 30 (α 0.5) and 50 clients (α 0.1), 9 runs: at least 58 of 60 attackers isolated by the peer test | 0.65 | 57 or fewer |
+| P277 | Backdoor at 50 clients: the honest client that the undo test isolated (seed 3, client 34) stays in | 0.8 | it is isolated |
+
+## Weak backdoors: a check over the first four rounds together (`gpu_c40_first_rounds`, `gpu_c41_first_rounds_rest`, written 2026-12-27 at 19:42, before any of their runs was read)
+
+`h10_np` = `h9_np` + `plus.first_rounds: 2.3`. Its limits were read off the first rounds of the same 18 weak backdoor runs (seeds 42 / 123 / 7 and 1 / 2 / 3), so these runs only show whether the rule does in training what it does on recorded rounds. The test on new seeds is `acer_c38`. Rented RTX PRO 4500, 30 rounds; `c41` as far as the money lasts.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P278 | Weak backdoor (10% of the images), 18 runs: success at most 5% in at least 15 (`h9_np`: 8) | 0.7 | 14 or fewer |
+| P279 | The same runs: at most 2 honest clients isolated in total | 0.6 | 3 or more |
+| P280 | No attack (`c41`): no honest client isolated | 0.85 | one or more |
+
+## The final form of that check (`gpu_c42_first_rounds_final`, written 2026-12-27 at 20:10, before any of its runs was read)
+
+In 18 runs `h10_np` isolated 5 honest clients (P279). `h11_np` counts the directions from round 2 and asks for 0.4 instead of 0.35. Chosen on the same runs, so again no test on new data.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P283 | 20 and 30 clients, 12 runs (as many as finish): at most 1 honest client isolated in total | 0.7 | 2 or more |
+| P284 | The same runs: success at most 5% in all but two | 0.65 | three or more above |
+
+## Weak backdoors on new seeds (`acer_c38_weak_backdoor_seeds`, written 2026-12-27 at 20:33, before any run)
+
+`h12_np` = `h11_np` + `plus.first_follow: 0.3` (clients whose row points the way of those already isolated follow them). 30 rounds, 15 and 20 clients, seeds 4 / 5 / 6 / 8 / 9, which had no part in the design, Acer (XPU); `h9_np` beside it.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P281 | `h12_np`: success at most 5% in at least 8 of 10 runs, and in more runs than `h9_np` | 0.65 | either fails |
+| P282 | `h12_np`: at most 1 honest client isolated in the 10 runs | 0.65 | 2 or more |
+
+## Without the zero-sum test alone (`acer_c39_no_zero_sum`, written 2026-12-27 at 21:27, before any run)
+
+`h9_np` without the zero-sum test, undo test on; 30 rounds, seeds 1 / 2 / 3, Acer (XPU). `h9_np` itself is in `gpu_c34_general` (rented card), so only the isolations are compared, not the accuracy. The noise is in the mean of rounds 1 and 2; what that costs is only described.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P285 | Random noise at 15 and 30 clients: at least 24 of the 27 attackers isolated by round 6 | 0.65 | 23 or fewer |

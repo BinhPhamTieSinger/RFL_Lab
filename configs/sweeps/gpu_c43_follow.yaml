@@ -1,0 +1,63 @@
+# Rented RTX PRO 4500, 2026-12-27. h12_np = h11_np + plus.first_follow 0.3, the two runs of gpu_c42 in which attackers were
+# left over (20 clients seed 1, 30 clients seed 123). Stopped at round 20 to 25 of 30 when the money ended: no result files.
+seeds:
+- 123
+- 42
+- 7
+- 2
+- 3
+- 1
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- x35_n15a05__weak:
+    data.num_clients: 15
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 3
+    robust.assumed_attackers: 3
+    plus.global_f: 3
+    attack.backdoor_fraction: 0.1
+  x35_n20a02__weak:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: backdoor
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+    attack.backdoor_fraction: 0.1
+  x35_n30a05__weak:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: backdoor
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+    attack.backdoor_fraction: 0.1
+- h12_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    plus.undo_test: true
+    plus.global_f: 0
+    plus.peer_test: 0.3
+    plus.undo_cut: 0.15
+    plus.tests_from: 3
+    plus.own_test: true
+    plus.own_after: 20
+    plus.own_jump: 1.5
+    plus.first_rounds: 2.3
+    plus.first_follow: 0.3

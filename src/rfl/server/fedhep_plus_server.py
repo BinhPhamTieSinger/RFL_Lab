@@ -38,10 +38,13 @@ from rfl.defense.screening import (
     screening_scores,
 )
 from rfl.defense.shared_target import (
+    FIRST,
+    MEMBER,
     USUAL,
     class_excess,
     energy_shares,
     excess_rows,
+    first_rounds_rows,
     head_agreement,
     peer_agreement,
     zero_sum_gap,
@@ -76,7 +79,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  undo_test: bool = False, peer_test: float = 0.0, undo_cut: float = 0.0,
                  tests_from: int = 1, peer_from: int = 0, undo_weighted: bool = False,
                  own_test: bool = False, own_cut: float = 0.0, own_jump: float = 0.0,
-                 own_after: int = 0) -> None:
+                 own_after: int = 0, first_rounds: float = 0.0,
+                 first_follow: float = 0.0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -180,6 +184,11 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         # length 1 (own_test), and its class shares of the last USUAL such rounds (own_after)
         self.own_test, self.own_cut, self.own_after = own_test, own_cut, own_after
         self.own_jump = own_jump
+        # per client the sums over the first FIRST rounds of its class excess and, from round 2, its head changes,
+        # each scaled to length 1 (first_rounds)
+        self.first_rounds, self.first_follow = first_rounds, first_follow
+        self.first_rows: dict[int, torch.Tensor] = {}   # class -> row direction of the clients isolated for it
+        self.first: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
         self.own_sizes: dict[int, list[float]] = {}      # lengths of its last USUAL unflagged changes
         self.own_sums: dict[int, torch.Tensor] = {}
         self.usual: dict[int, list[torch.Tensor]] = {}
@@ -346,6 +355,32 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                                frozenset(self.energy_targets), usual)
             self.energy_targets |= set(energy_classes)
             energy_flagged = {senders[i] for i in rows}
+            if self.first_rounds and round_idx <= FIRST:
+                excess = class_excess(shares)[0]
+                unit = torch.nn.functional.normalize(heads.float().flatten(1), dim=1).view_as(heads)
+                for i, c in enumerate(senders):
+                    e, u = self.first.get(c, (0, 0))
+                    # the head is untrained in round 1: which way a row then moves says little
+                    self.first[c] = (e + excess[i], u + unit[i] if round_idx > 1 else 0)
+                if round_idx == FIRST:
+                    mean = torch.stack([self.first[c][0] for c in senders]) / FIRST
+                    energy_top["first_ratio"] = float(mean.sum(dim=0).max()) * mean.shape[1] / len(senders)
+                    rows, found = first_rounds_rows(mean, torch.stack([self.first[c][1] for c in senders]),
+                                                    self.first_rounds, (len(ids) - 1) // 2 - len(isolated))
+                    self.energy_targets |= set(found)
+                    first_flagged = {senders[i] for i in rows}
+                    for k in found:
+                        self.first_rows[k] = sum(self.first[c][0][k] * torch.nn.functional.normalize(
+                            self.first[c][1][k], dim=0) for c in first_flagged)
+                    energy_flagged |= first_flagged
+                    self.energy_rounds.update({c: self.class_energy_patience for c in first_flagged})
+            if self.first_follow and round_idx > FIRST and (not self.own_after or round_idx <= self.own_after):
+                # fewer attackers left: the class no longer stands out, but their rows still point the same way
+                excess = class_excess(shares)[0]
+                for k, row in self.first_rows.items():
+                    agree = torch.cosine_similarity(heads[:, k].float(), row[None], dim=1)
+                    left = torch.where((excess[:, k] >= MEMBER) & (agree >= self.first_follow))[0].tolist()
+                    energy_flagged |= {senders[i] for i in left}
         if self.zero_sum:
             sum_gaps = dict(zip(senders, zero_sum_gap(heads).tolist(), strict=True))
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged))    # an honest majority
@@ -398,7 +433,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             if self.own_test:
                 self.own_sums[c] = self.own_sums.get(c, 0) + changes[i]
                 self.own_sizes[c] = [*self.own_sizes.get(c, []), sizes[i]][-USUAL:]
-            if self.own_after:
+            if self.own_after and self.class_energy:
                 self.usual[c] = [*self.usual.get(c, []), shares[i]][-USUAL:]
         if self.head_tests:
             for c in head_flagged:

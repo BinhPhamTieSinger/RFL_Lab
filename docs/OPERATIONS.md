@@ -114,7 +114,7 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 3-00:00:00 scripts/gpu_sweep.py \
     configs/sweeps/bench_6_gg50_a01.yaml configs/sweeps/bench_7_gg50_a05.yaml configs/sweeps/bench_8_gg20_a05.yaml \
     configs/sweeps/bench_9_gg15_a005.yaml --procs 1 --set data.root=data
 ```
-**From 2026-12-26 (evening): one block, after the Acer has decided the final model.** The server is used on site, so everything that settles a design question runs on the Acer first (`acer_c34`: 100 rounds, `acer_c35`: weak backdoor, `acer_c36`: starting round), and the server then gets one block that needs no reading in between. Do not start it before those three are analysed: `gpu_c30a` and `gpu_c30b` are rewritten if the model changes. `gpu_c30c_start_round` is replaced by `acer_c36`. Times are estimates for all four GPUs from the 1,400 client-runs an hour measured in November.
+**From 2026-12-26 (evening): one block, after the Acer has decided the final model.** The server is used on site, so everything that settles a design question runs on the Acer first (`acer_c34`: 100 rounds, `acer_c35`: weak backdoor, `acer_c36`: starting round), and the server then gets one block that needs no reading in between. **Since 2026-12-27 the block is ready to start:** the 100-round question is answered (log of that day), the leading model is `h9_np`, and `gpu_c30a` and `gpu_c30b` have been rewritten for it. `gpu_c30c_start_round` and `acer_c36` are dropped. Times are estimates for all four GPUs from the 1,400 client-runs an hour measured in November.
 
 | Order | Sweep | Runs | Hours | Why |
 |---|---|---|---|---|
@@ -140,10 +140,9 @@ qbatch --gpus 4 --cpus 16 --mem 96G --time 24:00:00 scripts/gpu_sweep.py configs
 
 **Google Colab (2026-12-26).** `scripts/colab_gpu.ipynb` runs the same script on Colab. Its G4 is an RTX PRO 6000 Blackwell (96 GB, 48 CPU cores), the same generation as the lab's RTX PRO 4500. Steps: pack on the Mac (`bash scripts/cloud_gpu.sh pack`), upload `outputs_export/rfl_cloud.tgz` to a Drive folder `rfl`, open the notebook in Colab, choose GPU G4, run the cells in order. Finished runs go straight to `rfl/outputs_cards` in Drive, so after a disconnect the same cells carry on. Google AI Pro gives 200 compute units a month; users measured 9 to 11 units an hour for the G4 and 1.5 to 1.9 for an L4 (Google publishes no table; read the rate under Runtime, View resources). The plan has no background execution: keep the tab open. The notebook first repeats eight lab runs. If they are not identical, run `gpu_c27a_head_tests` on Colab too, so that `h4_np` and its rivals are compared on one card. Four runs at once on the G4: a run with 50 clients peaks at 15 GB of GPU memory. Do not take the A100: 40 GB, 12 CPU cores; there the eight check runs (8 at once) had not finished after 47 minutes on 2026-12-26 (24 minutes one after another on the lab card). Not run on the G4 yet.
 
-**Next on a rented card (2026-12-27, about $5): the repaired undo test over 100 rounds.** One RTX PRO 4500, 3 to 4 runs at once, about 3.5 hours for 24 runs. `scripts/record_undo.py` runs a sweep unchanged and also stores four cosines per round and client, which the design of a test against late attackers needs.
+**On rented cards on 2026-12-27 (about $10): 100 rounds.** Four RTX PRO 4500 in two machines, 4 runs per card at once, about 11 runs of 100 rounds or 26 of 30 rounds per card and hour. The sweeps `gpu_c31`, `c31c`, `c32`, `c33`, `c34_general`, `c35`, `c36` and parts of `c37` to `c42` (which runs finished: log of 2026-12-27); `c31b` was dropped. `scripts/record_undo.py` runs a sweep unchanged and also stores four cosines per round and client, which the design of a test against late attackers needs.
 ```bash
-python scripts/record_undo.py configs/sweeps/gpu_c31b_long_training_h6.yaml 0 3 /workspace/undo   # 3 runs: does h6_np fail here as on the Acer?
-python scripts/record_undo.py configs/sweeps/gpu_c31_long_training.yaml 0 3 /workspace/undo       # 21 runs of h7_np (P242-P247)
+python scripts/record_undo.py configs/sweeps/gpu_c35_own_jump.yaml 0 12 /workspace/raw       # worker 0 of 12
 ```
 The two numbers are this worker's share and the number of workers (start one process per share).
 
@@ -383,9 +382,9 @@ run acer_c33_two_checks_seeds                               # about 9 hours, 25 
 ```bash
 run acer_c34_long_training                                  # about 10 hours, 12 runs of 100 rounds (P233-P237)
 ```
-Then, after another `--update` once `c34` has finished:
+**Changed on 2026-12-27 (evening):** stop `acer_c34` after 6 of its 12 runs (Ctrl+C); it tests `h6_np`, and its question has been answered. Then `git push` on the Mac, `bash scripts/runner_sync.sh acer --update` on the Acer, and:
 ```bash
-run acer_c35_weak_backdoor && run acer_c36_start_round      # about 9 hours, 27 runs (P238-P241)
+run acer_c38_weak_backdoor_seeds && run acer_c39_no_zero_sum && run acer_c37_own_past_seeds   # about 6 + 4 + 20 hours, 20 + 12 + 25 runs: weak backdoors on new seeds (P281, P282), is the zero-sum test needed (P285), 100 rounds on new seeds (P270-P272)
 ```
 
 **Waiting since 2026-12-26 (first in line from 2026-12-25)**, after `bash scripts/runner_sync.sh acer --update` (new code and sweep files): the defenses without the clients' private heads, then the shared-target test and private-view prediction. `c30a` and `c31` together decide whether both are worth more runs; every run is scored with both predictions. **Stop after `c32`** and look at its results first: if the defenses fail without the private head, `fedhep.private_head_sent: false` goes into the other files before they run (`acer_c29`, `acer_c30`, `acer_c31`, `gpu_c18`).

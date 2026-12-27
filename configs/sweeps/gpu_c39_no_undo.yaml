@@ -1,0 +1,71 @@
+# Rented RTX PRO 4500, 2026-12-27 (P276, P277). h9_np without the undo test (h9_no_undo_np) where it matters: sign flip at
+# 20, 30 and 50 clients, the backdoor at 50 clients and Min-Max at 30. h9_np itself is in gpu_c34_general. 5 x 3 = 15
+# runs of 30 rounds.
+seeds:
+- 1
+- 2
+- 3
+common:
+  run.deterministic: true
+  run.rounds: 30
+  fedhep.exit_guard: true
+  fedhep.head_agreement: true
+  fedhep.private_view:
+  - 16
+  - 24
+  - 32
+  - 48
+axes:
+- gg50_a01__sign10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: sign_flip
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg30_a05__sign6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: sign_flip
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+  gg20_a02__sign4:
+    data.num_clients: 20
+    data.alpha: 0.2
+    attack.kind: sign_flip
+    attack.count: 4
+    robust.assumed_attackers: 4
+    plus.global_f: 4
+  gg50_a01__backdoor10:
+    data.num_clients: 50
+    data.alpha: 0.1
+    attack.kind: backdoor
+    attack.count: 10
+    robust.assumed_attackers: 10
+    plus.global_f: 10
+  gg30_a05__minmax6:
+    data.num_clients: 30
+    data.alpha: 0.5
+    attack.kind: min_max
+    attack.knowledge: omniscient
+    attack.count: 6
+    robust.assumed_attackers: 6
+    plus.global_f: 6
+- h9_no_undo_np:
+    config: configs/cifar100_fedhep_defended.yaml
+    method: fedhep_plus
+    plus.reference: median
+    plus.signal: none
+    plus.global_rule: arc_nnm_tm
+    plus.class_energy: 4
+    fedhep.private_head_sent: false
+    plus.zero_sum: 0.05
+    plus.undo_test: false
+    plus.global_f: 0
+    plus.peer_test: 0.3
+    plus.undo_cut: 0.15
+    plus.tests_from: 3
+    plus.own_test: true
+    plus.own_after: 20
+    plus.own_jump: 1.5

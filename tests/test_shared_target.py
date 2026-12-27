@@ -8,6 +8,7 @@ from rfl.defense.shared_target import (
     class_excess,
     energy_shares,
     excess_rows,
+    first_rounds_rows,
     head_agreement,
     peer_agreement,
     zero_sum_gap,
@@ -284,6 +285,7 @@ def test_the_own_past_test_catches_a_sign_flip_that_starts_late(tmp_path):
     from rfl.experiment.runner import run_experiment
     r = run_experiment(_cfg(tmp_path, **BASE | {"attack.kind": "sign_flip", "attack.start_round": 5,
                                                 "run.rounds": 6, "plus.class_energy": 0, "plus.own_test": True,
+                                                "plus.own_after": 4,
                                                 "plus.tests_from": 5}))
     attackers = set(r["attackers"])
     rounds = {d["round"]: set(d["own_test"]["flagged"]) for d in r["diagnostics"]}
@@ -318,3 +320,41 @@ def test_a_class_a_client_always_taught_is_not_flagged():
     usual[:3, 7] = 0.8
     assert excess_rows(shares, 4, 4)[0] == {0, 1, 2}
     assert excess_rows(shares, 4, 4, usual=usual)[0] == set()
+
+
+def test_the_first_rounds_together_show_a_weak_shared_class_and_spare_its_honest_owner(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    excess, change = torch.zeros(20, 100), torch.randn(20, 100, 16, generator=torch.Generator().manual_seed(0))
+    excess[torch.arange(20), torch.arange(20) + 10] = 0.3        # every client's own class
+    excess[:4, 0] = 0.12                                          # four attackers share class 0: 100 / 20 * 0.6
+    excess[4, 0] = 0.12                                           # an honest client whose images are class 0
+    change[:4, 0] = 3 * change[0, 0] + change[:4, 0]              # one trigger: the attackers' rows agree
+    rows, found = first_rounds_rows(excess, change, 2.3, 9)
+    assert rows == {0, 1, 2, 3} and set(found) == {0} and found[0] == pytest.approx(3.0)
+    assert first_rounds_rows(excess, change, 3.1, 9) == (set(), {})
+    # in training: a cut that no single round reaches, so only the four rounds together can catch the attackers
+    base = BASE | {"plus.class_energy": 1000, "run.rounds": 5, "attack.kind": "backdoor",
+                   "attack.backdoor_fraction": 0.9, "data.alpha": 100.0}
+    result = run_experiment(_cfg(tmp_path / "on", **{**base, "plus.first_rounds": 1.0}))
+    isolated = {c: d["round"] for d in reversed(result["diagnostics"]) for c in d["isolated"]}
+    assert set(isolated) and set(isolated) <= set(result["attackers"]) and set(isolated.values()) == {4}
+    assert result["diagnostics"][3]["class_energy"]["first_ratio"] > 1.0
+    off = run_experiment(_cfg(tmp_path / "off", **base))
+    assert not any(d["isolated"] for d in off["diagnostics"])
+
+
+def test_an_attacker_the_first_rounds_miss_is_found_by_the_direction_of_the_others(tmp_path, monkeypatch):
+    import rfl.server.fedhep_plus_server as server
+    from rfl.experiment.runner import run_experiment
+    real = server.first_rounds_rows
+
+    def one_only(*args):
+        rows, found = real(*args)
+        return {min(rows)}, found
+    monkeypatch.setattr(server, "first_rounds_rows", one_only)
+    base = BASE | {"plus.class_energy": 1000, "plus.first_rounds": 1.0, "run.rounds": 7, "attack.kind": "backdoor",
+                   "attack.backdoor_fraction": 0.9, "data.alpha": 100.0}
+    alone = run_experiment(_cfg(tmp_path / "alone", **base))
+    follow = run_experiment(_cfg(tmp_path / "follow", **base, **{"plus.first_follow": 0.3}))
+    assert len(alone["attackers"]) > 1 and len(alone["diagnostics"][-1]["isolated"]) == 1
+    assert set(follow["diagnostics"][-1]["isolated"]) == set(follow["attackers"])

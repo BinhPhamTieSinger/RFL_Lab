@@ -70,6 +70,9 @@ MEMBER = 0.15   # calibrated 2026-12-24: in the attacked class, attackers gave 0
                 # or less (21 attacked rounds, 15 to 50 clients, alpha 0.05 to 0.5)
 STAND_OUT = 2.5 # calibrated the same day, on 23 attacked and 30 clean rounds: attacked classes were 3.3 times the
                 # third-largest ratio or more, classes that two honest clients share 1.7 times or less
+FIRST = 4       # rounds over which the first-rounds check averages (plus.first_rounds)
+FIRST_MEMBER, FIRST_AGREE = 0.06, 0.4     # its members: average excess, and cosine of their row with the others'
+                # (18 weak backdoors: 74 of 78 attackers pass both, no honest client; highest honest cosine 0.38)
 
 
 def energy_shares(head_change: torch.Tensor) -> torch.Tensor:
@@ -83,6 +86,26 @@ def class_excess(shares: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """(clients, classes) share above the class's median client, and the (classes,) ratio r."""
     excess = (shares - shares.median(dim=0).values).clamp_min(0.0)
     return excess, excess.sum(dim=0) * shares.shape[1] / shares.shape[0]
+
+
+def first_rounds_rows(excess: torch.Tensor, change: torch.Tensor, cut: float, limit: int
+                      ) -> tuple[set[int], dict[int, float]]:
+    """Rows (clients) that share a class over the first rounds together, and {class: ratio}. `excess`: (clients,
+    classes) average excess of these rounds; `change`: (clients, classes, features) sum of the clients' head
+    changes, each scaled to length 1. A weak backdoor can stay below the cut in every single round, but its class
+    leads round after round, while honest clients' leading class changes. Among the clients with that class,
+    attackers' rows point the same way (their images carry one trigger), those of its honest owners do not."""
+    ratio = excess.sum(dim=0) * excess.shape[1] / excess.shape[0]
+    members: dict[int, float] = {}
+    found: dict[int, float] = {}
+    for c in torch.where(ratio > cut)[0].tolist():
+        rows = torch.where(excess[:, c] >= FIRST_MEMBER)[0].tolist()
+        unit = torch.nn.functional.normalize(change[:, c], dim=1) * excess[:, c, None]
+        for i in rows:
+            others = unit[[j for j in rows if j != i]].sum(dim=0)
+            if torch.cosine_similarity(unit[i], others, dim=0) >= FIRST_AGREE:
+                members[i], found[c] = max(members.get(i, 0.0), float(excess[i, c])), float(ratio[c])
+    return set(sorted(members, key=lambda i: -members[i])[:max(0, limit)]), found
 
 
 def zero_sum_gap(head_change: torch.Tensor) -> torch.Tensor:

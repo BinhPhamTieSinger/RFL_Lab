@@ -379,7 +379,7 @@ $W'$ is the root head at the start of the round minus its mean row; $p_i$ is def
 
 *Left: one point per recorded run and round, the lowest honest client and the highest label flipper (14 recordings, 7 settings). Right: honest clients isolated with no attack, one point per run.*
 
-| | `h4_np` | `h5_np` | `h6_np`, the leading model |
+| | `h4_np` | `h5_np` | `h6_np`, the leading model until 2026-12-27 |
 |---|---|---|---|
 | Undo and peer test start in round (`plus.tests_from`) | 1 (undo: 2) | 3 | 3 |
 | Peer test: flagged below this share of the median client (`plus.peer_test`) | 0.5 | 0.35 | **0.3** |
@@ -413,7 +413,78 @@ With nobody attacking, the shared-target score rises from about 2 in round 10 to
 
 *(a): undo score of the median client; (b): the lowest honest client of the run that lost six, with the present rule and with the repaired score, recomputed from the same run.*
 
-**The repair, not run yet:** `h7_np` scores a client by the slope of its agreements $a_{i,t}$ on the group's median agreement $m_t$ since round 3, $\beta_i = \sum_t a_{i,t} m_t / \sum_t m_t^2$, and flags it below 0.15 (`plus.undo_weighted`, chapter 9). Replayed on 251 logged runs it isolates no honest client and keeps every sign flipper that the present rule finds (68 of 73, against 67). It does not find a client that starts sending the opposite in round 50: 47 honest rounds weigh more. `gpu_c31_long_training` runs it over 100 rounds, with attacks from round 1 and from round 50 (P242–P247).
+**A first repair fixes half of it.** `h7_np` scores a client by the slope of its agreements on the group's median agreement ($\beta_i$, `plus.undo_weighted`, chapter 9). In 12 runs of 100 rounds with no attack (rented RTX PRO 4500, seeds 42 / 123 / 7) the undo test then isolates 1 honest client instead of 6 in one run. Two problems stay. The shared-target test isolates honest clients that share a main class (7 in 6 runs at 30 clients), because late in training every change concentrates on the main class. And attacks that start in round 50 get through: 4 of 9 sign flippers and 1 of 9 label flippers isolated, accuracy at round 100 down from 46 to 29 and 38%.
+
+**The comparison with the other clients works early and only early.** In 252 logged runs with the four tests all 920 isolated attackers were isolated by round 20. After round 20 the tests isolated 13 clients, all honest.
+
+**`h9_np`: after round 20 a client is compared with its own past** (2026-12-27). A client's images do not change, so its change of the shared head keeps resembling its earlier ones. From round 3 on a client is also flagged when its change points against the sum of its own earlier unflagged changes ($o_i^t < 0$) or is suddenly more than 1.5 times longer than its longest of the last 10 rounds. After round 20 the undo and the peer test stop, and the shared-target test flags only clients for which the class is new (keys `plus.own_test`, `plus.own_jump`, `plus.own_after`; formulas in chapter 9).
+
+![After round 20 a client is compared with its own past](figures/diagrams/44_own_past.png)
+
+| 100 rounds, rented RTX PRO 4500, seeds 1 / 2 / 3 (no part in the design) | Runs | Honest isolated | Attackers isolated | Backdoor success | Accuracy at round 100, mean |
+|---|---|---|---|---|---|
+| No attack, four settings from 15 to 50 clients (`h8_np`) | 12 | **0** | – | – | 46.1 / 54.2 / 48.4 / 58.6% |
+| Backdoor from round 1, 15 clients (`h8_np`) | 3 | 0 | 9 of 9 | 0.5 to 0.7% | 44.4% |
+| Sign flip from round 50, 15 and 20 clients | 6 | **0** | **21 of 21** | – | 46.6 / 54.5% |
+| Label flip from round 50, 15 and 20 clients | 6 | **0** | **21 of 21** | – | 46.6 / 54.5% |
+| Backdoor from round 50, 15 and 30 clients | 6 | **0** | **27 of 27** | 0.2 to 0.6% | 46.7 / 47.9% |
+
+`h8_np` is `h9_np` without the length check. No honest change of these runs was more than 1.42 times longer than its recent longest, so both versions decide alike there. In the same late backdoor FLTrust ends at 80 to 87% success, Defended FedHEP at 78 to 83% and L0 at 77 to 83% (15 clients, seeds 42 / 123 / 7).
+
+![The own-past test over 100 rounds](../figures/own_past_100_rounds.png)
+
+*(a), (b): shaded, all honest clients; marks, attackers in the first two rounds of an attack that starts in round 50; dashed, the limits. (c), (d): bars are means of three seeds, marks single runs; `h7` and the rivals ran on seeds 42 / 123 / 7, `h8` and `h9` on 1 / 2 / 3.*
+
+**The general attacks, 30 rounds, new seeds** (`gpu_c34_general`, 108 runs, seeds 1 / 2 / 3, 15 clients at α 0.5, 20 at 0.2, 30 at 0.5, 50 at 0.1):
+
+| `h9_np`, 12 runs per row | Attackers isolated | Honest isolated | Backdoor success, highest of 12 | Accuracy, mean at 15 / 20 / 30 / 50 clients |
+|---|---|---|---|---|
+| No attack | – | 0 | – | 49.1 / 54.3 / 45.8 / 50.2% |
+| Label flip | 69 of 69 | 0 | – | 47.0 / 53.9 / 44.2 / 49.7% |
+| Sign flip | 69 of 69 | 1 | – | 47.2 / 53.6 / 43.6 / 50.0% |
+| Min-Max | 69 of 69 | 0 | – | 47.3 / 53.7 / 43.8 / 49.6% |
+| Random noise | 69 of 69 | 0 | – | 46.8 / 53.5 / 44.0 / 49.6% |
+| ALIE | 69 of 69 | 0 | – | 47.3 / 53.7 / 43.8 / 49.6% |
+| Backdoor | 69 of 69 | 2 | 0.7% | 47.3 / 53.7 / 43.7 / 49.8% |
+| Backdoor from round 10 | 69 of 69 | 1 | 0.6% | 48.4 / 54.5 / 44.9 / 49.9% |
+| Backdoor, two rounds on, one off | 68 of 69 | 2 | 0.6% | 47.5 / 53.9 / 44.2 / 50.0% |
+
+All six honest isolations are two clients of one draw at 50 clients; they hold 63 of the 102 images of the class the attackers relabel to. On the same seeds the accuracy equals that of `h4_np` (within 0.1 points, label flip 0.25 lower), so what is new costs nothing in 30 rounds.
+
+**The shared-target, the peer and the undo test are each needed; for the zero-sum test this is open** (tests switched off, `gpu_c37` to `gpu_c39`, seeds 1 / 2 / 3):
+
+| Without | Attack | Attackers isolated | What happens |
+|---|---|---|---|
+| shared target | Backdoor, 15 clients | 0 of 9 | success 65 to 80% |
+| peers | Label flip, 15 clients | 0 of 9 | accuracy 45.4 instead of 47.0% |
+| undo | Sign flip, 15 clients | 9 of 9 | the peer test covers it |
+| undo | Sign flip, 20 / 30 / 50 clients | 13 of 60 | accuracy 45.7 / 36.0 / 44.6 instead of 53.6 / 43.6 / 50.0% |
+| zero sum and undo | Random noise, 15 clients | 0 of 9 | accuracy 6.7 instead of 46.8%, 21 honest clients isolated |
+| zero sum | Min-Max, 15 clients | 9 of 9 | the peer test covers it |
+| zero sum and undo | ALIE, 15 clients | 0 of 9 | no harm: 48.8 instead of 47.3% |
+
+Random noise was not run with the zero-sum test alone switched off; the undo test may catch it (Acer, `acer_c39`).
+
+**Weak backdoors were the open weakness.** When attackers relabel only 10% of their images, `h9_np` holds 8 of 18 runs; in the other ten the backdoor ends at 39 to 72%. The attacked class leads round after round, but rarely clearly enough in one. Honest clients' leading class changes from round to round. `h11_np` therefore looks once, after round 4, at the first four rounds together (key `plus.first_rounds`, formulas in chapter 9): a class whose average ratio is above 2.3, and in it the clients whose changes of that class's row point the same way. Attackers all teach one trigger, the honest owners of the class do not.
+
+![Weak backdoors: four rounds together](../figures/first_rounds.png)
+
+*(a) one line per run; (b) one mark per run; (c) one mark per client with an excess of at least 0.03 in the attacked class; (d) the same run with and without the check. Rented RTX PRO 4500, seeds 42 / 123 / 7 / 1 / 2 / 3.*
+
+![The check after round 4](figures/diagrams/45_first_rounds.png)
+
+| Weak backdoor, the same 10 runs | Held (at most 5%) | Attackers isolated | Honest isolated |
+|---|---|---|---|
+| `h9_np`, without the check | 3 | 19 of 51 | 0 |
+| `h11_np`, with it | **7** | 48 of 51 | 0 |
+
+In one of the three runs that stay above 5% the check does harm: it takes out two of four attackers after round 4, and the two left are too few for the class to stand out again (success 19.6%; without the check all four are caught in rounds 5 and 6). `h12_np` (`plus.first_follow`) lets a client follow the isolated ones when its row points their way; it has not finished a run yet.
+
+**The limits of this check were read off these very runs.** Whether it works on other seeds is being tested on the Acer with `h12_np` (`acer_c38`, seeds 4 / 5 / 6 / 8 / 9). Until then `h9_np` stays the leading model.
+
+- **The score itself is published** (STAR-FL, 2026; FLDetector, 2022; literature review, addendum of 2026-12-27). New here are the observation that the comparison with the others stops being useful, the switch, the "new class" condition, and tests with late attacks in which honest clients are counted.
+- **The margin of the length check is thin:** the largest honest jump was 1.23 in the runs it was read off, 1.42 on the new seeds, the limit is 1.5.
+- **Not run:** an attacker that turns slowly so that its own past follows it; clients whose data really change; a second data set and network; more than three seeds.
 
 
 ### Our whole-upload screens read the private head (2026-12-25)
@@ -505,7 +576,7 @@ The shared signal removed a third of the honest isolations (22.3 → 15.0), half
 
 - **GPU server:** `gpu_c9`–`gpu_c14` are done (2026-12-18, 6.14; `gpu_c11` completed 2026-12-21), and the benchmark has every cell run with at least one seed at seven settings (2026-12-21, 6.1). Next, in this order: `gpu_c15_shadow.yaml` (isolated clients still scored and logged, P102–P105; not yet run); `gpu_c8_gates.yaml` (12 runs left, P37–P40); the remaining 4,257 benchmark runs; then the stealth study at scale (`gpu_c7_stealth`).
 - **The defenses without the private head** (2026-12-25, above) come before everything else: `gpu_c19_private_head` (315 runs, with the repair `gpu_c20`, 153 runs; on rented GPUs, provisional results of 2026-12-26 above) and `acer_c32_private_head` (30 runs, done 2026-12-25).
-- **The leading model, `h6_np`** (2026-12-26, 8.2), and its undo test over 100 rounds (`h7_np`, `gpu_c31`, 2026-12-27), which comes first: if `h7_np` holds, it replaces `h6_np` in the files below. Next, in this order: all nine settings and eleven conditions with its final limits (`gpu_c30a`, 297 runs), the same on seeds 1 / 2 / 3, which had no part in choosing them (`gpu_c30b`, 243), its rivals under the other conditions, FLTrust first (`gpu_c28a`, 72 runs; `gpu_c28b`, 216), L0 and FedHEP+ on the new seeds (`gpu_c27c`, 162), an attacker that knows the four tests, a stronger ALIE, each test switched off in turn, and a second dataset.
+- **The leading model, `h9_np`** (2026-12-27, 8.2). Next, in this order: the check for weak backdoors on new seeds whether the zero-sum test is needed, and 100 rounds on five more seeds (Acer, `acer_c38`, `acer_c39`, `acer_c37`, 57 runs), an attacker that turns slowly, all nine settings and eleven conditions (`gpu_c30a`, 297 runs), the same on seeds 1 / 2 / 3, which had no part in choosing them (`gpu_c30b`, 243), its rivals under the other conditions, FLTrust first (`gpu_c28a`, 72 runs; `gpu_c28b`, 216), L0 and FedHEP+ on the new seeds (`gpu_c27c`, 162), an attacker that knows the tests, STAR-FL and FLDetector as rivals, a stronger ALIE, and a second dataset.
 - **Not yet run on the rented GPUs:** the answers to an attacker that knows the shared-target test (`gpu_c22`, P173–P179). On the Acer, `acer_c33_two_checks_seeds` is done (2026-12-26: 20 of 20 held, 60 of 60 attackers and no honest client isolated); next are `acer_c34_long_training`, the leading model over 100 rounds (12 runs, P233–P237), `acer_c35_weak_backdoor` (10% relabelled images, 9 runs, P238–P239) and `acer_c36_start_round` (peer test from round 3 or 4, 18 runs, P240–P241). They fix the final model before the GPU runs.
 - **The shared-target test and private-view prediction** with the private heads visible wait behind these: `acer_c30a`, `acer_c31`, `acer_c30b`, `acer_c30c` (123 runs) and `gpu_c18_shared_target` (882 runs). Every run is scored with both predictions. If it holds up, L0 with this test replaces the similarity screen as the main candidate, and the open question becomes attackers that hide from it.
 - **The tiered screen** is done on the Acer and not adopted (2026-12-25, 7.8); `gpu_c16_tiered` moves to the end of the GPU queue, `gpu_c17_data_per_client` stays. The geometric screen has reached its limit here, and the next signal is one about the backdoor itself: the shared-target test above, or BackdoorIndicator's indicator task (literature review Part 5).

@@ -864,6 +864,27 @@ def own_past() -> str:
         legend(("as in h6", "same"), ("new in h9", "new")), "  G ~~~ LEG", STYLE])
 
 
+def first_rounds() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["rounds 1 to 4: excess $x_{ic}^t$ of client $i$ in class $c$,",
+                    "and its change $\\Delta W_i^t$ of the shared root head", "both are only added up"], "new"),
+        node("R", ["after round 4: average ratio of every class", "($C$ classes, $n$ clients)",
+                   "$$\\bar r_c = \\frac{C}{n} \\sum_i \\bar x_{ic},\\quad \\bar x_{ic} = \\frac{1}{4} \\sum_{t \\leq 4} x_{ic}^t$$"],
+             "new"),
+        node("Q", ["$\\bar r_c > 2.3$?"], "new", "decision"),
+        node("K", ["candidates: clients with $\\bar x_{ic} \\geq 0.06$", "do their changes of row $c$ point the same way?",
+                   "$$\\cos\\Big(u_{ic},\\ \\sum_{j \\neq i} \\bar x_{jc} \\frac{u_{jc}}{\\|u_{jc}\\|}\\Big) \\geq 0.4$$",
+                   "$u_{ic}$: row $c$ of the changes of client $i$ in rounds 2 to 4, added up"], "new"),
+        node("I", ["isolated at once; until round 20 a client whose", "change of row $c$ points their way (0.3) follows"], "new"),
+        node("H", ["honest clients who own the class: they stay"], "new"),
+        node("N", ["nothing happens"], "same"),
+        node("G", ["all tests of h9 go on as before, in every round"], "same"),
+        edge("UP", "R"), edge("R", "Q"), edge("Q", "K", "yes"), edge("Q", "N", "no"), edge("K", "I", "yes"),
+        edge("K", "H", "no"), *[edge(x, "G") for x in "IHN"],
+        legend(("as in h9", "same"), ("new in h11 and h12", "new")), "  G ~~~ LEG", STYLE])
+
+
 DIAGRAMS = {
     "01_fedavg_round": fedavg, "02_fedhep_model": fedhep_model, "03_fedhep_round": fedhep_round,
     "04_defended_round": defended_round, "05_fedhep_plus_round": plus_round, "06_drill_down": drill_down,
@@ -880,7 +901,7 @@ DIAGRAMS = {
     "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
     "39_guard_v2": guard_v2, "40_handover": handover, "41_shared_target": shared_target,
     "42_head_tests": head_tests, "43_head_tests_round3": head_tests_round3,
-    "44_own_past": own_past,
+    "44_own_past": own_past, "45_first_rounds": first_rounds,
     "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 

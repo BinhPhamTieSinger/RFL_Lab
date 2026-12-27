@@ -1,0 +1,34 @@
+flowchart TD
+  UP["$$\begin{array}{c}\text{rounds 1 to 4: excess }x_{ic}^t\text{ of client }i\text{ in class }c\text{,} \cr \text{and its change }\Delta W_i^t\text{ of the shared root head} \cr \text{both are only added up}\end{array}$$"]:::new
+  R["$$\begin{array}{c}\text{after round 4: average ratio of every class} \cr \text{(}C\text{ classes, }n\text{ clients)} \cr \displaystyle \bar r_c = \frac{C}{n} \sum_i \bar x_{ic},\quad \bar x_{ic} = \frac{1}{4} \sum_{t \leq 4} x_{ic}^t\end{array}$$"]:::new
+  Q{"$$\begin{array}{c}\bar r_c \gt  2.3\text{?}\end{array}$$"}:::new
+  K["$$\begin{array}{c}\text{candidates: clients with }\bar x_{ic} \geq 0.06 \cr \text{do their changes of row }c\text{ point the same way?} \cr \displaystyle \cos\Big(u_{ic},\ \sum_{j \neq i} \bar x_{jc} \frac{u_{jc}}{\|u_{jc}\|}\Big) \geq 0.4 \cr u_{ic}\text{: row }c\text{ of the changes of client }i\text{ in rounds 2 to 4, added up}\end{array}$$"]:::new
+  I["$$\begin{array}{c}\text{isolated at once; until round 20 a client whose} \cr \text{change of row }c\text{ points their way (0.3) follows}\end{array}$$"]:::new
+  H["$$\begin{array}{c}\text{honest clients who own the class: they stay}\end{array}$$"]:::new
+  N["$$\begin{array}{c}\text{nothing happens}\end{array}$$"]:::same
+  G["$$\begin{array}{c}\text{all tests of h9 go on as before, in every round}\end{array}$$"]:::same
+  UP --> R
+  R --> Q
+  Q -->|"$$\begin{array}{c}\text{yes}\end{array}$$"| K
+  Q -->|"$$\begin{array}{c}\text{no}\end{array}$$"| N
+  K -->|"$$\begin{array}{c}\text{yes}\end{array}$$"| I
+  K -->|"$$\begin{array}{c}\text{no}\end{array}$$"| H
+  I --> G
+  H --> G
+  N --> G
+  subgraph LEG[" "]
+    direction LR
+    l0["$$\begin{array}{c}\text{as in h9}\end{array}$$"]:::same
+    l1["$$\begin{array}{c}\text{new in h11 and h12}\end{array}$$"]:::new
+  end
+  style LEG fill:#fcfcfb,stroke:#e4e3df
+  G ~~~ LEG
+  classDef same fill:#f2f1ee,stroke:#9a9893,color:#0b0b0b
+  classDef new fill:#d5f2e6,stroke:#1baf7a,stroke-width:2px,color:#0b0b0b
+  classDef changed fill:#fdefc8,stroke:#eda100,stroke-width:2px,color:#0b0b0b
+  classDef gone fill:#fde3d9,stroke:#eb6834,stroke-dasharray:4 3,color:#0b0b0b
+  classDef trunk fill:#e8eef9,stroke:#2a78d6,color:#0b0b0b
+  classDef head fill:#fdefc8,stroke:#eda100,color:#0b0b0b
+  classDef k fill:#d5f2e6,stroke:#1baf7a,color:#0b0b0b
+  classDef x fill:#fde3d9,stroke:#eb6834,color:#0b0b0b
+  classDef w fill:#fdefc8,stroke:#eda100,color:#0b0b0b

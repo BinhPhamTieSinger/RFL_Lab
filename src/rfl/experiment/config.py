@@ -205,14 +205,25 @@ class PlusConfig:
     own_cut: float = 0.0
     own_jump: float = 0.0              # > 0 (2026-12-27; 1.5): the own-past test also flags a client whose change
                                        # is this many times longer than the longest of its last 10 unflagged ones;
-                                       # training on the same images makes it shorter over time (at most 1.23 in
-                                       # 32,487 honest client-rounds of 100-round runs)
+                                       # training on the same images makes it shorter over time (honest clients:
+                                       # at most 1.42 in 107,780 client-rounds of 100-round runs)
     own_after: int = 0                 # > 0 (2026-12-27; 20): after this round clients are compared with their own
                                        # past instead of with each other: the undo and peer tests stop, and the
                                        # shared-target test flags only clients whose share of the class is new
                                        # (0.15 above their own highest of their last 10 unflagged rounds). In 252
                                        # logged runs those tests isolated 920 attackers up to round 20 and only
                                        # honest clients (13) after it
+    first_rounds: float = 0.0          # > 0 (2026-12-27; 2.3): once, after round 4, the shared-target test also
+                                       # looks at the first four rounds together. In a class whose average ratio is
+                                       # above this cut it isolates the clients with an average excess of 0.06 or
+                                       # more whose changes of that class's row agree (cosine 0.4 or more). For
+                                       # backdoors with few relabelled images. Recorded average ratios: 18 weak
+                                       # backdoors 2.48 or more, 33 runs without an attack 2.08 or less
+    first_follow: float = 0.0          # > 0 (2026-12-27; 0.3): after such an isolation, up to round own_after, a
+                                       # client with an excess of 0.15 or more in the caught class is flagged if
+                                       # its change of that row agrees by this cosine with those of the isolated
+                                       # clients. Without it the attackers that the check misses can be too few
+                                       # for class_energy to see
 
 
 @dataclass(frozen=True)

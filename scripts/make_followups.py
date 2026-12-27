@@ -233,6 +233,9 @@ H4 = {"h4_np": {**THREE["t3f0_np"], "plus.peer_test": 0.5}}
 H5 = {"h5_np": {**H4["h4_np"], "plus.peer_test": 0.35, "plus.undo_cut": 0.2, "plus.tests_from": 3}}
 # h5 lost two honest clients in eleven runs, both just past a limit: the same with slightly lower limits
 H6 = {"h6_np": {**H5["h5_np"], "plus.peer_test": 0.3, "plus.undo_cut": 0.15}}
+# 2026-12-27, after runs of 100 rounds: from round 3 on every client is also compared with its own past, and after
+# round 20 only with that (gpu_c33, gpu_c34_general, gpu_c35)
+H9 = {"h9_np": {**H6["h6_np"], "plus.own_test": True, "plus.own_after": 20, "plus.own_jump": 1.5}}
 
 
 def guessed_conditions(n: int) -> dict:
@@ -496,15 +499,15 @@ def main() -> None:
             ("gpu_c28a_fltrust_rest", rest, [42, 123, 7], {"fltrust_np": hidden["fltrust_np"]}),
             ("gpu_c28b_classic_rest", rest, [42, 123, 7],
              {k: hidden[k] for k in ("tmean_np", "median_np", "defended_np")}),
-            ("gpu_c30a_head_tests_round3", ("clean", *(k for k in kinds if k != "clean")), [42, 123, 7], H6),
-            ("gpu_c30b_head_tests_round3_new_seeds", ("clean", *(k for k in kinds[:9] if k != "clean")), [1, 2, 3], H6)):
+            ("gpu_c30a_head_tests_round3", ("clean", *(k for k in kinds if k != "clean")), [42, 123, 7], H9),
+            ("gpu_c30b_head_tests_round3_new_seeds", ("clean", *(k for k in kinds[:9] if k != "clean")), [1, 2, 3], H9)):
         # one attack after the other, so that what the paid hours cut off is whole attacks
         where = mb.SETTINGS if name.startswith("gpu_c30") else settings
         conds = {k: v for kind in some for k, v in setting_axis(
             where, lambda n, kind=kind: general_conditions(n, (kind,))).items()}
         what = ("predictions P217-P219): the rivals of the four tests (gpu_c27a) on the conditions that gpu_c24b "
                 "does not have,\n# without the private head.\n") if name.startswith("gpu_c28") else (
-                "after P223-P230): the four tests of the shared head,\n# the undo and peer tests from round 3 on (h6), "
+                "changed 2026-12-27 to h9): the four tests of the shared\n# head up to round 20 and each client's own past, "
                 "in all nine settings of the benchmark. No attack first.\n") if name.startswith("gpu_c30") else (
                 "predictions P209-P216): four tests of the shared head "
                 "(shared target, zero sum, undo, peer) and a plain mean of the clients that pass,\n"

@@ -1,5 +1,5 @@
-# GPU server or a rented card (2026-12-26, after P223-P230): the four tests of the shared head,
-# the undo and peer tests from round 3 on (h6), in all nine settings of the benchmark. No attack first.
+# GPU server or a rented card (2026-12-26, changed 2026-12-27 to h9): the four tests of the shared
+# head up to round 20 and each client's own past, in all nine settings of the benchmark. No attack first.
 # Written by scripts/make_followups.py. 243 runs; those that exist are skipped.
 seeds:
 - 1
@@ -619,7 +619,7 @@ axes:
     attack.count: 3
     robust.assumed_attackers: 3
     plus.global_f: 3
-- h6_np:
+- h9_np:
     config: configs/cifar100_fedhep_defended.yaml
     method: fedhep_plus
     plus.reference: median
@@ -633,3 +633,6 @@ axes:
     plus.peer_test: 0.3
     plus.undo_cut: 0.15
     plus.tests_from: 3
+    plus.own_test: true
+    plus.own_after: 20
+    plus.own_jump: 1.5

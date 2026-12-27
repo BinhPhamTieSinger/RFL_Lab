@@ -1410,3 +1410,14 @@ Coverage: the papers came through an automatic summary of their full text, not t
 **Papers to read next.** NeuDFL (above) and FedDSG ([Zhang et al. 2026](https://doi.org/10.1186/s42400-026-00625-z)) for the shared-target test; Lachnit et al. in full for private-view prediction.
 
 Coverage: except where marked, papers came through an automatic summary or excerpts of their full text, so an exact number should be checked in the paper before it is reused. Preprints of the last few weeks may be missing. Sources: OpenAlex, SciSpace, Lacuna Research, arXiv records and web search, 2026-12-24 and 25.
+
+## Addendum, 2026-12-27: defenses that compare a client with its own past
+
+The own-past test (`plus.own_test`, log 2026-12-27) has published relatives. Checked by web search and in the project's earlier reviews:
+- **STAR-FL** ([arXiv 2608.14861](https://arxiv.org/abs/2608.14861), August 2026) is the closest. It uses only the classification layer, as we do, predicts a client's update by an exponential moving average of its earlier ones and compares both by cosine. It groups the cosines of a round by kernel density instead of using a fixed limit, combines this with a clustering of the round's updates in every round, and removes clients for the round only. Tested on FMNIST, CIFAR-10 and CIFAR-100 with 20 clients; no attack that starts late; honest clients flagged are not reported.
+- **FLDetector** ([KDD 2022](https://doi.org/10.1145/3534678.3539231)) predicts each update from the client's history with an estimated Hessian. An attacker that is consistent over the rounds defeats it (PoisonedFL).
+- **FLTracer** ([arXiv 2310.13424](https://arxiv.org/abs/2310.13424)) lets the comparison with the others name candidates and clears those that are consistent with their own history.
+
+**What we can claim** is therefore not the score but when to use it: the comparison with the others finds every attacker early and only honest clients later, the switch at that point, and the condition that a shared class be new for the client.
+
+Coverage: STAR-FL came to me as an automatic summary of its full text, not the text itself, so check an exact statement in the paper before it is reused; FLDetector and FLTracer were read for the review of 2026-11. Two web searches, no arXiv search of the last weeks.

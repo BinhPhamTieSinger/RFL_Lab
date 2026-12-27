@@ -1,0 +1,22 @@
+# Acer (XPU), 2026-12-27 (P270-P272). The leading model (four tests of the shared head, then each client's own past) over
+# 100 rounds on five new seeds and on another make of card. The limit of the length check (1.5) is close to the largest
+# honest jump seen so far (1.42), and three seeds per condition are too few for the paper. No attack at 15 and 30
+# clients, and three attacks that start in round 50. The arm is h12_np: h9_np plus the check for weak backdoors, which
+# decides nothing here unless it fires by mistake. 5 conditions x 5 seeds = 25 runs, about 20 hours; resumable.
+seeds: [4, 5, 6, 8, 9]
+common: {run.rounds: 100, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x34_n15a05__clean: {data.num_clients: 15, data.alpha: 0.5}
+    x34_n15a05__label3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: label_flip, attack.count: 3,
+                                attack.start_round: 50}
+    x34_n15a05__sleeper50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                            attack.start_round: 50}
+    x34_n30a05__clean: {data.num_clients: 30, data.alpha: 0.5}
+    x34_n15a05__sign3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3,
+                               attack.start_round: 50}
+  - h12_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+            plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+            plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3, plus.own_test: true,
+            plus.own_after: 20, plus.own_jump: 1.5, plus.tests_from: 3, plus.first_rounds: 2.3,
+            plus.first_follow: 0.3, fedhep.private_head_sent: false}

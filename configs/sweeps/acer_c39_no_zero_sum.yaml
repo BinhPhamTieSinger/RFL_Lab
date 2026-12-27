@@ -1,0 +1,18 @@
+# Acer (XPU), 2026-12-27 (P285), after acer_c38. Is the zero-sum test needed when the undo test is on? Without both,
+# random noise ruins the model (gpu_c38); without the zero-sum test alone it was not run, and the undo test may see
+# noise as well. h9_np without the zero-sum test. 4 conditions x 3 seeds = 12 runs of 30 rounds, about 4 hours.
+seeds: [1, 2, 3]
+common: {run.rounds: 30, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x39_n15a05__noise3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: random_noise, attack.count: 3}
+    x39_n30a05__minmax6: {data.num_clients: 30, data.alpha: 0.5, attack.kind: min_max, attack.knowledge: omniscient,
+                          attack.count: 6}
+    x39_n30a05__noise6: {data.num_clients: 30, data.alpha: 0.5, attack.kind: random_noise, attack.count: 6}
+    x39_n15a05__alie3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: alie, attack.alie_z: 0.431,
+                        attack.count: 3}
+  - h9_no_zero_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+                    plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+                    plus.zero_sum: 0, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3,
+                    plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.tests_from: 3,
+                    fedhep.private_head_sent: false}
