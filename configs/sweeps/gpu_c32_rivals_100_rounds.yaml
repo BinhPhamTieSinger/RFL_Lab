@@ -1,0 +1,14 @@
+# Rented RTX PRO 4500, 2026-12-27 (P251-P253). Rivals over 100 rounds beside h7_np of gpu_c31: FLTrust, Defended FedHEP
+# and L0, with no attack and with a backdoor from round 50. 15 clients, alpha 0.5, private head not sent, 18 runs.
+seeds: [42, 123, 7]
+common: {run.rounds: 100, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x34_n15a05__sleeper50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                            attack.start_round: 50, robust.assumed_attackers: 3, plus.global_f: 3}
+    x34_n15a05__clean: {data.num_clients: 15, data.alpha: 0.5, robust.assumed_attackers: 3, plus.global_f: 3}
+  - fltrust_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_robust, robust.rule: fltrust,
+                 fedhep.private_head_sent: false}
+    defended_np: {config: configs/cifar100_fedhep_defended.yaml, fedhep.private_head_sent: false}
+    l0_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_robust, robust.rule: arc_nnm_tm,
+            fedhep.private_head_sent: false}

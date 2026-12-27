@@ -278,3 +278,33 @@ def test_only_honest_clients_paste_patches_and_the_blend_trigger_runs(tmp_path, 
     assert [i for i, s in enumerate(seen) if s == 0.0] == sorted(r["attackers"]) and set(seen) == {0.0, 0.5}
     with pytest.raises(ValueError):
         run_experiment(_cfg(tmp_path / "x", method="fedavg", **{"fedhep.random_patches": 0.5}))
+
+
+def test_the_own_past_test_catches_a_sign_flip_that_starts_late(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **BASE | {"attack.kind": "sign_flip", "attack.start_round": 5,
+                                                "run.rounds": 6, "plus.class_energy": 0, "plus.own_test": True,
+                                                "plus.tests_from": 5}))
+    attackers = set(r["attackers"])
+    rounds = {d["round"]: set(d["own_test"]["flagged"]) for d in r["diagnostics"]}
+    assert rounds[5] == rounds[6] == attackers
+    assert set(r["detection"][-1]["isolated"]) == attackers
+
+
+def test_a_late_backdoor_is_new_for_its_clients(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    over = {"attack.kind": "backdoor", "attack.backdoor_fraction": 0.9, "attack.start_round": 3, "run.rounds": 4,
+            "data.alpha": 100.0}
+    r = run_experiment(_cfg(tmp_path, **BASE | over | {"plus.own_after": 1}))
+    flagged = [set(d["class_energy"]["flagged"]) for d in r["diagnostics"]]
+    assert flagged == [set(), set(), set(r["attackers"]), set(r["attackers"])]
+
+
+def test_a_class_a_client_always_taught_is_not_flagged():
+    shares = torch.zeros(10, 20)
+    shares[:3, 7] = 0.9                       # three clients whose main class is 7
+    shares[3:, :] = 1 / 20
+    usual = torch.zeros(10, 20)
+    usual[:3, 7] = 0.8
+    assert excess_rows(shares, 4, 4)[0] == {0, 1, 2}
+    assert excess_rows(shares, 4, 4, usual=usual)[0] == set()

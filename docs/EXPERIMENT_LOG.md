@@ -3376,3 +3376,14 @@ An honest client is near 1, a sign flipper near −1, and rounds in which the gr
 - **What it does not solve:** a client that starts sending the opposite in round 50 is caught in 0 of 105 replays, because its first 47 honest rounds weigh more. Shorter windows catch it (98 to 104 of 105) and isolate honest clients. `scripts/record_undo.py` records three other scores (agreement with the other clients, with the coordinate-wise median and with the head's last move) for that question.
 
 **Next:** `gpu_c31_long_training` and `gpu_c31b` on a rented RTX PRO 4500 (24 runs of 100 rounds; P242 to P247, written before the runs), while the Acer finishes `c34`, `c35` and `c36`. Those three still run `h6_np`; up to round 30 the two versions decide alike on every logged honest client.
+
+## 2026-12-27, 16:25 · A sixth run of 100 rounds: the shared-target test isolates honest clients too (`acer_c34`, 6 of 12)
+
+`x34_n30a05__clean__h6_np_s7` (30 clients, α 0.5, no attack, Acer): accuracy 48.7% at best (round 90), 47.7% at round 100, **3 of 30 honest clients isolated in round 61 (clients 3, 13, 29), all by the shared-target test**.
+
+- **What happened.** Clients 3, 13, 16 and 29 have the same main class (73). Its ratio rises slowly, from 1.8 in round 18 to 4.8 in round 43 and 7.8 in round 60. The limit of 4 is passed for the first time in round 43; the second condition (2.5 times the third-largest ratio) keeps the four in until rounds 60 and 61, where the class reaches 2.53 and 2.54 times the third.
+- **Why.** The better a client fits its own data, the more its change concentrates on its main class. In the end the test only counts how many clients share a class: four honest clients of 30 give at most 13, six attackers 20.
+- **This is what P234 expected,** one run later than I looked. Of the 9 honest clients isolated in the six runs, 6 went to the undo test and 3 to the shared-target test. `h7_np` repairs the first and not the second.
+- **An idea that fails on recorded uploads:** clear a class if the clients' change of its row agrees with what the head already knows about that class. Attackers agree with it as well (cosine 0.2 to 0.7 in ten recorded runs, honest clients −0.5 to 0.5).
+
+**Changed plan for the rented cards:** `gpu_c31c` adds 30 clients (no attack, and a backdoor from round 50), every run of `gpu_c31`, `gpu_c31b` and `gpu_c31c` keeps the changes of the shared head for the design of the repair (`scripts/record_undo.py`), and `gpu_c32` runs FLTrust, Defended FedHEP and L0 over 100 rounds. Two machines, four RTX PRO 4500 in all.

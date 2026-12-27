@@ -198,6 +198,17 @@ class PlusConfig:
                                        # group's median agreement over all rounds (honest: near 1, sign flip: near
                                        # -1): late rounds in which the group itself has no direction hardly count
                                        # (2026-12-27); undo_cut is then the limit itself
+    own_test: bool = False             # True (2026-12-27): from tests_from on, also flag clients whose change of
+                                       # the root head points against their own earlier ones (cosine to the sum of
+                                       # their unflagged changes, each of length 1, below own_cut): a client's
+                                       # images stay the same, so a reversal is an attack that has started
+    own_cut: float = 0.0
+    own_after: int = 0                 # > 0 (2026-12-27; 20): after this round clients are compared with their own
+                                       # past instead of with each other: the undo and peer tests stop, and the
+                                       # shared-target test flags only clients whose share of the class is new
+                                       # (0.15 above their own highest of their last 10 unflagged rounds). In 252
+                                       # logged runs those tests isolated 920 attackers up to round 20 and only
+                                       # honest clients (13) after it
 
 
 @dataclass(frozen=True)

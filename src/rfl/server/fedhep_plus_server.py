@@ -38,6 +38,7 @@ from rfl.defense.screening import (
     screening_scores,
 )
 from rfl.defense.shared_target import (
+    USUAL,
     class_excess,
     energy_shares,
     excess_rows,
@@ -73,7 +74,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  clip_median: bool = False, cycle: tuple[int, int, str] = (0, 0, "exclude"),
                  class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
                  undo_test: bool = False, peer_test: float = 0.0, undo_cut: float = 0.0,
-                 tests_from: int = 1, peer_from: int = 0, undo_weighted: bool = False) -> None:
+                 tests_from: int = 1, peer_from: int = 0, undo_weighted: bool = False,
+                 own_test: bool = False, own_cut: float = 0.0, own_after: int = 0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -160,7 +162,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError("class_energy_patience must be positive")
         if zero_sum < 0:
             raise ValueError("zero_sum is a share of the head's change, above 0 (0: off)")
-        self.head_tests = bool(class_energy or zero_sum or undo_test or peer_test)
+        self.head_tests = bool(class_energy or zero_sum or undo_test or peer_test or own_test)
         if screen.signal == "none" and not self.head_tests:
             raise ValueError("signal 'none' screens nobody: it needs a test of the shared head")
         if not 0 <= peer_test < 1:
@@ -168,7 +170,14 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         if not 0 <= undo_cut < 1 or tests_from < 1:
             raise ValueError("undo_cut is a share of the median agreement, below 1; tests_from is a round")
         self.undo_cut, self.tests_from, self.peer_from = undo_cut, tests_from, peer_from or tests_from
+        if not -1 < own_cut < 1:
+            raise ValueError("own_cut is a cosine")
         self.undo_weighted = undo_weighted
+        # over the rounds in which a client was not flagged: sum of its changes of the root head, each scaled to
+        # length 1 (own_test), and its class shares of the last USUAL such rounds (own_after)
+        self.own_test, self.own_cut, self.own_after = own_test, own_cut, own_after
+        self.own_sums: dict[int, torch.Tensor] = {}
+        self.usual: dict[int, list[torch.Tensor]] = {}
         self.undo_sums: dict[int, float] = {}
         self.undo_weight = 0.0
         self.class_energy, self.class_energy_patience = class_energy, class_energy_patience
@@ -313,16 +322,22 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         agreements: dict[int, float] = {}
         peer_flagged: set[int] = set()
         peer_mean: dict[int, float] = {}
+        own_flagged: set[int] = set()
+        own_scores: dict[int, float] = {}
         if self.head_tests:
             senders = [c for c in ids if c not in isolated]
             heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders]
                                 ).view(len(senders), self.trainer.num_classes, -1)
         if self.class_energy:
             shares = energy_shares(heads)
+            usual = None
+            if self.own_after and round_idx > self.own_after:
+                usual = torch.stack([torch.stack(self.usual[c]).amax(dim=0) if c in self.usual
+                                     else torch.zeros_like(shares[0]) for c in senders])
             ratios, classes = class_excess(shares)[1].topk(3)
             energy_top = {"top": float(ratios[0]), "top_class": int(classes[0]), "third": float(ratios[2])}
             rows, energy_classes = excess_rows(shares, self.class_energy, (len(ids) - 1) // 2 - len(isolated),
-                                               frozenset(self.energy_targets))
+                                               frozenset(self.energy_targets), usual)
             self.energy_targets |= set(energy_classes)
             energy_flagged = {senders[i] for i in rows}
         if self.zero_sum:
@@ -330,7 +345,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged))    # an honest majority
             above = [c for c, gap in sum_gaps.items() if gap > self.zero_sum and c not in energy_flagged]
             sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
-        if self.undo_test and round_idx >= max(2, self.tests_from):   # the head of round 1 is random
+        compare = not self.own_after or round_idx <= self.own_after   # later, clients answer to their own past
+        if self.undo_test and compare and round_idx >= max(2, self.tests_from):   # the head of round 1 is random
             head = start[self.root_weight].view(self.trainer.num_classes, -1)
             scores = head_agreement(heads, head).tolist()
             if self.undo_weighted:       # slope of a client's scores on the group's median: honest near 1
@@ -346,7 +362,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
             against = [c for c, a in agreements.items() if a < limit and c not in energy_flagged | sum_flagged]
             undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
-        if self.peer_test and round_idx >= self.peer_from:
+        if self.peer_test and compare and round_idx >= self.peer_from:
             others = energy_flagged | sum_flagged | undo_flagged    # caught this round: not a peer to compare with
             rows = [i for i, c in enumerate(senders) if c not in others]
             peer = peer_agreement(heads[rows])
@@ -356,7 +372,23 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
             low = [c for c, share in peer_mean.items() if share < self.peer_test]
             peer_flagged = set(sorted(low, key=lambda c: peer_mean[c])[:room])
-        head_flagged = energy_flagged | sum_flagged | undo_flagged | peer_flagged
+        if self.own_test:
+            changes = torch.nn.functional.normalize(heads.float().flatten(1), dim=1)
+            if round_idx >= self.tests_from:
+                own_scores = {c: float(torch.cosine_similarity(changes[i], self.own_sums[c], dim=0))
+                              for i, c in enumerate(senders) if c in self.own_sums}
+            others = energy_flagged | sum_flagged | undo_flagged | peer_flagged
+            room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
+            changed = [c for c, a in own_scores.items() if a < self.own_cut and c not in others]
+            own_flagged = set(sorted(changed, key=lambda c: own_scores[c])[:room])
+        head_flagged = energy_flagged | sum_flagged | undo_flagged | peer_flagged | own_flagged
+        for i, c in enumerate(senders if self.own_test or self.own_after else []):
+            if c in head_flagged:
+                continue            # a flagged round is not part of what a client usually does
+            if self.own_test:
+                self.own_sums[c] = self.own_sums.get(c, 0) + changes[i]
+            if self.own_after:
+                self.usual[c] = [*self.usual.get(c, []), shares[i]][-USUAL:]
         if self.head_tests:
             for c in head_flagged:
                 self.energy_rounds[c] = self.energy_rounds.get(c, 0) + 1
@@ -510,6 +542,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                     if self.undo_test else {}),
                                  **({"peer_test": {"flagged": sorted(peer_flagged), "mean": peer_mean}}
                                     if self.peer_test else {}),
+                                 **({"own_test": {"flagged": sorted(own_flagged), "score": own_scores}}
+                                    if self.own_test else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}
                                     if self.signal_evidence else {}),

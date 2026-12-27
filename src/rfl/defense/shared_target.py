@@ -65,6 +65,7 @@ from __future__ import annotations
 
 import torch
 
+USUAL = 10      # rounds of its own past that a client's class shares are compared with (plus.own_after)
 MEMBER = 0.15   # calibrated 2026-12-24: in the attacked class, attackers gave 0.20 or more, honest clients 0.125
                 # or less (21 attacked rounds, 15 to 50 clients, alpha 0.05 to 0.5)
 STAND_OUT = 2.5 # calibrated the same day, on 23 attacked and 30 clean rounds: attacked classes were 3.3 times the
@@ -113,16 +114,18 @@ def peer_agreement(head_change: torch.Tensor) -> torch.Tensor:
     return (weight.squeeze(2) * torch.nn.functional.cosine_similarity(rows, peers, dim=2)).sum(dim=1)
 
 
-def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset()
-                ) -> tuple[set[int], dict[int, float]]:
+def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset(),
+                usual: torch.Tensor | None = None) -> tuple[set[int], dict[int, float]]:
     """Rows (clients) that share a class's excess, and {class: ratio}. `known`: classes caught in earlier rounds,
-    for which one client is enough."""
+    for which one client is enough. `usual`: the clients' own highest shares of recent rounds; a client counts only
+    if its share exceeds that by MEMBER as well (an honest client has always had its main class)."""
     excess, ratio = class_excess(shares)
     floor = max(cut, STAND_OUT * float(ratio.topk(3).values[-1]))
     members: dict[int, float] = {}               # client -> its excess in a caught class
     found: dict[int, float] = {}
     for c in torch.where(ratio > floor)[0].tolist():
-        rows = torch.where(excess[:, c] >= MEMBER)[0].tolist()
+        new = excess[:, c] if usual is None else torch.minimum(excess[:, c], shares[:, c] - usual[:, c])
+        rows = torch.where(new >= MEMBER)[0].tolist()
         if len(rows) > 1 or (rows and c in known):
             found[c] = float(ratio[c])
             members.update({i: max(members.get(i, 0.0), float(excess[i, c])) for i in rows})

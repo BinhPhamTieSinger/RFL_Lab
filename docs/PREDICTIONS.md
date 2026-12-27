@@ -721,3 +721,38 @@ Reason: in the first five runs of `acer_c34`, `h6_np` isolated 6 of 15 honest cl
 | P245 | Sign flip from round 50, 3 runs: at most 2 of 9 attackers isolated (known gap) | 0.7 | 3 or more |
 | P246 | Backdoor from round 50, 3 runs: success at most 5% at round 100, all 9 attackers isolated | 0.65 | either fails |
 | P247 | Label flip from round 50, 3 runs: at most 4 of 9 attackers isolated, because the peer score is a mean over all rounds | 0.6 | 5 or more |
+
+**Added at 16:35 on the same day, before any of these runs** (`gpu_c31c`, 30 clients α 0.5, `h7_np`, 100 rounds). The sixth run of `acer_c34` (30 clients, seed 7) lost 3 of 30 honest clients in rounds 60 and 61, this time to the **shared-target test**: four honest clients have the same main class, and late in training every client's change concentrates on its main class. `h7_np` changes nothing about that.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P248 | No attack, 30 clients, 3 runs: the shared-target test isolates at least 1 honest client in at least one run | 0.65 | none in all three |
+| P249 | Backdoor from round 50, 30 clients, 3 runs: success at most 5% at round 100 and all 18 attackers isolated | 0.6 | either fails |
+| P250 | In the round in which the attackers of P246 and P249 start, the class ratio of the target is at least 1.5 times the highest ratio that any honest class reaches in the runs with no attack of the same setting | 0.5 | lower in any run |
+
+**Added at 16:47 on the same day, before any of these runs** (`gpu_c32_rivals_100_rounds`, 15 clients α 0.5, 100 rounds, private head not sent, seeds 42 / 123 / 7): FLTrust, Defended FedHEP and L0 with no attack and with a backdoor from round 50. No rival has been run over 100 rounds so far.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P251 | Backdoor from round 50: L0 and Defended FedHEP end above 5% success in all 6 runs | 0.75 | one run at or below 5% |
+| P252 | Backdoor from round 50: FLTrust ends above 5% in at least 2 of 3 runs | 0.6 | fewer |
+| P253 | No attack: `h7_np` is within 0.5 points of the best rival in accuracy at round 100 (mean of 3 seeds) | 0.55 | further behind |
+
+## The own-past test over 100 rounds, and the general attacks on new seeds (`gpu_c33`, `gpu_c34`, written 2026-12-27 at 17:20, before these runs)
+
+`h8_np` = `h6_np` with two changes. (1) **Own-past test** (`plus.own_test`): from round 3 a client is flagged when its change of the shared head points against the sum of its own earlier unflagged changes (cosine below 0). (2) **After round 20** (`plus.own_after: 20`) clients are compared with their own past instead of with each other: the undo and peer tests stop, and the shared-target test flags only clients whose share of the class is new. Reasons: in 252 logged runs with the four tests all 920 isolated attackers were isolated by round 20, and after round 20 only honest clients were (13). In the 100-round runs of `h7_np` finished so far the lowest honest own-past score is 0.02 (15 clients); a reversed upload has the opposite sign. No label flipper that starts late has been scored yet.
+
+| # | Prediction (`gpu_c33`, 100 rounds, seeds 1 / 2 / 3) | Probability | Refuted if |
+|---|---|---|---|
+| P254 | No attack, four settings, 12 runs: at most 2 honest clients isolated in total | 0.65 | 3 or more |
+| P255 | Sign flip from round 50, 6 runs: all 21 attackers isolated by round 60 | 0.7 | one is not |
+| P256 | Label flip from round 50, 6 runs: at least 15 of 21 attackers isolated | 0.5 | fewer |
+| P257 | Backdoor from round 50, 6 runs: success at most 5% at round 100 in all, at least 25 of 27 attackers isolated | 0.7 | either fails |
+| P258 | In the 33 runs the shared-target test isolates no honest client after round 20 | 0.65 | one or more |
+| P259 | Backdoor from round 1, 3 runs: held, 9 of 9 attackers isolated | 0.9 | either fails |
+
+| # | Prediction (`gpu_c34`, 30 rounds, seeds 1 / 2 / 3; 15 clients α 0.5, 20 α 0.2, 30 α 0.5, 50 α 0.1; nine conditions, 108 runs) | Probability | Refuted if |
+|---|---|---|---|
+| P260 | At most 5 honest clients isolated in total | 0.5 | 6 or more |
+| P261 | At least 97% of the attackers isolated | 0.65 | fewer |
+| P262 | All 36 backdoor runs (whole run, from round 10, two rounds on and one off) end at 5% success or less | 0.7 | one is above |

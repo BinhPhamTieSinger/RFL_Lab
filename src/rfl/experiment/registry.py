@@ -174,7 +174,8 @@ def build_fedhep_plus(cfg: ExperimentConfig, model: torch.nn.Module, clients: Se
                             class_energy=p.class_energy, class_energy_patience=p.class_energy_patience,
                             zero_sum=p.zero_sum, undo_test=p.undo_test, peer_test=p.peer_test,
                             undo_cut=p.undo_cut, tests_from=p.tests_from, peer_from=p.peer_from,
-                            undo_weighted=p.undo_weighted)
+                            undo_weighted=p.undo_weighted, own_test=p.own_test, own_cut=p.own_cut,
+                            own_after=p.own_after)
 
 
 def _probe_set(cfg: ExperimentConfig, clients: Sequence[ClientData], size: int) -> torch.Tensor:
