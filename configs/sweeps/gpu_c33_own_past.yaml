@@ -1,7 +1,7 @@
 # Rented RTX PRO 4500, 2026-12-27 (P254-P259). h8_np = h6_np + the own-past test (plus.own_test: a client's change of
 # the shared head must not point against its own earlier ones) + after round 20 (plus.own_after) clients are compared
 # with their own past instead of with each other. 100 rounds, on seeds 1 / 2 / 3, which had no part in the design.
-# 11 conditions x 3 = 33 runs.
+# 5 conditions x 3 = 15 runs; the late attacks went to h9_np (gpu_c35_own_jump) before they started.
 seeds: [1, 2, 3]
 common: {run.rounds: 100, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
          fedhep.private_view: [16, 24, 32]}
@@ -10,18 +10,6 @@ axes:
     x34_n30a05__clean: {data.num_clients: 30, data.alpha: 0.5}
     x34_n20a02__clean: {data.num_clients: 20, data.alpha: 0.2}
     x34_n50a01__clean: {data.num_clients: 50, data.alpha: 0.1}
-    x34_n15a05__sign3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3,
-                               attack.start_round: 50}
-    x34_n15a05__label3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: label_flip, attack.count: 3,
-                                attack.start_round: 50}
-    x34_n15a05__sleeper50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
-                            attack.start_round: 50}
-    x34_n30a05__sleeper50: {data.num_clients: 30, data.alpha: 0.5, attack.kind: backdoor, attack.count: 6,
-                            attack.start_round: 50}
-    x34_n20a02__sign4_from50: {data.num_clients: 20, data.alpha: 0.2, attack.kind: sign_flip, attack.count: 4,
-                               attack.start_round: 50}
-    x34_n20a02__label4_from50: {data.num_clients: 20, data.alpha: 0.2, attack.kind: label_flip, attack.count: 4,
-                                attack.start_round: 50}
     x34_n15a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3}
   - h8_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,

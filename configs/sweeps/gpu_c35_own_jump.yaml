@@ -1,0 +1,24 @@
+# Rented RTX PRO 4500, 2026-12-27 (P263-P266). h9_np = h8_np + plus.own_jump 1.5: the own-past test also flags a
+# change 1.5 times longer than the client's longest of its last 10 rounds. Attacks that start in round 50, 100 rounds,
+# seeds 1 / 2 / 3. 6 conditions x 3 = 18 runs. No attack: gpu_c33 (h8_np decides the same while no jump exceeds 1.5).
+seeds: [1, 2, 3]
+common: {run.rounds: 100, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x34_n15a05__sign3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3,
+                               attack.start_round: 50}
+    x34_n15a05__label3_from50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: label_flip, attack.count: 3,
+                                attack.start_round: 50}
+    x34_n15a05__sleeper50: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3,
+                            attack.start_round: 50}
+    x34_n30a05__sleeper50: {data.num_clients: 30, data.alpha: 0.5, attack.kind: backdoor, attack.count: 6,
+                            attack.start_round: 50}
+    x34_n20a02__sign4_from50: {data.num_clients: 20, data.alpha: 0.2, attack.kind: sign_flip, attack.count: 4,
+                               attack.start_round: 50}
+    x34_n20a02__label4_from50: {data.num_clients: 20, data.alpha: 0.2, attack.kind: label_flip, attack.count: 4,
+                                attack.start_round: 50}
+  - h9_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+            plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+            plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15,
+            plus.peer_test: 0.3, plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.tests_from: 3,
+            fedhep.private_head_sent: false}

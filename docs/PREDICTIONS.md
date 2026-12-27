@@ -756,3 +756,12 @@ Reason: in the first five runs of `acer_c34`, `h6_np` isolated 6 of 15 honest cl
 | P260 | At most 5 honest clients isolated in total | 0.5 | 6 or more |
 | P261 | At least 97% of the attackers isolated | 0.65 | fewer |
 | P262 | All 36 backdoor runs (whole run, from round 10, two rounds on and one off) end at 5% success or less | 0.7 | one is above |
+
+**Changed at 17:43, before any of the runs concerned had started.** The finished `h7_np` runs with label flippers from round 50 show what the own-past score does with them: 8 of 9 are below 0 in their first two rounds, client 9 of seed 42 is between 0.02 and 0.16. Its change, however, is 2.1 times longer than its longest of the last 10 rounds; no honest client exceeded 1.23 times in 32,487 client-rounds. `h9_np` = `h8_np` + `plus.own_jump: 1.5` (also flagged when the change is more than 1.5 times longer than the client's longest of its last 10 unflagged rounds). The late attacks of `gpu_c33` are run with `h9_np` instead of `h8_np` (`gpu_c35_own_jump`, 18 runs), so P255 to P257 will not be judged for `h8_np`; `gpu_c34` runs with `h9_np`, and P260 to P262 stand for it.
+
+| # | Prediction (`gpu_c35`, `h9_np`, 100 rounds, seeds 1 / 2 / 3) | Probability | Refuted if |
+|---|---|---|---|
+| P263 | Label flip from round 50, 6 runs: all 21 attackers isolated by round 55 | 0.6 | one is not |
+| P264 | Sign flip from round 50, 6 runs: all 21 attackers isolated by round 55 | 0.7 | one is not |
+| P265 | Backdoor from round 50, 6 runs: success at most 5% at round 100 in all, all 27 attackers isolated | 0.7 | either fails |
+| P266 | At most 1 honest client isolated in the 18 runs | 0.6 | 2 or more |

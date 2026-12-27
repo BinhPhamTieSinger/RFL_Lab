@@ -291,6 +291,16 @@ def test_the_own_past_test_catches_a_sign_flip_that_starts_late(tmp_path):
     assert set(r["detection"][-1]["isolated"]) == attackers
 
 
+def test_the_own_past_test_flags_a_sudden_jump_in_size(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **BASE | {"attack.kind": "random_noise", "attack.start_round": 5,
+                                                "run.rounds": 5, "plus.class_energy": 0, "plus.own_test": True,
+                                                "plus.own_cut": -0.99, "plus.own_jump": 1.5,
+                                                "plus.tests_from": 5}))
+    last = r["diagnostics"][-1]["own_test"]
+    assert set(last["flagged"]) == set(r["attackers"]), last
+
+
 def test_a_late_backdoor_is_new_for_its_clients(tmp_path):
     from rfl.experiment.runner import run_experiment
     over = {"attack.kind": "backdoor", "attack.backdoor_fraction": 0.9, "attack.start_round": 3, "run.rounds": 4,

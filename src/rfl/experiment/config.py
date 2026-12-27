@@ -203,6 +203,10 @@ class PlusConfig:
                                        # their unflagged changes, each of length 1, below own_cut): a client's
                                        # images stay the same, so a reversal is an attack that has started
     own_cut: float = 0.0
+    own_jump: float = 0.0              # > 0 (2026-12-27; 1.5): the own-past test also flags a client whose change
+                                       # is this many times longer than the longest of its last 10 unflagged ones;
+                                       # training on the same images makes it shorter over time (at most 1.23 in
+                                       # 32,487 honest client-rounds of 100-round runs)
     own_after: int = 0                 # > 0 (2026-12-27; 20): after this round clients are compared with their own
                                        # past instead of with each other: the undo and peer tests stop, and the
                                        # shared-target test flags only clients whose share of the class is new

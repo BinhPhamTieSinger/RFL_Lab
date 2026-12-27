@@ -75,7 +75,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  class_energy: float = 0.0, class_energy_patience: int = 2, zero_sum: float = 0.0,
                  undo_test: bool = False, peer_test: float = 0.0, undo_cut: float = 0.0,
                  tests_from: int = 1, peer_from: int = 0, undo_weighted: bool = False,
-                 own_test: bool = False, own_cut: float = 0.0, own_after: int = 0) -> None:
+                 own_test: bool = False, own_cut: float = 0.0, own_jump: float = 0.0,
+                 own_after: int = 0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -172,10 +173,14 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         self.undo_cut, self.tests_from, self.peer_from = undo_cut, tests_from, peer_from or tests_from
         if not -1 < own_cut < 1:
             raise ValueError("own_cut is a cosine")
+        if own_jump and own_jump <= 1:
+            raise ValueError("own_jump is a multiple of the client's own largest change, above 1 (0: off)")
         self.undo_weighted = undo_weighted
         # over the rounds in which a client was not flagged: sum of its changes of the root head, each scaled to
         # length 1 (own_test), and its class shares of the last USUAL such rounds (own_after)
         self.own_test, self.own_cut, self.own_after = own_test, own_cut, own_after
+        self.own_jump = own_jump
+        self.own_sizes: dict[int, list[float]] = {}      # lengths of its last USUAL unflagged changes
         self.own_sums: dict[int, torch.Tensor] = {}
         self.usual: dict[int, list[torch.Tensor]] = {}
         self.undo_sums: dict[int, float] = {}
@@ -324,6 +329,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         peer_mean: dict[int, float] = {}
         own_flagged: set[int] = set()
         own_scores: dict[int, float] = {}
+        own_jumps: dict[int, float] = {}
         if self.head_tests:
             senders = [c for c in ids if c not in isolated]
             heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders]
@@ -374,12 +380,16 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             peer_flagged = set(sorted(low, key=lambda c: peer_mean[c])[:room])
         if self.own_test:
             changes = torch.nn.functional.normalize(heads.float().flatten(1), dim=1)
+            sizes = heads.float().flatten(1).norm(dim=1).tolist()
             if round_idx >= self.tests_from:
                 own_scores = {c: float(torch.cosine_similarity(changes[i], self.own_sums[c], dim=0))
                               for i, c in enumerate(senders) if c in self.own_sums}
+                own_jumps = {c: sizes[i] / max(self.own_sizes[c]) for i, c in enumerate(senders)
+                             if c in self.own_sizes}
             others = energy_flagged | sum_flagged | undo_flagged | peer_flagged
             room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
-            changed = [c for c, a in own_scores.items() if a < self.own_cut and c not in others]
+            changed = [c for c, a in own_scores.items() if c not in others
+                       and (a < self.own_cut or 0 < self.own_jump < own_jumps[c])]
             own_flagged = set(sorted(changed, key=lambda c: own_scores[c])[:room])
         head_flagged = energy_flagged | sum_flagged | undo_flagged | peer_flagged | own_flagged
         for i, c in enumerate(senders if self.own_test or self.own_after else []):
@@ -387,6 +397,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                 continue            # a flagged round is not part of what a client usually does
             if self.own_test:
                 self.own_sums[c] = self.own_sums.get(c, 0) + changes[i]
+                self.own_sizes[c] = [*self.own_sizes.get(c, []), sizes[i]][-USUAL:]
             if self.own_after:
                 self.usual[c] = [*self.usual.get(c, []), shares[i]][-USUAL:]
         if self.head_tests:
@@ -542,7 +553,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                     if self.undo_test else {}),
                                  **({"peer_test": {"flagged": sorted(peer_flagged), "mean": peer_mean}}
                                     if self.peer_test else {}),
-                                 **({"own_test": {"flagged": sorted(own_flagged), "score": own_scores}}
+                                 **({"own_test": {"flagged": sorted(own_flagged), "score": own_scores,
+                                                  "jump": own_jumps}}
                                     if self.own_test else {}),
                                  **({"evidence_signals": {name: dict(t.evidence)
                                                           for name, t in self.signal_evidence.items()}}

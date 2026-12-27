@@ -841,6 +841,29 @@ def head_tests_round3() -> str:
         "  G ~~~ LEG", STYLE])
 
 
+def own_past() -> str:
+    return "\n".join([
+        "flowchart TD",
+        node("UP", ["change $\\Delta W_i^t$ of the shared root head, one row per class,",
+                    "from every client not isolated so far"], "same"),
+        node("Q", ["round $t \\leq 20$?"], "same", "decision"),
+        node("E", ["Compared with the other clients", "1. shared target ($r_c > 4$)",
+                   "3. undo and 4. peers, from round 3", "as in h6"], "same"),
+        node("L", ["Compared with its own past", "1. shared target, and the class must be new for the client:",
+                   "$$s_{ic}^t - \\max_{10\\ \\mathrm{rounds}} s_{ic} \\geq 0.15$$",
+                   "3. undo and 4. peers have stopped"], "new"),
+        node("O", ["2. zero sum, every round, as in h6", "5. own past, from round 3:",
+                   "$$o_i^t = \\cos\\Big(\\Delta W_i^t,\\ \\sum_{u<t} \\frac{\\Delta W_i^u}{\\|\\Delta W_i^u\\|}\\Big) < 0$$",
+                   "over the rounds in which it was not flagged,", "or its change is suddenly longer:",
+                   "$$\\|\\Delta W_i^t\\| > 1.5\\,\\max_{10\\ \\mathrm{rounds}} \\|\\Delta W_i\\|$$"], "new"),
+        node("F", ["any test says yes: left out this round", "in two rounds: isolated for good"], "same"),
+        node("M", ["plain mean of the clients that pass", "(no attacker count is assumed)"], "same"),
+        node("G", ["Global model"], "same"),
+        edge("UP", "Q"), edge("Q", "E", "yes"), edge("Q", "L", "no"), edge("UP", "O"),
+        *[edge(x, "F") for x in "ELO"], edge("F", "M"), edge("M", "G"),
+        legend(("as in h6", "same"), ("new in h9", "new")), "  G ~~~ LEG", STYLE])
+
+
 DIAGRAMS = {
     "01_fedavg_round": fedavg, "02_fedhep_model": fedhep_model, "03_fedhep_round": fedhep_round,
     "04_defended_round": defended_round, "05_fedhep_plus_round": plus_round, "06_drill_down": drill_down,
@@ -857,6 +880,7 @@ DIAGRAMS = {
     "34_sentence": sentence, "35_single_signal_sentence": single_signal_sentence, "36_candidate": candidate,
     "39_guard_v2": guard_v2, "40_handover": handover, "41_shared_target": shared_target,
     "42_head_tests": head_tests, "43_head_tests_round3": head_tests_round3,
+    "44_own_past": own_past,
     "37_isolation_budget": budget, "38_backdoor_growth": backdoor_growth,
 }
 
