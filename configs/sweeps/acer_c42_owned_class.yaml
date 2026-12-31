@@ -1,0 +1,20 @@
+# Acer (XPU), 2027-01-01 (P295). Backdoor whose target is the class with the largest share of any honest client's
+# images (attack.backdoor_target -1), 50 clients, alpha 0.1: does the model take that client for an attacker?
+# 2 arms x 5 new seeds = 10 runs of 30 rounds, about 4 hours; resumable.
+seeds: [21, 22, 23, 24, 25]
+common: {run.rounds: 30, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x42_n50a01__owned10: {data.num_clients: 50, data.alpha: 0.1, attack.kind: backdoor, attack.count: 10,
+               attack.backdoor_target: -1}
+  - h13_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+             plus.length_test: 5, plus.exact_sum: 0.2, plus.trunk_test: 0.2, plus.undo_test: true,
+             plus.peer_test: 0.3, plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.own_recent: true,
+             plus.tests_from: 3, plus.first_rounds: 2.3, plus.first_follow: 0.3, plus.acquit: true,
+             plus.flag_window: 10, plus.release: 10, plus.trigger_scan: 15, fedhep.private_head_sent: false}
+    h9_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+             plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3,
+             plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.tests_from: 3,
+             fedhep.private_head_sent: false}

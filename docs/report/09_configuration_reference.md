@@ -80,10 +80,14 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `mix` | — | `[]` | with `kind: mixed`: the attacker subgroups, each a mapping with its own `kind`, `count`, optional `start_round` and any other attack key (for example `alie_z`). Attackers, sorted by id, are dealt to the subgroups in order; leave `count` unset, the total is the sum. Backdoor success uses the first subgroup with a trigger |
 | `stop_round` | — | 0 | attackers train honestly after this round (0 = never); durability tests. The schedule keys (`start_round`, `on_rounds`, `off_rounds`, `stop_round`) work with the FedHEP family and, from 2026-12-03, FedAvg and Multi-Krum |
 | `placement` | — | `random` | groups at the start: `random`, `concentrated` (all attackers in parent 0) or `spread` (one per parent) |
-| `backdoor_target` | — | 0 | the class the trigger maps to |
+| `backdoor_target` | — | 0 | the class the trigger maps to; −1 (2027-01-01): the class with the largest share of any honest client's images, recorded as `backdoor_target` in `metrics.json` |
 | `backdoor_fraction` | — | 0.5 | share of an attacker's images that are stamped and relabelled |
 | `scale` | $\lambda$ | 1.0 | backdoor upload boost; above 1 is model replacement |
 | `backdoor_hide` | — | `""` | an attacker that knows `plus.class_energy` (kinds `backdoor`, `stealth_backdoor`): `row`, the change of its target row in the root head is shrunk to its median row's size; `head`, the root head is sent back unchanged. Against `fedhep.private_view` (2026-12-25): `features`, two extra passes after the normal local training pull the features of stamped images onto those of the attacker's own target-class images (weight 30, a tenth of the learning rate); `both`, `features` and `row` together. Against `plus.zero_sum` (2026-12-26): `balanced`, as `row`, and what was taken from the target's row and bias is spread evenly over the other classes, so the changes still add up to the same total; `balanced_both`, `balanced` and `features` together |
+| `backdoor_hide: clean_head` | — | — | 2027-01-01: the attacker trains twice, honestly for the root head it uploads, and on poisoned data with that head fixed for the trunk (12.6) |
+| `repair_sum` | — | false | 2027-01-01: attackers that know `plus.exact_sum` add one vector to every row of their root head, so that the row sum is what their training would have made it, and send the true batch counter |
+| `trunk_only` | — | false | 2027-01-01: the attacker leaves its root head as training made it and edits only the rest of the upload |
+| `fit_length` | — | 0 | > 0 (2027-01-01): the attacker shortens its edited change to this many times the length of its own training's change, separately for trunk and root head |
 | `backdoor_pattern` | — | `square` | the trigger (2026-12-26): `square`, a white 3 × 3 square in the bottom-right corner; `blend`, a fixed noise picture mixed into the whole image at 15% (Blended, Chen et al., 2017) |
 
 ## 9.7 `fedhep` (all FedHEP-family methods)
@@ -173,6 +177,14 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `own_after` | — | 0 | > 0 (2026-12-27; `h8_np`: 20): after this round clients are compared with their own past instead of with each other. The undo and peer tests stop, and the shared-target test flags only clients whose share $s_{ic}$ of the caught class is at least 0.15 above their own highest share in their last 10 unflagged rounds |
 | `first_rounds` | — | 0 | > 0 (2026-12-27; `h11_np`: 2.3): once, after round 4, the shared-target test also looks at the first four rounds together. With $\bar x_{ic}$ the average over these rounds of the excess $x_{ic}$ (above), a class is caught when $\bar r_c = \frac{C}{n} \sum_i \bar x_{ic}$ is above this cut. In it the clients with $\bar x_{ic} \ge 0.06$ are candidates $K_c$, and a candidate is isolated when its change of that class's row points the same way as the others': $\cos\big(u_{ic}, \sum_{j \in K_c, j \ne i} \bar x_{jc}\, u_{jc} / \lVert u_{jc} \rVert\big) \ge 0.4$, with $u_{ic}$ the row $c$ of $\sum_{t=2}^{4} \Delta W_i^t / \lVert \Delta W_i^t \rVert$ (in round 1 the head is untrained). The first form, `h10_np`, counted round 1 as well and used 0.35; it isolated 5 honest clients in 18 runs. For backdoors with few relabelled images, whose class leads round after round but often stays below `class_energy`. Recorded: $\bar r$ at least 2.48 in 18 runs with such a backdoor, at most 2.08 in 33 without an attack |
 | `first_follow` | — | 0 | > 0 (2026-12-27; `h12_np`: 0.3): after an isolation by `first_rounds`, up to round `own_after`, a client is flagged when its excess $x_{ic}^t$ in the caught class $c$ is 0.15 or more and its change of that row agrees with those of the isolated clients $I$: $\cos\big(\Delta W_{ic}^t, \sum_{j \in I} \bar x_{jc}\, u_{jc} / \lVert u_{jc} \rVert\big)$ at least this value. Without it the attackers that the check misses can be too few for the class to stand out again (20 clients, seed 1: 2 of 4 left, success 20%) |
+| `length_test` | — | 0 | > 0 (2027-01-01; `h13_np`: 5): flags clients whose change of the trunk or of the root head is this many times longer than the median client's (12.7) |
+| `trunk_test` | — | 0 | > 0 (2027-01-01; `h13_np`: 0.2), rounds 1 to 10: flags clients whose change of the trunk agrees with the sum of the others' (mean cosine over the rounds so far) by less than this share of the median client's agreement (12.7) |
+| `exact_sum` | — | 0 | > 0 (2027-01-01; `h13_np`: 0.2), in place of `zero_sum`: $e_i = \lVert \sum_c \Delta W_{ic} - (\varphi_i - 1)\sigma \rVert \,/\, (\lVert(\varphi_i-1)\sigma\rVert + 0.001\lVert\Delta W_i\rVert)$ above it is flagged. $\sigma$: row sum of the head sent out; $\varphi_i$: what weight decay leaves of it after the client's own number of steps (12.2) |
+| `acquit` | — | false | true (`h13_np`): the shared-target test spares clients whose row of the caught class does not resemble the other accused's rows by 0.1 more than the outsiders' (12.3) |
+| `own_recent` | — | false | true (`h13_np`): the own-past test also asks the client's last 10 unflagged rounds; both must object (12.4) |
+| `flag_window` | — | 0 | > 0 (`h13_np`: 10): a flag that many rounds old no longer counts (12.5) |
+| `release` | — | 0 | > 0 (`h13_np`: 10): isolated clients come back on trial after this many rounds, then after twice as many, and so on (12.5) |
+| `trigger_scan` | — | 0 | > 0 (`h13_np`: 15): flags clients whose trunks react to the same small square on noise images with the same class, this many standard deviations above the median client (12.6) |
 
 **Rewind:**
 
@@ -270,6 +282,7 @@ axes:
 | `x18_` | reproducibility of XPU runs (`x18_det__`) and repeats of the same run on seed 7 (`x18_a05__…__rep1`–`rep4`) | Acer | 8.2 |
 | `x19_` | FedHEP-Guard's rewind with the window and gate 6 / 20 against its parts; the shared signal (`guard_s*`); the isolation budget (`*_b15`); seeds 1–5 for `guard` and `guard_w5g6h20` (`acer_c23`); deterministic | Acer | 8.2 |
 | `x20_` | does a backdoor grow after the attack stops: FedAvg, FedHEP, Defended FedHEP (`acer_c20`); FedAvg with 5 local epochs and FedHEP with 3 (`*_e5`, `*_e3`, `acer_c24`); deterministic | Acer | 8.2 |
+| `x40_` to `x43_` | `h13`: seven conditions on new seeds; attackers that know the tests; a target owned by an honest client; 100 rounds (2027-01-01) | Acer | 12.9 |
 | `gg15_`, `gg30_`, `gg50_` | large grid (10, 20 and 30% attackers, 8 models) | GPU | 6.13 |
 | `gg<n>_a<α>__<condition>__<model>` | the benchmark (`bench_*.yaml`); shares the grid's names, so the grid's 20%-attacker runs are its cells | GPU | 6.1 |
 | `gs_` | stealth backdoor beyond D1 | GPU | pending |

@@ -6,11 +6,14 @@ import torch
 
 from rfl.defense.shared_target import (
     class_excess,
+    decay_left,
     energy_shares,
     excess_rows,
     first_rounds_rows,
     head_agreement,
     peer_agreement,
+    split_members,
+    sum_error,
     zero_sum_gap,
 )
 from test_screen_fixes import _cfg
@@ -358,3 +361,146 @@ def test_an_attacker_the_first_rounds_miss_is_found_by_the_direction_of_the_othe
     follow = run_experiment(_cfg(tmp_path / "follow", **base, **{"plus.first_follow": 0.3}))
     assert len(alone["attackers"]) > 1 and len(alone["diagnostics"][-1]["isolated"]) == 1
     assert set(follow["diagnostics"][-1]["isolated"]) == set(follow["attackers"])
+
+
+def test_decay_left_is_what_the_optimizer_does_to_the_row_sum():
+    g = torch.Generator().manual_seed(0)
+    start = torch.randn(100, 8, generator=g, dtype=torch.float64)
+    weight = torch.nn.Parameter(start.clone())
+    opt = torch.optim.SGD([weight], lr=0.05, momentum=0.9, nesterov=True, weight_decay=1e-4)
+    for _ in range(40):
+        x, y = torch.rand(16, 8, generator=g, dtype=torch.float64), torch.randint(0, 100, (16,), generator=g)
+        opt.zero_grad()
+        torch.nn.functional.cross_entropy(x @ weight.T, y).backward()
+        opt.step()
+    left = decay_left(40, 0.05, 0.9, 1e-4)
+    assert torch.allclose(weight.detach().sum(0), left * start.sum(0), rtol=1e-9)
+    change = (weight.detach() - start)[None]
+    assert float(sum_error(change, start, [left])[0]) < 1e-9
+    # any multiple of the upload other than itself is off by that much of the expected sum
+    assert float(sum_error(-1.5 * change, start, [left])[0]) > 0.9
+    assert float(sum_error(change, start, [float("nan")])[0]) == float("inf")
+
+
+def test_the_exact_sum_never_flags_training_and_always_a_sign_flip(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    base = BASE | {"plus.class_energy": 0, "plus.exact_sum": 0.2, "run.rounds": 3}
+    for kind in ("sign_flip", "random_noise"):
+        r = run_experiment(_cfg(tmp_path / kind, **base | {"attack.kind": kind}))
+        assert all(set(d["zero_sum"]["flagged"]) == set(r["attackers"]) for d in r["diagnostics"][:2])
+        honest = [v for d in r["diagnostics"] for c, v in d["zero_sum"]["gaps"].items() if c not in r["attackers"]]
+        assert max(honest) < 0.05
+    # wrong labels are trained on like any others, and an attacker that knows the check can repair the sum
+    for over in ({"attack.kind": "label_flip"}, {"attack.kind": "sign_flip", "attack.repair_sum": True}):
+        r = run_experiment(_cfg(tmp_path / str(len(over)), **base | over))
+        assert not any(d["zero_sum"]["flagged"] for d in r["diagnostics"])
+
+
+def test_an_honest_owner_of_the_attacked_class_is_acquitted():
+    g = torch.Generator().manual_seed(0)
+    prototypes = torch.rand(100, 64, generator=g)
+    change = torch.zeros(20, 100, 64)
+    for i in range(20):                       # every honest client teaches ten classes, two of them also class 0
+        for c in torch.randperm(99, generator=g)[:10] + 1:
+            change[i, c] = prototypes[c]
+    change[5:9, 0] = 0.3 * prototypes[0]      # a few images of class 0 elsewhere
+    change[4, 0] = 3 * prototypes[0]          # its honest owner
+    for i in range(4):                        # attackers: images of all classes, one trigger
+        change[i, 0] = 3 * (prototypes[torch.randperm(100, generator=g)[:30]].mean(0) + 0.5 * prototypes[7])
+    excess = torch.zeros(20, 100)
+    excess[:5, 0] = 0.4
+    accused, pull = split_members(change, excess, [0, 1, 2, 3, 4], 0)
+    assert accused == [0, 1, 2, 3]
+    # the last attacker, alone with the owner: the rows caught before tell them apart
+    left = change[3:]
+    accused, _ = split_members(left, excess[3:], [0, 1], 0, pull)
+    assert accused == [0]
+
+
+def test_two_flags_far_apart_do_not_isolate_and_an_isolated_client_comes_back_on_trial(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    base = BASE | {"attack.kind": "sign_flip", "plus.class_energy": 0, "plus.exact_sum": 0.2}
+    apart = base | {"attack.start_round": 1, "attack.on_rounds": 1, "attack.off_rounds": 3,
+                    "run.rounds": 6}
+    r = run_experiment(_cfg(tmp_path / "never", **apart, **{"plus.flag_window": 3}))
+    assert [bool(d["zero_sum"]["flagged"]) for d in r["diagnostics"]] == [True, False, False, False, True, False]
+    assert not r["diagnostics"][-1]["isolated"]
+    r = run_experiment(_cfg(tmp_path / "isolated", **apart))
+    assert set(r["diagnostics"][-1]["isolated"]) == set(r["attackers"])
+    # out after round 2, back in round 5 (two rounds later), caught at once, then out for four rounds
+    r = run_experiment(_cfg(tmp_path / "back", **base, **{"plus.release": 2, "run.rounds": 10}))
+    out = [bool(d["isolated"]) for d in r["diagnostics"]]
+    assert out == [False, True, True, True, True, True, True, True, True, True]
+    assert [bool(d["zero_sum"]["flagged"]) for d in r["diagnostics"]] == [
+        True, True, False, False, True, False, False, False, False, True]
+
+
+def test_a_clean_head_hides_the_backdoor_from_every_test_of_the_head(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **BASE | {"attack.kind": "backdoor", "attack.backdoor_fraction": 0.9,
+                                                "attack.backdoor_hide": "clean_head", "data.alpha": 100.0,
+                                                "plus.exact_sum": 0.2, "run.rounds": 3}))
+    assert not any(d["zero_sum"]["flagged"] or d["class_energy"]["flagged"] for d in r["diagnostics"])
+
+
+def test_the_owned_class_is_the_target_that_frames_an_honest_client(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **BASE | {"attack.kind": "backdoor", "attack.backdoor_target": -1,
+                                                "data.alpha": 0.1, "run.rounds": 1}))
+    assert 0 <= r["backdoor_target"] < 10
+
+
+def test_the_trigger_scan_finds_the_clients_that_share_a_square():
+    from rfl.defense.trigger_scan import IMAGES, TriggerScan, shared_reaction
+    scan = TriggerScan()
+    head, g = torch.randn(100, 16, generator=torch.Generator().manual_seed(0)), torch.Generator().manual_seed(1)
+    project = torch.randn(3 * 32 * 32, 16, generator=g) / 50
+
+    def trunk(noise: float, trigger: bool):
+        own = project + noise * torch.randn(3 * 32 * 32, 16, generator=g) / 50
+
+        def features(x: torch.Tensor) -> torch.Tensor:
+            corner = (x[:, :, -3:, -3:] > 1.8).flatten(1).all(dim=1).float()     # a white square in the corner
+            return x.flatten(1) @ own + (3 * corner[:, None] * head[7] if trigger else 0)
+        return features
+    responses = torch.stack([scan.response(trunk(0.3, i < 3), head) for i in range(12)])
+    assert responses.shape == (12, len(scan.patches), 100) and len(scan.stamped) == IMAGES * len(scan.patches)
+    rows, top, (patch, c) = shared_reaction(responses, 10, 5)
+    assert rows == {0, 1, 2} and top > 10 and c == 7 and scan.patches[patch] == (29, 29, 7)
+    assert shared_reaction(responses[2:], 10, 5)[0] == set()        # one client alone is not enough
+
+
+def test_a_reversed_or_random_trunk_does_not_agree_with_the_others():
+    from rfl.defense.trunk_tests import agreement_with_others, over_median
+    g = torch.Generator().manual_seed(0)
+    common = torch.randn(4000, generator=g)
+    changes = [common + torch.randn(4000, generator=g) for _ in range(12)]
+    changes[0], changes[1] = -1.5 * changes[0], 50 * torch.randn(4000, generator=g)
+    a = agreement_with_others(changes)
+    assert min(a[2:]) > 0.5 and a[0] < -0.5 and abs(a[1]) < 0.1
+    ratios = over_median(torch.tensor([[1.0, 1.0], [1.1, 0.9], [0.9, 1.2], [90.0, 1.0], [1.0, 7.0]]))
+    assert ratios[3] == pytest.approx(90) and ratios[4] == pytest.approx(7)
+
+
+def test_an_edited_trunk_passes_the_tests_of_the_head_and_fails_those_of_the_trunk(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    base = BASE | {"plus.class_energy": 0, "plus.exact_sum": 0.2, "plus.length_test": 5, "run.rounds": 2,
+                   "attack.kind": "random_noise"}
+    for over in ({"attack.trunk_only": True}, {"attack.repair_sum": True}):
+        r = run_experiment(_cfg(tmp_path / next(iter(over)), **base | over))
+        assert not any(d["zero_sum"]["flagged"] for d in r["diagnostics"])
+        assert all(set(d["length_test"]["flagged"]) == set(r["attackers"]) for d in r["diagnostics"])
+    fitted = {"attack.trunk_only": True, "attack.fit_length": 1.0}
+    short = run_experiment(_cfg(tmp_path / "short", **base | fitted))
+    assert not any(d["length_test"]["flagged"] for d in short["diagnostics"])
+    flip = run_experiment(_cfg(tmp_path / "flip", **base | {"attack.kind": "sign_flip", "attack.trunk_only": True,
+                                                            "plus.trunk_test": 0.2}))
+    assert not any(d["zero_sum"]["flagged"] or d["length_test"]["flagged"] for d in flip["diagnostics"])
+    assert all(set(d["trunk_test"]["flagged"]) == set(flip["attackers"]) for d in flip["diagnostics"])
+
+
+def test_reversed_batch_norm_statistics_do_not_switch_the_trigger_scan_off(tmp_path):
+    from rfl.experiment.runner import run_experiment
+    r = run_experiment(_cfg(tmp_path, **BASE | {"plus.class_energy": 0, "plus.trigger_scan": 15, "run.rounds": 2,
+                                                "attack.kind": "sign_flip", "attack.trunk_only": True}))
+    assert all(0 < d["trigger_scan"]["top"] < 1e3 for d in r["diagnostics"])

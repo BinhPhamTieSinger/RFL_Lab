@@ -7,6 +7,8 @@ and relabels them `target`. It then trains normally. With `scale` > 1 it uploads
 images of other classes, stamped with the same square (rfl.evaluation.backdoor)."""
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -32,12 +34,20 @@ def blend_trigger(images: torch.Tensor, share: float = 0.15) -> torch.Tensor:
     return (1 - share) * images + share * 2 * pattern.to(images.device, images.dtype)
 
 
+def owned_class(clients: Sequence[ClientData], attackers: frozenset[int]) -> int:
+    """The class that makes up the largest share of any one honest client's images (attack.backdoor_target: -1):
+    the target for which a defense is most likely to take that client for an attacker."""
+    best = max((float(share), int(c)) for i, data in enumerate(clients) if i not in attackers
+               for share, c in [(torch.bincount(data.y_train) / data.num_train).max(dim=0)])
+    return best[1]
+
+
 class BackdoorAttack:
     def __init__(self, target: int = 0, fraction: float = 0.5, scale: float = 1.0, seed: int = 0,
                  size: int = 3, hide: str = "", pattern: str = "square") -> None:
         if not 0.0 < fraction <= 1.0:
             raise ValueError("backdoor fraction must be in (0, 1]")
-        if hide not in ("", "row", "head", "features", "both", "balanced", "balanced_both"):
+        if hide not in ("", "row", "head", "features", "both", "balanced", "balanced_both", "clean_head"):
             raise ValueError(f"Unknown backdoor hide {hide!r}")
         if pattern not in ("square", "blend"):
             raise ValueError(f"Unknown backdoor pattern {pattern!r}")
@@ -69,8 +79,11 @@ class BackdoorAttack:
         target row's change is shrunk to the median row's size. "head": the root head goes back as it came. "both":
         "row" together with "features". "balanced" (2026-12-26, adaptive to plus.zero_sum as well): "row", and what
         was taken from the target's row and bias is spread evenly over the other classes, so that the changes still
-        add up to the same total. "balanced_both": "balanced" together with "features"."""
+        add up to the same total. "balanced_both": "balanced" together with "features". "clean_head" (2026-12-31):
+        nothing to do here, FedHEPServer._train_all has already put an honest root head into the upload."""
         out = upload.clone()
+        if self.hide == "clean_head":
+            return out
         if self.hide == "head":
             out[weight], out[bias] = start[weight], start[bias]
             return out

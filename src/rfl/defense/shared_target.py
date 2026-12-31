@@ -63,6 +63,8 @@ honest clients was 0.76 or more and that of label flippers 0.25 or less from rou
 gave 0.30. Random noise gives 0.18 or less. Reversed updates pass it after a few rounds, hence the undo test."""
 from __future__ import annotations
 
+import math
+
 import torch
 
 USUAL = 10      # rounds of its own past that a client's class shares are compared with (plus.own_after)
@@ -70,6 +72,9 @@ MEMBER = 0.15   # calibrated 2026-12-24: in the attacked class, attackers gave 0
                 # or less (21 attacked rounds, 15 to 50 clients, alpha 0.05 to 0.5)
 STAND_OUT = 2.5 # calibrated the same day, on 23 attacked and 30 clean rounds: attacked classes were 3.3 times the
                 # third-largest ratio or more, classes that two honest clients share 1.7 times or less
+SUM_FLOOR = 1e-3 # sum_error: rounding was at most 4.8e-4 of the change's length (100-round runs, two kinds of GPU)
+ACQUIT = 0.1    # calibrated 2027-01-01 on 5 runs with 50 clients (alpha 0.1) in which the attacked class has an
+                # honest owner: honest owners at most 0.03 (14 cases), attackers 0.19 or more in 95% of 129
 FIRST = 4       # rounds over which the first-rounds check averages (plus.first_rounds)
 FIRST_MEMBER, FIRST_AGREE = 0.06, 0.4     # its members: average excess, and cosine of their row with the others'
                 # (18 weak backdoors: 74 of 78 attackers pass both, no honest client; highest honest cosine 0.38)
@@ -115,6 +120,60 @@ def zero_sum_gap(head_change: torch.Tensor) -> torch.Tensor:
     return (total - total.median(dim=0).values).norm(dim=1) / size.clamp_min(1e-12)
 
 
+def decay_left(steps: int, lr: float, momentum: float, weight_decay: float) -> float:
+    """Share of the root head's row sum that is left after `steps` steps of the clients' optimizer (SGD with
+    Nesterov momentum, a fresh buffer each round). The cross-entropy gradient of every batch adds up to zero over
+    the classes, so only weight decay changes the sum, and it changes every entry by this same factor."""
+    left, buffer = 1.0, 0.0
+    for k in range(steps):
+        d = weight_decay * left
+        buffer = d if k == 0 else momentum * buffer + d
+        left -= lr * (d + momentum * buffer)
+    return left
+
+
+def sum_error(head_change: torch.Tensor, head: torch.Tensor, left: list[float]) -> torch.Tensor:
+    """(clients,) exact form of the zero-sum check (2026-12-31, note `honest-isolation-proof`, Lemma 4). An upload
+    that comes out of training satisfies sum_c dW[i, c] = (left[i] - 1) sum_c W[c] whatever the client's data, so
+    the distance from it is rounding error. Measured against the expected sum itself, plus SUM_FLOOR of the
+    upload's length: an upload that is s times a trained one gives |s - 1| (sign flip: 2 or more), which
+    zero_sum_gap cannot see. `left` is decay_left of the steps the upload's batch counter shows; nan (no valid
+    count) gives inf. The clients must train the head in float32: half precision leaves errors near 1."""
+    change, total = head_change.double(), head.double().sum(dim=0)
+    due = (torch.tensor(left, dtype=torch.float64, device=change.device) - 1)[:, None] * total
+    size = change.flatten(1).norm(dim=1)
+    error = (change.sum(dim=1) - due).norm(dim=1) / (due.norm(dim=1) + SUM_FLOOR * size).clamp_min(1e-30)
+    return error.nan_to_num(nan=math.inf)
+
+
+def split_members(head_change: torch.Tensor, excess: torch.Tensor, rows: list[int], c: int,
+                  earlier: torch.Tensor | None = None) -> tuple[list[int], torch.Tensor]:
+    """The clients in `rows` (those with an excess in the caught class c) that stay accused, and the sum of their
+    rows c (2026-12-31). Acquitted is a client whose row does not resemble the other accused's more (by ACQUIT, a
+    difference of cosines) than the outsiders' rows of the class: attackers relabel images of all classes, so their
+    rows agree with each other, while an honest client that owns much of the attacked class teaches what everybody
+    else teaches as c. `earlier`: that sum from the last round in which the class was caught, for an attacker whose
+    partners are gone. Directions are compared after removing what all pushed rows have in common, as in the peer
+    test."""
+    change = head_change.float()
+    push = change.sum(dim=2).clamp_min(0.0)
+    weight = push / push.sum(dim=1, keepdim=True).clamp_min(1e-9)
+    unit = torch.nn.functional.normalize(change, dim=2)
+    common = (weight[:, :, None] * unit).sum(dim=(0, 1)) / weight.sum().clamp_min(1e-9)
+    row = torch.nn.functional.normalize(unit[:, c] - common, dim=1)
+    inside = torch.zeros(len(change), dtype=torch.bool, device=change.device)
+    inside[rows] = True
+    outsiders = (weight[:, c, None] * row)[~inside].sum(dim=0)
+    pulls = excess[:, c, None] * row
+    accused = []
+    for i in rows:
+        others = pulls[[j for j in rows if j != i]].sum(dim=0) + (0 if earlier is None else earlier)
+        likeness = torch.nn.functional.cosine_similarity(torch.stack([others, outsiders]), row[i][None])
+        if float(likeness[0] - likeness[1]) > ACQUIT:
+            accused.append(i)
+    return accused, pulls[accused].sum(dim=0)
+
+
 def head_agreement(head_change: torch.Tensor, head: torch.Tensor) -> torch.Tensor:
     """(clients,) cosine between each client's (classes, features) change of the root head and that head itself,
     centred over the classes."""
@@ -138,10 +197,12 @@ def peer_agreement(head_change: torch.Tensor) -> torch.Tensor:
 
 
 def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[int] = frozenset(),
-                usual: torch.Tensor | None = None) -> tuple[set[int], dict[int, float]]:
+                usual: torch.Tensor | None = None, change: torch.Tensor | None = None,
+                earlier: dict[int, torch.Tensor] | None = None) -> tuple[set[int], dict[int, float]]:
     """Rows (clients) that share a class's excess, and {class: ratio}. `known`: classes caught in earlier rounds,
     for which one client is enough. `usual`: the clients' own highest shares of recent rounds; a client counts only
-    if its share exceeds that by MEMBER as well (an honest client has always had its main class)."""
+    if its share exceeds that by MEMBER as well (an honest client has always had its main class). `change`: the
+    head changes; only the clients that `split_members` keeps are then flagged, and `earlier` is updated."""
     excess, ratio = class_excess(shares)
     floor = max(cut, STAND_OUT * float(ratio.topk(3).values[-1]))
     members: dict[int, float] = {}               # client -> its excess in a caught class
@@ -150,6 +211,12 @@ def excess_rows(shares: torch.Tensor, cut: float, limit: int, known: frozenset[i
         new = excess[:, c] if usual is None else torch.minimum(excess[:, c], shares[:, c] - usual[:, c])
         rows = torch.where(new >= MEMBER)[0].tolist()
         if len(rows) > 1 or (rows and c in known):
+            if change is not None:
+                earlier = {} if earlier is None else earlier
+                rows, pull = split_members(change, excess, rows, c, earlier.get(c))
+                if not rows:
+                    continue
+                earlier[c] = pull
             found[c] = float(ratio[c])
             members.update({i: max(members.get(i, 0.0), float(excess[i, c])) for i in rows})
     return set(sorted(members, key=lambda i: -members[i])[:max(0, limit)]), found

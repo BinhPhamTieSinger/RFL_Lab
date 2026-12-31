@@ -21,6 +21,7 @@ import torch
 import torch.nn.functional as F
 
 from rfl.client.fedhep import FedHEPTrainer
+from rfl.client.sgd import cosine_lr
 from rfl.core.interfaces import Attack
 from rfl.core.types import ClientData, DetectionResult, RoundReport
 from rfl.defense.classic import arc_nnm_trimmed_mean_rule
@@ -42,14 +43,18 @@ from rfl.defense.shared_target import (
     MEMBER,
     USUAL,
     class_excess,
+    decay_left,
     energy_shares,
     excess_rows,
     first_rounds_rows,
     head_agreement,
     peer_agreement,
+    sum_error,
     zero_sum_gap,
 )
 from rfl.defense.soft_cosine import coordinate_median
+from rfl.defense.trigger_scan import TriggerScan, shared_reaction
+from rfl.defense.trunk_tests import LAST, agreement_with_others, over_median
 from rfl.grouping.similarity import Regroup, SimilarityGrouping
 from rfl.models.resnet9 import MultiHeadResNet9
 from rfl.server.defended_fedhep_server import DefendedFedHEPServer
@@ -80,7 +85,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                  tests_from: int = 1, peer_from: int = 0, undo_weighted: bool = False,
                  own_test: bool = False, own_cut: float = 0.0, own_jump: float = 0.0,
                  own_after: int = 0, first_rounds: float = 0.0,
-                 first_follow: float = 0.0) -> None:
+                 first_follow: float = 0.0, exact_sum: float = 0.0, acquit: bool = False,
+                 own_recent: bool = False, flag_window: int = 0, release: int = 0,
+                 trigger_scan: float = 0.0, length_test: float = 0.0, trunk_test: float = 0.0) -> None:
         super().__init__(model, clients, trainer, grouping, attack=attack, attackers=attackers)
         if rewind not in ("none", "trunk", "trunk_root", "all"):
             raise ValueError(f"unknown rewind {rewind!r}")
@@ -167,7 +174,8 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             raise ValueError("class_energy_patience must be positive")
         if zero_sum < 0:
             raise ValueError("zero_sum is a share of the head's change, above 0 (0: off)")
-        self.head_tests = bool(class_energy or zero_sum or undo_test or peer_test or own_test)
+        self.head_tests = bool(class_energy or zero_sum or exact_sum or undo_test or peer_test or own_test
+                               or trigger_scan or length_test or trunk_test)
         if screen.signal == "none" and not self.head_tests:
             raise ValueError("signal 'none' screens nobody: it needs a test of the shared head")
         if not 0 <= peer_test < 1:
@@ -183,7 +191,19 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         # over the rounds in which a client was not flagged: sum of its changes of the root head, each scaled to
         # length 1 (own_test), and its class shares of the last USUAL such rounds (own_after)
         self.own_test, self.own_cut, self.own_after = own_test, own_cut, own_after
-        self.own_jump = own_jump
+        self.own_jump, self.own_recent = own_jump, own_recent
+        self.recent: dict[int, list[torch.Tensor]] = {}  # its last USUAL unflagged changes, length 1 (own_recent)
+        if zero_sum and exact_sum:
+            raise ValueError("zero_sum and exact_sum are two forms of the same test")
+        self.exact_sum, self.acquit, self.flag_window, self.release = exact_sum, acquit, flag_window, release
+        self.trigger_scan, self.length_test, self.trunk_test = trigger_scan, length_test, trunk_test
+        self.trunk_history: dict[int, list[float]] = {}  # client -> its agreement with the other trunks, per round
+        self.scan = TriggerScan(device=self.global_vec.device) if trigger_scan else None
+        self.stats_mask = ~self.similarity_mask.to(self.global_vec.device)    # batch norm statistics and counters
+        self.caught_rows: dict[int, torch.Tensor] = {}   # class -> sum of its flagged clients' rows, last (acquit)
+        self.last_flag: dict[int, int] = {}              # client -> last round in which a head test flagged it
+        self.out: dict[int, tuple[int, int]] = {}        # isolated client -> (first round back, rounds out)
+        self.on_trial: set[int] = set()                  # clients that have come back (release)
         # per client the sums over the first FIRST rounds of its class excess and, from round 2, its head changes,
         # each scaled to length 1 (first_rounds)
         self.first_rounds, self.first_follow = first_rounds, first_follow
@@ -203,6 +223,11 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         sizes = [(name, v.numel()) for name, v in self.template.items()]
         first = sum(n for _, n in sizes[:[name for name, _ in sizes].index("fc2_root.weight")])
         self.root_weight = slice(first, first + dict(sizes)["fc2_root.weight"])
+        counter = next(i for i, (name, _) in enumerate(sizes) if name.endswith("num_batches_tracked"))
+        self.batch_counter = sum(n for _, n in sizes[:counter])   # an upload's own count of its training steps
+        weights = {name for name, _ in model.named_parameters()}
+        self.trunk = torch.cat([torch.full((v.numel(),), name in weights and not name.startswith("fc2"))
+                                for name, v in self.template.items()]).to(self.global_vec.device)
 
     def _cycle_phase(self, round_idx: int) -> tuple[bool, bool]:
         """(quiet, readmit) for this round. Quiet: nobody is newly isolated. Readmit: the round opens a new cycle,
@@ -211,6 +236,24 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             return False, False
         pos = (round_idx - 1) % (self.cycle_defend + self.cycle_quiet)
         return pos >= self.cycle_defend, pos == 0 and round_idx > 1
+
+    def _decay_left(self, steps: float, round_idx: int) -> float:
+        """What `steps` training steps of this round leave of the root head's row sum; nan if that is no count."""
+        if not (math.isfinite(steps) and abs(steps - round(steps)) < 0.01 and round(steps) > 0):
+            return math.nan
+        s = self.trainer.s
+        return decay_left(round(steps), cosine_lr(round_idx, self.trainer.total_rounds, s.lr, s.min_lr),
+                          s.momentum, s.weight_decay)
+
+    def _reaction(self, upload: torch.Tensor, stats: torch.Tensor, head: torch.Tensor) -> torch.Tensor:
+        """What the squares of the trigger scan do to the scores of an uploaded trunk under `head`, with the median
+        client's statistics (`stats`) in the batch norm layers: its own could be set so that nothing shows."""
+        assert self.scan is not None
+        tested = upload.clone()
+        tested[self.stats_mask] = stats
+        self._load(tested)
+        self.model.eval()
+        return self.scan.response(self.model.extract_features, head)
 
     def _readmit_all(self) -> None:
         for tracker in (self.evidence, *self.signal_evidence.values()):
@@ -315,6 +358,9 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         to_global, to_parent = self._train_all(start, round_idx)
 
         self.evidence.release()   # clients whose sentence is served are scored again from this round
+        for c in [c for c, (back, _) in self.out.items() if back <= round_idx and c in self.evidence.isolated]:
+            self.evidence.isolated.discard(c)     # back on trial: the next flag isolates it for twice as long
+            self.on_trial.add(c)
         before = set(self.evidence.isolated)
         isolated = self.evidence.isolated
         for c in ids:  # sentinel, as in Defended FedHEP
@@ -339,22 +385,54 @@ class FedHEPPlusServer(DefendedFedHEPServer):
         own_flagged: set[int] = set()
         own_scores: dict[int, float] = {}
         own_jumps: dict[int, float] = {}
+        first_isolated: set[int] = set()
+        length_flagged: set[int] = set()
+        trunk_flagged: set[int] = set()
+        lengths: dict[int, float] = {}
+        agrees: dict[int, float] = {}
+        scan_flagged: set[int] = set()
+        scan_top: dict[str, object] = {}
         if self.head_tests:
             senders = [c for c in ids if c not in isolated]
             heads = torch.stack([(to_global[c] - start)[self.root_weight] for c in senders]
                                 ).view(len(senders), self.trainer.num_classes, -1)
+            half = (len(ids) - 1) // 2          # at most this many clients flagged or isolated: an honest majority
+        # what training cannot produce comes first, so that the other tests cannot use up the places
+        if self.length_test:
+            parts = torch.stack([torch.stack([(to_global[c] - start)[self.trunk].norm(), h.float().norm()])
+                                 for c, h in zip(senders, heads, strict=True)])
+            lengths = dict(zip(senders, over_median(parts).tolist(), strict=True))
+            over = [c for c, v in lengths.items() if v > self.length_test]
+            length_flagged = set(sorted(over, key=lambda c: -lengths[c])[:max(0, half - len(isolated))])
+        if self.exact_sum:
+            begin = math.trunc(float(start[self.batch_counter]))   # clients load the averaged count as an int
+            left = [self._decay_left(float(to_global[c][self.batch_counter]) - begin, round_idx) for c in senders]
+            errors = sum_error(heads, start[self.root_weight].view(self.trainer.num_classes, -1), left)
+            sum_gaps = dict(zip(senders, errors.tolist(), strict=True))
+            room = max(0, half - len(isolated | length_flagged))
+            above = [c for c, gap in sum_gaps.items() if gap > self.exact_sum and c not in length_flagged]
+            sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
+        if self.trunk_test and round_idx <= LAST:
+            agrees = running_means(self.trunk_history, senders, agreement_with_others(
+                [(to_global[c] - start)[self.trunk] for c in senders]))
+            limit = self.trunk_test * statistics.median(agrees.values())
+            room = max(0, half - len(isolated | length_flagged | sum_flagged))
+            low = [c for c, a in agrees.items() if a < limit and c not in length_flagged | sum_flagged]
+            trunk_flagged = set(sorted(low, key=lambda c: agrees[c])[:room])
+        certain = length_flagged | sum_flagged | trunk_flagged
         if self.class_energy:
             shares = energy_shares(heads)
             usual = None
             if self.own_after and round_idx > self.own_after:
                 usual = torch.stack([torch.stack(self.usual[c]).amax(dim=0) if c in self.usual
-                                     else torch.zeros_like(shares[0]) for c in senders])
+                                     and c not in self.on_trial else torch.zeros_like(shares[0]) for c in senders])
             ratios, classes = class_excess(shares)[1].topk(3)
             energy_top = {"top": float(ratios[0]), "top_class": int(classes[0]), "third": float(ratios[2])}
-            rows, energy_classes = excess_rows(shares, self.class_energy, (len(ids) - 1) // 2 - len(isolated),
-                                               frozenset(self.energy_targets), usual)
+            rows, energy_classes = excess_rows(shares, self.class_energy, half - len(isolated | certain),
+                                               frozenset(self.energy_targets), usual,
+                                               heads if self.acquit else None, self.caught_rows)
             self.energy_targets |= set(energy_classes)
-            energy_flagged = {senders[i] for i in rows}
+            energy_flagged = {senders[i] for i in rows} - certain
             if self.first_rounds and round_idx <= FIRST:
                 excess = class_excess(shares)[0]
                 unit = torch.nn.functional.normalize(heads.float().flatten(1), dim=1).view_as(heads)
@@ -373,6 +451,7 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                         self.first_rows[k] = sum(self.first[c][0][k] * torch.nn.functional.normalize(
                             self.first[c][1][k], dim=0) for c in first_flagged)
                     energy_flagged |= first_flagged
+                    first_isolated = first_flagged
                     self.energy_rounds.update({c: self.class_energy_patience for c in first_flagged})
             if self.first_follow and round_idx > FIRST and (not self.own_after or round_idx <= self.own_after):
                 # fewer attackers left: the class no longer stands out, but their rows still point the same way
@@ -380,14 +459,16 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                 for k, row in self.first_rows.items():
                     agree = torch.cosine_similarity(heads[:, k].float(), row[None], dim=1)
                     left = torch.where((excess[:, k] >= MEMBER) & (agree >= self.first_follow))[0].tolist()
-                    energy_flagged |= {senders[i] for i in left}
+                    more = [senders[i] for i in left if senders[i] not in energy_flagged]
+                    energy_flagged |= set(more[:max(0, half - len(isolated | certain | energy_flagged))])
         if self.zero_sum:
             sum_gaps = dict(zip(senders, zero_sum_gap(heads).tolist(), strict=True))
             room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged))    # an honest majority
             above = [c for c, gap in sum_gaps.items() if gap > self.zero_sum and c not in energy_flagged]
             sum_flagged = set(sorted(above, key=lambda c: -sum_gaps[c])[:room])
-        compare = not self.own_after or round_idx <= self.own_after   # later, clients answer to their own past
-        if self.undo_test and compare and round_idx >= max(2, self.tests_from):   # the head of round 1 is random
+        # later, clients answer to their own past, except those that have been isolated before (release)
+        judged = (set(ids) if not self.own_after or round_idx <= self.own_after else self.on_trial) - isolated
+        if self.undo_test and judged and round_idx >= max(2, self.tests_from):   # the head of round 1 is random
             head = start[self.root_weight].view(self.trainer.num_classes, -1)
             scores = head_agreement(heads, head).tolist()
             if self.undo_weighted:       # slope of a client's scores on the group's median: honest near 1
@@ -400,18 +481,19 @@ class FedHEPPlusServer(DefendedFedHEPServer):
             else:
                 agreements = running_means(self.undo_history, senders, scores)
                 limit = self.undo_cut * statistics.median(agreements.values())
-            room = max(0, (len(ids) - 1) // 2 - len(isolated | energy_flagged | sum_flagged))
-            against = [c for c, a in agreements.items() if a < limit and c not in energy_flagged | sum_flagged]
+            room = max(0, half - len(isolated | certain | energy_flagged | sum_flagged))
+            against = [c for c, a in agreements.items()
+                       if a < limit and c in judged - certain - energy_flagged - sum_flagged]
             undo_flagged = set(sorted(against, key=lambda c: agreements[c])[:room])
-        if self.peer_test and compare and round_idx >= self.peer_from:
-            others = energy_flagged | sum_flagged | undo_flagged    # caught this round: not a peer to compare with
+        if self.peer_test and judged and round_idx >= self.peer_from:
+            others = certain | energy_flagged | sum_flagged | undo_flagged    # caught this round: not a peer
             rows = [i for i, c in enumerate(senders) if c not in others]
             peer = peer_agreement(heads[rows])
             if float(peer.median()) > 0:
                 peer_mean = running_means(self.peer_history, [senders[i] for i in rows],
                                           (peer / peer.median()).tolist())
             room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
-            low = [c for c, share in peer_mean.items() if share < self.peer_test]
+            low = [c for c, share in peer_mean.items() if share < self.peer_test and c in judged]
             peer_flagged = set(sorted(low, key=lambda c: peer_mean[c])[:room])
         if self.own_test:
             changes = torch.nn.functional.normalize(heads.float().flatten(1), dim=1)
@@ -421,25 +503,48 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                               for i, c in enumerate(senders) if c in self.own_sums}
                 own_jumps = {c: sizes[i] / max(self.own_sizes[c]) for i, c in enumerate(senders)
                              if c in self.own_sizes}
-            others = energy_flagged | sum_flagged | undo_flagged | peer_flagged
+                if self.own_recent:      # honest clients turn slowly over 100 rounds: both pasts must object
+                    own_scores = {c: max(own_scores[c], float(torch.cosine_similarity(
+                        changes[i], torch.stack(self.recent[c]).sum(dim=0), dim=0)))
+                        for i, c in enumerate(senders) if c in own_scores}
+            others = certain | energy_flagged | sum_flagged | undo_flagged | peer_flagged
             room = max(0, (len(ids) - 1) // 2 - len(isolated | others))
             changed = [c for c, a in own_scores.items() if c not in others
                        and (a < self.own_cut or 0 < self.own_jump < own_jumps[c])]
             own_flagged = set(sorted(changed, key=lambda c: own_scores[c])[:room])
-        head_flagged = energy_flagged | sum_flagged | undo_flagged | peer_flagged | own_flagged
+        head_flagged = certain | energy_flagged | sum_flagged | undo_flagged | peer_flagged | own_flagged
+        if self.scan is not None:
+            head = start[self.root_weight].view(self.trainer.num_classes, -1)
+            stats = torch.stack([to_global[c][self.stats_mask] for c in senders]).median(dim=0).values
+            reactions = torch.stack([self._reaction(to_global[c], stats, head) for c in senders])
+            rows, top, (patch, target) = shared_reaction(reactions, self.trigger_scan, len(senders))
+            room = max(0, (len(ids) - 1) // 2 - len(isolated | head_flagged))
+            scan_flagged = set([senders[i] for i in sorted(rows) if senders[i] not in head_flagged][:room])
+            scan_top = {"top": top, "patch": self.scan.patches[patch], "class": target}
+            head_flagged = head_flagged | scan_flagged
         for i, c in enumerate(senders if self.own_test or self.own_after else []):
             if c in head_flagged:
                 continue            # a flagged round is not part of what a client usually does
             if self.own_test:
                 self.own_sums[c] = self.own_sums.get(c, 0) + changes[i]
                 self.own_sizes[c] = [*self.own_sizes.get(c, []), sizes[i]][-USUAL:]
+                if self.own_recent:
+                    self.recent[c] = [*self.recent.get(c, []), changes[i]][-USUAL:]
             if self.own_after and self.class_energy:
                 self.usual[c] = [*self.usual.get(c, []), shares[i]][-USUAL:]
         if self.head_tests:
             for c in head_flagged:
+                if self.flag_window and c in self.last_flag and round_idx - self.last_flag[c] >= self.flag_window:
+                    self.energy_rounds[c] = 0       # the flag before is too old to count
                 self.energy_rounds[c] = self.energy_rounds.get(c, 0) + 1
-            isolated |= {c for c in head_flagged
-                         if self.energy_rounds[c] >= self.class_energy_patience}
+                self.last_flag[c] = round_idx
+            due = {c for c in head_flagged
+                   if c in self.on_trial or self.energy_rounds[c] >= self.class_energy_patience}
+            isolated |= due
+            if self.release:
+                for c in due - first_isolated - trunk_flagged:     # no later round would show these again
+                    length = 2 * self.out[c][1] if c in self.out else self.release
+                    self.out[c] = (round_idx + length + 1, length)
         if self.screen.signal == "none":
             scored = []
 
@@ -583,7 +688,14 @@ class FedHEPPlusServer(DefendedFedHEPServer):
                                                       **energy_top}}
                                     if self.class_energy else {}),
                                  **({"zero_sum": {"flagged": sorted(sum_flagged), "gaps": sum_gaps}}
-                                    if self.zero_sum else {}),
+                                    if self.zero_sum or self.exact_sum else {}),
+                                 **({"on_trial": sorted(self.on_trial)} if self.release else {}),
+                                 **({"length_test": {"flagged": sorted(length_flagged), "ratio": lengths}}
+                                    if self.length_test else {}),
+                                 **({"trunk_test": {"flagged": sorted(trunk_flagged), "mean": agrees}}
+                                    if self.trunk_test else {}),
+                                 **({"trigger_scan": {"flagged": sorted(scan_flagged), **scan_top}}
+                                    if self.scan is not None else {}),
                                  **({"undo_test": {"flagged": sorted(undo_flagged), "agreement": agreements}}
                                     if self.undo_test else {}),
                                  **({"peer_test": {"flagged": sorted(peer_flagged), "mean": peer_mean}}

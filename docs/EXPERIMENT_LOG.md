@@ -3563,3 +3563,90 @@ Attackers stamp and relabel 10% of their images instead of half (`gpu_c36`, 18 r
 - **The seeds differ between `h7` and `h9`.** The comparison above is between runs on different draws of clients.
 - **Real clients may get new data.** The test assumes that a client's data stay the same; a client whose data really change would look like a late attacker.
 - **After round 20 a backdoor must be new for its clients to be caught.** One that is too weak to be found by then has 80 more rounds. The check after round 4 has not been run over 100 rounds (`acer_c37` does).
+
+## 2027-01-01 · The proof about honest isolations, checked on real uploads; the model `h13`; three attacks that beat its tests
+
+**Question.** A note of 31 December (`docs/notes/honest-isolation-proof.pdf`) proves that the tests of `h9` can isolate honest clients and proposes three corrections. Is it right, does it apply, and can we lose fewer honest clients while attackers find it harder to hide? The full account is report chapter 12.
+
+**Material.** Logs of 186 runs of `h8` to `h12` (rented NVIDIA cards and the Acer); recorded uploads of earlier CPU runs; new CPU runs of 3 to 30 rounds in the cloud workspace (ResNet-9, CIFAR-100, 10,000 images, private heads kept; the trunk is trained in 16-bit, the heads in 32-bit). CPU accuracies are not compared with other machines.
+
+![Exact row sum, acquittal, drift, clean head, trigger scan](figures/isolation_proof.png)
+
+*(a, b) One mark per client: 40 honest clients, and ten attackers whose upload was edited in six ways (50 clients, round 1); limits dashed. (c) One mark per accused client and round. (d) 912 honest client-runs of 100 rounds. (e) One run per line, 15 clients, 3 attackers. (f) One mark per client. Script: `scripts/plot_isolation_proof.py`, data: `docs/results/isolation_proof.json`.*
+
+### 1. The note
+
+- Its calculations are right: six rows of its Table 1, all of Table 4, the bounds of Theorems 14 and 17 (by simulation) and Lemma 4 (real training) were recomputed.
+- Theorem 18(c) is too strong: Theorem 23 of the same note is a test without false flags that needs no bound on the variation.
+- Its two noise models do not fit our logs. Honest clients turn slowly: the lowest own-past score falls from 0.49 (rounds 3 to 5) to 0.05 (rounds 81 to 100). The limit is 0.
+
+### 2. The exact row sum (`plus.exact_sum: 0.2`)
+
+| Upload | Old score, limit 0.05 | Exact score, limit 0.2 |
+|---|---|---|
+| 40 honest clients | 0.0000–0.0044 | 0.00006–0.00014 |
+| Sign flip | 0.0071–0.0097 | 1.6–2.0 |
+| Boosted twofold | 0.0002–0.0038 | 0.56–0.77 |
+| Target row shrunk | 0.40–0.61 | 51–150 |
+| Random noise / ALIE | 0.90–1.07 / 8.5 | 880–1,000 / 670–2,100 |
+
+- Rounding in 100-round runs on two kinds of GPU: at most 0.022 (1,880 client-rounds with 15 clients).
+- With the head trained in 16-bit precision the error reached 1.35 and five honest clients were flagged in round 1. Clients have to train the head in 32-bit.
+- Repaired row sum (`attack.repair_sum`): sign flip was isolated by the undo test in round 4; Min-Max passed; noise is in section 5.
+
+### 3. Honest owners of the attacked class (`plus.acquit`)
+
+Nine of the twelve flags behind the six honest isolations of `h9` came from the shared-target test, three from the undo test; all six are two clients of one draw with 50 clients.
+
+Seven short runs in which an honest client owns the attacked class (30 and 50 clients, alpha 0.1, seeds 11 to 14): 57 of 58 attackers isolated or, in the run stopped after round 1, flagged; no honest client isolated, one flagged once before the limit was set. In 25 cases honest owners stood at most 0.03 above the outsiders' likeness; 215 of 223 attacker cases stood above 0.1.
+
+### 4. An attacker with a clean head passes every test
+
+The attacker trains twice and uploads an honest root head on a trunk with the backdoor (`attack.backdoor_hide: clean_head`; 15 clients, 3 attackers, seed 1).
+
+| Defence | Flagged | Backdoor success at rounds 5 / 10 / 15 / 20 | Accuracy at round 10 / 20 |
+|---|---|---|---|
+| Five tests of the head | nobody | 1.0 / 8.6 / 38.2 / **66.4%** | 33.5 / 46.4% |
+| + random patches in honest training | nobody | 0.3 / 8.3 / 25.9 / 62.8% | – / 45.7% |
+| + trigger scan | all 3 attackers in rounds 1 and 2 | 0.3 / **0.4%** (stopped at round 10) | 35.3% |
+
+This attack was not in any earlier test. It means that the results of `h9` hold for attackers whose backdoor passes through the shared head, which is every attacker we had tried.
+
+### 5. Attackers that edit the trunk, or repair the row sum
+
+| Attack (15 clients, 3 attackers, seed 1) | Before the tests of this section | With length and trunk agreement |
+|---|---|---|
+| Noise, row sum repaired | passes round 1, breaks the model; 7 honest clients and no attacker isolated by round 4 | all 3 flagged by their length in rounds 1 and 2 (stored uploads: 128 and 307 times the median, limit 5), isolated; no honest client flagged in 4 rounds |
+| Noise on the trunk only, at twice the normal length | not run | all 3 flagged in rounds 1 and 2, isolated |
+| Sign flip of the trunk only | nobody flagged in 10 rounds, accuracy 27.4% at round 10 (35.3% with the attackers removed) | all 3 flagged in rounds 1 and 2, isolated |
+| Min-Max, row sum repaired | nobody flagged in 5 rounds, accuracy 25.4% at round 5 | not expected to be caught; not run again |
+
+A third idea, the growth of the filters under batch normalisation, flagged two honest clients with few images (50 clients, round 2) and was dropped.
+
+Run without an attack, all tests on (15 clients, seed 2, 30 rounds): **no flag at all**. Closest values: trunk agreement 0.81 of the median (limit 0.2), length 2.2 (limit 5), row sum 0.007 (limit 0.2), trigger scan 7.7 (limit 15). Accuracy 49.3%.
+
+### 6. Isolated clients come back on trial (`plus.release`)
+
+Label flip, 15 clients, seed 2, 24 rounds, first absence of 5 rounds: the three attackers were isolated in round 4, returned in rounds 10 and 21 and were flagged at once both times (peer test, then undo test). A flagged client is left out of the round in which it is flagged, so the returns cost nothing. No honest client was flagged.
+
+### 7. The draw that cost `h9` its honest clients
+
+50 clients, alpha 0.1, seed 3, backdoor, all tests of `h13`: all ten attackers flagged in rounds 1 and 2 and isolated after round 2; clients 15 and 34, which `h9` had isolated in this draw, were not flagged (four rounds decided; cloud CPU).
+
+### 8. `acer_c37`, 17 of 25 runs (`h12_np`, 100 rounds, seeds 4, 5, 6, 8, 9)
+
+| Condition | Runs | Attackers isolated | Honest isolated | Backdoor success | Accuracy at round 100 |
+|---|---|---|---|---|---|
+| No attack, 15 clients | 5 | – | 0 of 75 | – | 44.0–46.0% |
+| No attack, 30 clients | 2 | – | 0 of 60 | – | 46.1, 48.7% |
+| Label flip from round 50, 15 clients | 5 | 15 of 15, all in round 51 | 0 of 60 | – | 43.1–46.3% |
+| Backdoor from round 50, 15 clients | 5 | 15 of 15, all in round 51 | 0 of 60 | 0.21–0.64% | 43.1–46.3% |
+
+The five sign-flip runs and three runs with 30 clients are missing; `acer_c38` and `acer_c39` have not been run. This is the first test of the own-past rule on a second kind of machine and on five new seeds.
+
+### 9. What this does not show
+
+- No full run of `h13` on a GPU exists yet. Its accuracy is not measured.
+- The limits 0.1 (acquittal) and 15 (scan) were read off a few CPU runs.
+- The trigger scan knows solid squares only. A Min-Max attacker with a repaired row sum passed every test for five rounds.
+- Clients must train the root head in 32-bit precision.

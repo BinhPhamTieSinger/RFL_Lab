@@ -16,6 +16,8 @@ Server-side states are flat vectors (rfl.core.state), like the authors', because
 the full flattened update including BatchNorm buffers and batch counters."""
 from __future__ import annotations
 
+import copy
+import math
 from collections.abc import Sequence
 
 import torch
@@ -29,6 +31,7 @@ from rfl.client.sgd import cosine_lr
 from rfl.core.interfaces import Attack
 from rfl.core.state import flatten, unflatten
 from rfl.core.types import ClientData, ClientUpdate, DetectionResult, RoundReport
+from rfl.defense.shared_target import decay_left
 from rfl.defense.soft_cosine import flat_layout
 from rfl.grouping.similarity import Regroup, SimilarityGrouping, mean_member_similarity
 from rfl.models.resnet9 import MultiHeadResNet9
@@ -51,6 +54,7 @@ class FedHEPServer:
         self.attack_on = self.attack_off = 0  # on-off cycle from attack_start (0 = always on)
         self.private_head_sent = True  # False: uploads hold the global model's; set by the runner
         self.random_patches = 0.0  # share of honest clients' images with a random patch; set by the runner
+        self.repair_sum, self.trunk_only, self.fit_length = False, False, 0.0   # _adapt; set by the runner
         self.unscored = self.attackers  # attackers are not evaluated, as in the authors' evaluate_ensemble
         self.template = {k: v.detach().clone() for k, v in model.state_dict().items()}
         self.global_vec = flatten(self.template)
@@ -84,6 +88,39 @@ class FedHEPServer:
         cycle = self.attack_on + self.attack_off
         return not (self.attack_on and self.attack_off) or (round_idx - self.attack_start) % cycle < self.attack_on
 
+    def _adapt(self, uploads: dict[int, torch.Tensor], start: torch.Tensor, round_idx: int) -> None:
+        """Attackers that edit their upload and know the tests of the server. They always send the true step
+        counter. fit_length: trunk and root head are shortened to this many times the length that training gave
+        them; trunk_only: the root head goes out as trained; repair_sum: one vector is added to every row of the
+        root head, so that its row sum is what their training would have made it."""
+        at, where = 0, {}
+        for name, v in self.template.items():
+            where[name], at = slice(at, at + v.numel()), at + v.numel()
+        weights = {name for name, _ in self.model.named_parameters()}
+        trunk = [part for name, part in where.items() if name in weights and not name.startswith("fc2")]
+        w, b, s = where["fc2_root.weight"], where["fc2_root.bias"], self.trainer.s
+        count = next(part for name, part in where.items() if name.endswith("num_batches_tracked"))
+        head = start[w].view(self.trainer.num_classes, -1)
+        for c in self.attackers:
+            up, trained = uploads[c].clone(), self.trained[c]
+            for name, part in where.items():
+                if name.endswith("num_batches_tracked"):
+                    up[part] = trained[part]
+            for parts in ([trunk, [w, b]] if self.fit_length else []):
+                size, own = (torch.cat([(v - start)[part] for part in parts]).norm() for v in (up, trained))
+                for part in parts:
+                    up[part] = start[part] + (up - start)[part] * float(min(1.0, self.fit_length * own / size))
+            if self.trunk_only:
+                up[w], up[b] = trained[w], trained[b]
+            elif self.repair_sum:
+                steps = round(float(trained[count])) - math.trunc(float(start[count]))
+                lr = cosine_lr(round_idx, self.trainer.total_rounds, s.lr, s.min_lr)
+                left = decay_left(steps, lr, s.momentum, s.weight_decay)
+                rows = up[w].view(self.trainer.num_classes, -1)
+                missing = (left - 1) * head.sum(dim=0) - (rows - head).sum(dim=0)
+                up[w] = (rows + missing / self.trainer.num_classes).reshape(-1)
+            uploads[c] = up
+
     def _train_all(self, start: torch.Tensor, round_idx: int
                    ) -> tuple[dict[int, torch.Tensor], dict[int, torch.Tensor]]:
         """Every client trains from `start` plus its group's parent head and its own local head. Returns the
@@ -103,7 +140,20 @@ class FedHEPServer:
                 bad = bad.part(cid, round_idx)
             data = bad.poison_data(cid, data) if bad else data
             targets = bad.poison_labels(data.y_train, self.trainer.num_classes) if bad else None
+            clean_head = getattr(bad, "hide", "") == "clean_head"
+            if clean_head:
+                # an honest run first, for the root head to show; then the trunk learns under a fixed one
+                self.trainer.train(self.model, self.clients[cid], round_idx, copy.deepcopy(mem))
+                honest_head = {k: v.clone() for k, v in self.model.fc2_root.state_dict().items()}
+                self._load(start)
+                self.model.fc2_parent.load_state_dict(parent_heads[self.grouping.assignment[cid]])
+                if mem.local_head is not None:
+                    self.model.fc2_local.load_state_dict(mem.local_head)
+                self.model.fc2_root.requires_grad_(False)
             self.trainer.train(self.model, data, round_idx, mem, targets, 0.0 if bad else self.random_patches)
+            if clean_head:
+                self.model.fc2_root.requires_grad_(True)
+                self.model.fc2_root.load_state_dict(honest_head)
             if getattr(bad, "hide", "") in ("features", "both", "balanced_both"):
                 sgd = self.trainer.s
                 bad.align_features(self.model, self.clients[cid],
@@ -127,6 +177,9 @@ class FedHEPServer:
             for up in (to_global, to_parent):
                 for c in self.attackers:
                     up[c] = self.attack.hide_head(up[c], start, where["fc2_root.weight"], where["fc2_root.bias"])
+        if (self.repair_sum or self.trunk_only or self.fit_length) and self.attacking(round_idx):
+            self._adapt(to_global, start, round_idx)
+            self._adapt(to_parent, start, round_idx)
         if not self.private_head_sent:
             at = 0
             for name, v in self.template.items():

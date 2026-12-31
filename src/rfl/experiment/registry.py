@@ -176,7 +176,9 @@ def build_fedhep_plus(cfg: ExperimentConfig, model: torch.nn.Module, clients: Se
                             undo_cut=p.undo_cut, tests_from=p.tests_from, peer_from=p.peer_from,
                             undo_weighted=p.undo_weighted, own_test=p.own_test, own_cut=p.own_cut,
                             own_jump=p.own_jump, own_after=p.own_after, first_rounds=p.first_rounds,
-                            first_follow=p.first_follow)
+                            first_follow=p.first_follow, exact_sum=p.exact_sum, acquit=p.acquit,
+                            own_recent=p.own_recent, flag_window=p.flag_window, release=p.release,
+                            trigger_scan=p.trigger_scan, length_test=p.length_test, trunk_test=p.trunk_test)
 
 
 def _probe_set(cfg: ExperimentConfig, clients: Sequence[ClientData], size: int) -> torch.Tensor:

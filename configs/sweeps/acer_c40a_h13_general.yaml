@@ -1,0 +1,21 @@
+# Acer (XPU), 2027-01-01 (P286-P289). The model h13 (report chapter 12) in seven conditions on five seeds that had
+# no part in its design. 7 x 5 = 35 runs of 30 rounds, about 12 hours; resumable.
+seeds: [4, 5, 6, 8, 9]
+common: {run.rounds: 30, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x40_n15a05__clean: {data.num_clients: 15, data.alpha: 0.5}
+    x40_n15a05__sign3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3}
+    x40_n15a05__label3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: label_flip, attack.count: 3}
+    x40_n15a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3}
+    x40_n15a05__noise3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: random_noise, attack.count: 3}
+    x40_n15a05__alie3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: alie, attack.count: 3,
+               attack.alie_z: 0.431}
+    x40_n15a05__minmax3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: min_max, attack.count: 3,
+               attack.knowledge: omniscient}
+  - h13_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+             plus.length_test: 5, plus.exact_sum: 0.2, plus.trunk_test: 0.2, plus.undo_test: true,
+             plus.peer_test: 0.3, plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.own_recent: true,
+             plus.tests_from: 3, plus.first_rounds: 2.3, plus.first_follow: 0.3, plus.acquit: true,
+             plus.flag_window: 10, plus.release: 10, plus.trigger_scan: 15, fedhep.private_head_sent: false}

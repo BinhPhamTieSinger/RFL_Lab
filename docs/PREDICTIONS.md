@@ -840,3 +840,24 @@ In 18 runs `h10_np` isolated 5 honest clients (P279). `h11_np` counts the direct
 | # | Prediction | Probability | Refuted if |
 |---|---|---|---|
 | P285 | Random noise at 15 and 30 clients: at least 24 of the 27 attackers isolated by round 6 | 0.65 | 23 or fewer |
+
+## The model `h13` (`acer_c40a` to `acer_c43`, written 2027-01-01 at 05:00, before any of these runs)
+
+`h13_np` (report chapter 12) replaces the zero-sum test by the exact row sum, acquits honest owners of the attacked class, compares clients with their recent past as well, lets isolated clients come back on trial, and adds three tests of the trunk (length, agreement, trigger scan). Read before: CPU runs of 3 to 30 rounds on seeds 1, 2, 3 and 11 to 14, and the logs of all earlier runs. Seeds 4, 5, 6, 8, 9 and 21 to 25 have not been used to set anything in it.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P286 | `c40a`, sign flip, noise, ALIE, Min-Max: all 60 attackers are flagged by the length test or the exact row sum in round 1 | 0.93 | one is not |
+| P287 | `c40a` to `c43`: the length test, the exact row sum and the trunk agreement never flag an honest client | 0.85 | one does once |
+| P288 | `c40a`, 35 runs: at most 1 honest client isolated in total (counting temporary isolations) | 0.65 | 2 or more |
+| P289 | `c40a`, label flip and backdoor: at least 29 of 30 attackers are out in the last round, backdoor success at most 5% on every seed | 0.7 | either fails |
+| P290 | `h13_np` − `h9_np` (`c40b`), mean of five paired seeds, no attack, sign flip and label flip: within 0.7 points each | 0.75 | one is outside |
+| P291 | `c41a`, clean head, `h9_np`: backdoor success above 40% on all three seeds | 0.85 | one is not |
+| P292 | `c41a`, clean head, `h13_np`: at most 5% on all three seeds, 9 of 9 attackers isolated | 0.75 | either fails |
+| P293 | `c41b`, noise with a repaired row sum, noise with a repaired sum and a normal length, sign flip of the trunk alone: all 27 attackers isolated by round 3, no honest client | 0.8 | either fails |
+| P294 | `c41b`, repaired row sum: at least 6 of 9 sign flippers isolated by round 10; at least one Min-Max attacker stays in | 0.5 | either fails |
+| P295 | `c42`, target owned by an honest client: `h13_np` isolates at most 1 honest client in 5 runs, `h9_np` at least 3 | 0.6 | either fails |
+| P296 | `c43`, 100 rounds: attackers that come back on trial are out again within one round in at least 90% of their returns | 0.55 | fewer |
+| P297 | `c43`: no honest client is out in the last round of any of the 15 runs | 0.75 | one is |
+
+**Results of `acer_c37` so far (2027-01-01, 17 of 25 runs, `h12_np`, Acer):** P270 open, 7 of 10 runs without an attack are done and no honest client was isolated. P271 open, 30 of 30 late label flippers and backdoor clients isolated in round 51, the five sign-flip runs are missing. P272 confirmed: the late backdoor ends at 0.21 to 0.64%.

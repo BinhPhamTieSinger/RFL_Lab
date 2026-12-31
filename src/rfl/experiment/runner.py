@@ -16,6 +16,8 @@ import numpy as np
 import torch
 import yaml
 
+from rfl.attacks.backdoor import owned_class
+from rfl.attacks.byzantine import select_attackers_fixed
 from rfl.core.types import ClientData
 from rfl.data.cifar100 import load_cifar100
 from rfl.data.clients import build_clients
@@ -124,6 +126,9 @@ def run_experiment(cfg: ExperimentConfig) -> dict[str, Any]:
     clients: list[ClientData] = build_clients(x_tr, y_tr, x_te, y_te, make_partitioner(d.alpha), d.num_clients,
                                               cfg.run.seed)
 
+    if cfg.attack.backdoor_target < 0:
+        attackers = select_attackers_fixed(d.num_clients, cfg.attack.count or 0, cfg.run.seed)
+        cfg = replace(cfg, attack=replace(cfg.attack, backdoor_target=owned_class(clients, attackers)))
     model = MODELS[cfg.model](3, num_classes).to(device)
     server = METHODS[cfg.method](cfg, model, clients)
     if cfg.attack.stop_round or cfg.attack.start_round or cfg.attack.on_rounds or cfg.attack.off_rounds:
@@ -145,6 +150,11 @@ def run_experiment(cfg: ExperimentConfig) -> dict[str, Any]:
         if not hasattr(server, "private_head_sent"):
             raise ValueError(f"fedhep.private_head_sent needs a FedHEP-family method, not {cfg.method}")
         server.private_head_sent = False
+    if cfg.attack.repair_sum or cfg.attack.trunk_only or cfg.attack.fit_length:
+        if not hasattr(server, "repair_sum"):
+            raise ValueError(f"repair_sum, trunk_only, fit_length need a FedHEP-family method: {cfg.method}")
+        server.repair_sum, server.trunk_only = cfg.attack.repair_sum, cfg.attack.trunk_only
+        server.fit_length = cfg.attack.fit_length
     if cfg.fedhep.random_patches:
         if not hasattr(server, "random_patches"):
             raise ValueError(f"fedhep.random_patches needs a FedHEP-family method, not {cfg.method}")
@@ -223,6 +233,8 @@ def run_experiment(cfg: ExperimentConfig) -> dict[str, Any]:
                   f"bottom10={rep.bottom10:.2f}{asr}", flush=True)
     result = {"name": cfg.name, "method": cfg.method, "seed": cfg.run.seed, "alpha": d.alpha,
               "final": asdict(rep), "history": history, "device": str(device),
+              **({"backdoor_target": cfg.attack.backdoor_target}
+                 if (cfg.attack.kind or "").endswith("backdoor") else {}),
               "evaluation_scope": "all honest clients with test data, including isolated clients",
               "client_label_stats": [{"client": i, "classes": int(c.y_train.unique().numel()),
                   "label_entropy": float(-(lambda p: p * p.clamp_min(1e-12).log())(

@@ -38,6 +38,12 @@ const DOC_CATALOG: DocMeta[] = [
     category: "0. Research Report",
   },
   {
+    path: "docs/report/12_isolation_guarantees.md",
+    shortTitle: "12. Can an Honest Client Be Isolated?",
+    subtitle: "The proof checked, the exact row-sum test, model h13",
+    category: "0. Research Report",
+  },
+  {
     path: "docs/report/01_federated_learning.md",
     shortTitle: "1. Federated Learning & Attacks",
     subtitle: "FedAvg, non-IID data, settings D1/D2, attacks, metrics, notation",

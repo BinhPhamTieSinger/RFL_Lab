@@ -382,6 +382,10 @@ run acer_c33_two_checks_seeds                               # about 9 hours, 25 
 ```bash
 run acer_c34_long_training                                  # about 10 hours, 12 runs of 100 rounds (P233-P237)
 ```
+**Next (from 2027-01-01).** `acer_c39` is dropped (the exact row sum replaces the zero-sum test it was about), and `acer_c38` and the rest of `acer_c37` wait. After `git push` on the Mac and `bash scripts/runner_sync.sh acer --update` on the Acer:
+```bash
+run acer_c40a_h13_general && run acer_c41a_clean_head && run acer_c42_owned_class && run acer_c40b_h9_pairs && run acer_c41b_edited_uploads && run acer_c43_h13_long   # about 12 + 3 + 4 + 5 + 5 + 17 hours; every file is resumable, so stopping between them loses nothing
+```
 **Changed on 2026-12-27 (evening):** stop `acer_c34` after 6 of its 12 runs (Ctrl+C); it tests `h6_np`, and its question has been answered. Then `git push` on the Mac, `bash scripts/runner_sync.sh acer --update` on the Acer, and:
 ```bash
 run acer_c38_weak_backdoor_seeds && run acer_c39_no_zero_sum && run acer_c37_own_past_seeds   # about 6 + 4 + 20 hours, 20 + 12 + 25 runs: weak backdoors on new seeds (P281, P282), is the zero-sum test needed (P285), 100 rounds on new seeds (P270-P272)

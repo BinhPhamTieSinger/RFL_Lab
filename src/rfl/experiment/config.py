@@ -55,7 +55,8 @@ class AttackConfig:
     off_rounds: int = 0                  # honestly off_rounds rounds, and repeat (on-off attack; 0 = always on)
     placement: str = "random"            # grouped methods' initial groups: "random" (as drawn), "concentrated"
                                          # (all attackers in parent 0) or "spread" (attackers dealt round-robin)
-    backdoor_target: int = 0
+    backdoor_target: int = 0             # class the stamped images are relabelled to; -1 (2027-01-01): the
+                                         # class with the largest share of any honest client's images (owned_class)
     backdoor_fraction: float = 0.5       # share of an attacker's training images stamped and relabelled
     scale: float = 1.0                   # backdoor upload boost; > 1 is model replacement
     backdoor_hide: str = ""              # attacker adaptive to plus.class_energy (backdoor, stealth_backdoor):
@@ -64,7 +65,17 @@ class AttackConfig:
                                          # fedhep.private_view: stamped images get the target class's features)
                                          # | "both" ("row" and "features" together) | "balanced" (adaptive to
                                          # plus.zero_sum too: as "row", and the other rows take what the target's
-                                         # row lost) | "balanced_both" ("balanced" and "features" together)
+                                         # row lost) | "balanced_both" ("balanced" and "features" together) |
+                                         # "clean_head" (adaptive to every test of the shared head: the root head
+                                         # of an honest run, on a trunk that learned the backdoor under a fixed
+                                         # head)
+    repair_sum: bool = False             # attackers adaptive to plus.exact_sum (any attack that edits the upload):
+                                         # they add one vector to every row of the root head so that its row sum is
+                                         # what their training would have made it, and send the true batch counter
+    trunk_only: bool = False             # the same attackers: the root head goes out as trained, only the rest of
+                                         # the upload is edited (adaptive to every test of the shared head)
+    fit_length: float = 0.0              # > 0, the same attackers: the edited trunk and root head are shortened to
+                                         # this many times the length that training gave them (plus.length_test)
     backdoor_pattern: str = "square"     # trigger: "square" (white 3 x 3 corner) | "blend" (a fixed noise picture
                                          # mixed into the whole image at 15%; Blended, Chen et al., 2017)
     mix: tuple = ()                      # kind "mixed": attacker subgroups, each a dict of attack keys with its
@@ -224,6 +235,32 @@ class PlusConfig:
                                        # its change of that row agrees by this cosine with those of the isolated
                                        # clients. Without it the attackers that the check misses can be too few
                                        # for class_energy to see
+    exact_sum: float = 0.0             # > 0 (2026-12-31; 0.2): the exact form of zero_sum, in its place. The row
+                                       # sum of an upload that comes out of training is known in advance: weight
+                                       # decay over its own number of steps (from its batch counter). Flags an
+                                       # upload that is off by more than this share of the expected change; honest
+                                       # clients: at most 0.02 (rounding; they must train the head in float32), a
+                                       # sign flip: 2 or more (rfl.defense.shared_target.sum_error)
+    acquit: bool = False               # True (2026-12-31): class_energy does not flag a client whose row of the
+                                       # caught class looks more like the outsiders' rows than like the other
+                                       # accused: an honest owner of the attacked class (split_members)
+    own_recent: bool = False           # True (2026-12-31): own_test's direction must oppose the client's last 10
+                                       # unflagged rounds as well as its whole past: honest clients turn slowly
+    flag_window: int = 0               # > 0 (2026-12-31; 10): a flag that many rounds old no longer counts
+    release: int = 0                   # > 0 (2026-12-31; 10): a client isolated by the tests of the shared head
+                                       # comes back after this many rounds, on trial: the next flag isolates it for
+                                       # twice as long, the undo and peer tests stay on for it after own_after, and
+                                       # no class counts as its usual one. Not for those isolated by first_rounds
+    trigger_scan: float = 0.0          # > 0 (2027-01-01; 10): also flag clients whose trunk reacts to the same
+                                       # small square on noise images with the same class, both this many standard
+                                       # deviations above the median client (rfl.defense.trigger_scan). Reads the
+                                       # trunk, needs no data; for attackers that send a clean root head
+    length_test: float = 0.0           # > 0 (2027-01-01; 5): also flag clients whose change of the trunk or of the
+                                       # root head is this many times longer than the median client's (honest: at
+                                       # most 2.9; rfl.defense.trunk_tests)
+    trunk_test: float = 0.0            # > 0 (2027-01-01; 0.2): rounds 1 to 10, also flag clients whose change of
+                                       # the trunk agrees with the others' (mean cosine) by less than this share
+                                       # of the median client's agreement (rfl.defense.trunk_tests)
 
 
 @dataclass(frozen=True)
