@@ -1,8 +1,87 @@
 # Paper plan
 
-Status 2026-11-14. This document turns the results so far into a paper: what can be claimed today, what still needs experiments, how the paper differs from the closest published work, and the outline with every figure mapped to the runs behind it. Method details are in [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md); results in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md); the broad literature in [`LITERATURE_REVIEW.md`](LITERATURE_REVIEW.md).
+Status 2026-11-14 (section 0 added on 2027-01-01). This document turns the results so far into a paper: what can be claimed today, what still needs experiments, how the paper differs from the closest published work, and the outline with every figure mapped to the runs behind it. Method details are in [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md); results in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md); the broad literature in [`LITERATURE_REVIEW.md`](LITERATURE_REVIEW.md).
 
 **Rule for this document:** a claim is listed as supported only when completed runs show it. Everything else is marked pending, with the experiment that decides it.
+
+## 0. The paper, decided by what is new (proposal of 2027-01-01, night)
+
+**Status of this section:** a proposal. Sections 1 to 8 below are the older plan; where they disagree, this section is newer.
+
+### 0.1 What cannot be the contribution
+
+Every single test of `h9` has a published relative. Checked on 2027-01-01:
+
+| Our test | Closest published work | What is still different in ours |
+|---|---|---|
+| Shared target | [LFighter](https://doi.org/10.1016/j.neunet.2023.11.019), [DeepSight](https://doi.org/10.14722/ndss.2022.23156), [FLAB](https://doi.org/10.1016/j.eswa.2025.130415) | it can answer "nobody attacks"; the acquittal of honest class owners |
+| Zero sum | [OWC-FL, 25 December 2026](https://doi.org/10.54939/1859-1043.j.mst.csce10.2026.59-70) (not read in full): zero column sums of the output-layer update | theirs assumes no weight decay; see 0.3 |
+| Undo | [CosDefense, 2023](https://doi.org/10.48550/arXiv.2304.00160): cosine between the global last layer and the client's update | theirs takes the absolute value and removes everybody above the round's mean |
+| Peers | [class-wise update analysis, IEEE Access 2026](https://doi.org/10.1109/access.2026.3711928) (not read in full) | open until it is read |
+| Own past | [STAR-FL, 2026](https://doi.org/10.48550/arXiv.2608.14861) (not read in full), [FLDetector](https://doi.org/10.1145/3534678.3539231) (not read in full) | when the comparison with others stops working, and the switch to the client's own past |
+| Attack with a clean head (chapter 12) | [BapFL, 2024](https://doi.org/10.1145/3649316) (not read in full): poisons the encoder and keeps the classifier fixed | do not claim as new |
+
+So "we propose five tests" would be rejected, and rightly.
+
+### 0.2 The question that is ours: whom do the defences remove?
+
+**Working title:** *Removing the Wrong Clients: What Robust Federated Learning Defences Do When They See Only What Clients Send*
+
+Plain and stealth backdoor, 15, 20 and 30 clients, CIFAR-100, rented cards, private heads kept at the client:
+
+| Defence | Runs | Backdoor success | Attackers' uploads let in | Honest uploads thrown out | Accuracy |
+|---|---|---|---|---|---|
+| None (L0, robust mean only) | 18 | 65.5% | 100% | 0% | 47.8% |
+| FLAME | 18 | 62.9% | 93.8% | 48.6% | 43.0% |
+| Bulyan | 18 | 64.8% | 97.1% | 49.3% | 42.9% |
+| FedHEP-Guard (ours, old) | 18 | 17.9% | 31.0% | 29.7% | 43.5% |
+| Shared-target test alone (`l0st`) | 18 | 0.4% | 0% | 0% | 47.6% |
+| Four tests (`h4`) | 27 | 0.4% | 0.3% | 0% | 47.8% |
+| `h9` (other seeds: 1, 2, 3) | 9 | 0.3% | 0.9% | 0.1% | 48.2% |
+
+Two published defences let nearly every attacker in, throw out half of the honest clients, and are no better than no screen. With no attack at all FLAME still throws out 36% and Bulyan 40% of the honest uploads.
+
+**Contributions, in this order**
+
+1. **A measurement:** under uneven data, backdoor attackers look *more* normal than honest clients, so distance-based defences remove honest clients.
+2. **A warning about simulators:** the same defences look perfect when the simulator hands the server the private head (FLAME 17 of 17 runs held, then 0 of 17). This is what our first 11,203 lab runs are good for: they are the "before" side of matched pairs.
+3. **A limit:** the note's theorems on when an honest client can be isolated, and one check that no honest client can fail, now exact under weight decay and momentum (0.3).
+4. **A defence built from known signals** that abstains when nobody attacks, needs no attacker count and no data at the server: 551 of 552 attackers and 6 of 2,553 honest client places isolated in 108 runs.
+
+### 0.3 What is left of the exact row sum
+
+OWC-FL (abstract only) uses that the change of a softmax layer adds up to zero over the classes *without output-layer regularisation*. Two things follow from our version, and both need a check against their full text:
+
+- **With weight decay the sum is not zero but known exactly** from the step count, learning rate and momentum. Measured error of honest clients at most 0.0003 on three networks that are not FedHEP.
+- **Weight decay makes the check stronger.** Without it a reversed or scaled upload still adds up to zero, because $-1.5 \cdot 0 = 0$. With it the expected sum is a known vector that is not zero, and a reversed, scaled or boosted upload misses it (error 0.39 to 1.8 against a limit of 0.2).
+- **An attacker that knows the check can repair the sum** (chapter 12). It stops edits, not poisoned data. The paper must say so first.
+
+### 0.4 What we tested tonight because it could have sunk the paper
+
+- **Is the private-head effect general?** *No, not in this pilot.* In FedPer (private classifier) and FedBN (private batch norm), 15 clients, one seed, seeing the private layers did not help: Multi-Krum, Bulyan and FLAME let in all three attackers from round 5 to round 15, with and without them. So contribution 2 is a statement about FedHEP-like models until more is run.
+- **Is contribution 1 general?** *So far yes.* In the same pilot the three rules let in all attackers and threw out 6 or 7 of 12 honest clients in each of those rounds. Backdoor success at round 15 without a defence: FedBN 56.0%, FedPer 0.9%, so FedPer needs no defence against this attack.
+- **Did others make our mistake?** Five public code bases read, not run: [FederatedScope](https://github.com/alibaba/FederatedScope) and [PFLlib](https://github.com/TsingZ0/PFLlib) send only the shared layers. [BapFL](https://github.com/BapFL/code) compares shared layers in Multi-Krum but includes the private ones in the length that its norm clipping cuts. [Bad-PFL](https://github.com/fmy266/Bad-PFL) hands whole models to the server and contains no defence. The FedHEP authors' code hands over whole models; only its norm limit uses the private part.
+- **Is it already published?** The closest evaluation study, [Decoding FL Defenses](https://doi.org/10.48550/arXiv.2502.05211), lists six pitfalls (data sets, data split, algorithm, scale, attacks, metrics). Private layers at the server are not among them.
+
+### 0.5 What is missing, in order
+
+| # | Runs | Why a reviewer will ask |
+|---|---|---|
+| 1 | The table of 0.2 with a second data set (CIFAR-10) and plain FedAvg, FedPer and FedBN beside FedHEP | "Is this only your model?" |
+| 2 | CosDefense, OWC-FL, STAR-FL and LFighter as baselines | "How do you compare with the closest work?" |
+| 3 | `acer_c40a` to `acer_c43` (`h13`, written, 46 hours) | attackers that know the tests |
+| 4 | Five seeds in the main table | error bars |
+| 5 | Full text of OWC-FL, class-wise analysis, BapFL | novelty |
+
+### 0.6 Where and when
+
+| Conference | Deadline | Rank (ICORE) | Fit |
+|---|---|---|---|
+| IJCNN 2027, Cape Town | 31 January 2027 | B | 6 pages; contributions 1, 2 and 4 on two data sets |
+| ECML PKDD 2027, Eindhoven | not announced; 12 March in 2026 | A | all four |
+| ESORICS 2027, Vienna (spring cycle) | 20 April 2027, firm | A | all four, with attackers that know the tests |
+
+IJCNN is reported to answer on 15 March, before the ESORICS deadline. So a rejected IJCNN paper can still go to ESORICS in a stronger version. The same paper must never be under review at two places at once. Dates come from conference lists and must be checked on the official pages.
 
 ## 1. Thesis
 

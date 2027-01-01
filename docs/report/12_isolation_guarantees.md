@@ -44,7 +44,9 @@ $$e_i = \frac{\big\lVert \sum_c \Delta W_{ic} - (\varphi_i - 1)\sigma \big\rVert
 
 The old zero-sum test compared with the median client and divided by the length of the whole change. That hides small errors: a sign flip multiplies the row sum by $-1.5$, but the row sum is less than 1% of the change. Dividing by the expected row sum shows it.
 
-That the gradients of the rows of a softmax head add up to zero is textbook knowledge. A first keyword search in OpenAlex (1 January 2027) found no work that uses it to test uploads with weight decay and the step counter included; it did find work that proves honest training by cryptography ([zero-knowledge proof of learning, ICCE 2025](https://doi.org/10.1109/icce63647.2025.10930087), not read in full). Our test is far cheaper and checks one necessary condition only. A thorough search is needed before a claim of novelty.
+**Prior work (corrected on 2027-01-01, night).** That the gradients of the rows of a softmax head add up to zero is textbook knowledge, and it has been used to test uploads: [OWC-FL](https://doi.org/10.54939/1859-1043.j.mst.csce10.2026.59-70) (Ha et al., 25 December 2026; not read in full) rejects updates whose output-layer columns do not add up to zero, for training without regularisation of that layer. An earlier version of this page said that no such work was found. What our version adds, as far as the abstract shows: it is exact under weight decay and momentum, and weight decay makes it stronger. Without it a reversed upload still adds up to zero ($-1.5 \cdot 0 = 0$); with it the expected sum is known and not zero, so reversed and scaled uploads miss it.
+
+**Not only FedHEP.** In plain FedAvg with a small CNN, a small vision transformer and ResNet-9, honest clients stayed at or below 0.0003 and reversed, scaled or boosted uploads were at 0.39 or more (limit 0.2; one seed, log of 2027-01-01, night).
 
 ![Exact row sum, acquittal, drift, clean head](../figures/isolation_proof.png)
 
@@ -109,7 +111,7 @@ Two kinds stay out: clients isolated by the check over the first four rounds (we
 
 ## 12.6 An attacker with a clean head, and the trigger scan
 
-All tests so far read the shared head. An attacker can train twice: once honestly, to get a clean head, and once on poisoned data with the head held fixed, so that the trunk learns the backdoor. It uploads the poisoned trunk with the clean head (`attack.backdoor_hide: clean_head`). To every test of the head it **is** an honest client.
+All tests so far read the shared head. An attacker can train twice: once honestly, to get a clean head, and once on poisoned data with the head held fixed, so that the trunk learns the backdoor. It uploads the poisoned trunk with the clean head (`attack.backdoor_hide: clean_head`). To every test of the head it **is** an honest client. The idea of poisoning the encoder and leaving the classifier alone is known from [BapFL, 2024](https://doi.org/10.1145/3649316) (not read in full).
 
 **What it does** (15 clients, 3 attackers, one seed, cloud CPU, 20 rounds): the five tests of the head flagged nobody, and backdoor success rose to 1.0, 8.6, 38.2 and **66.4%** at rounds 5, 10, 15 and 20, with a normal accuracy (46.4%). Random patches in the honest clients' own training, a cheap remedy, did not help: 62.8% at round 20.
 

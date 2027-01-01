@@ -3650,3 +3650,48 @@ The five sign-flip runs and three runs with 30 clients are missing; `acer_c38` a
 - The limits 0.1 (acquittal) and 15 (scan) were read off a few CPU runs.
 - The trigger scan knows solid squares only. A Min-Max attacker with a repaired row sum passed every test for five rounds.
 - Clients must train the root head in 32-bit precision.
+
+## 2027-01-01 (night) · Whom do the defences remove? Matched pairs with and without the private head, a pilot outside FedHEP, and prior work for the exact row sum
+
+**Question.** Is there a paper in these results, and what in them is new? The plan that follows from this entry is section 0 of [`PAPER_PLAN.md`](PAPER_PLAN.md).
+
+### 1. Matched pairs: the same backdoor runs with and without the private head
+
+![Matched pairs](figures/private_head_pairs.png)
+
+*One grey line per pair: same setting, attack and seed. Blue: lab server, the simulator put the client's private head into the upload. Red: rented cards (bit-identical check runs), private head kept at the client. Script: `scripts/plot_private_head_pairs.py`, data: `docs/results/private_head_pairs.json`.*
+
+| Defence | Pairs | Held, seen → not seen | Backdoor success | Attackers' uploads let in | Honest uploads left out |
+|---|---|---|---|---|---|
+| L0 (no screen) | 17 | 0 → 0 | 55.0 → 65.0% | 100 → 100% | 0 → 0% |
+| FLAME | 17 | 17 → 0 | 0.7 → 62.2% | 9.6 → 93.5% | 29.1 → 48.1% |
+| Bulyan | 16 | 14 → 0 | 3.6 → 63.7% | 10.5 → 98.1% | 27.6 → 49.5% |
+| Whole-update screen | 16 | 12 → 0 | 8.7 → 56.0% | 15.4 → 64.4% | 10.5 → 21.9% |
+| Union screen, gates 6 / 20 | 16 | 15 → 9 | 2.2 → 24.6% | 13.5 → 35.6% | 21.6 → 26.5% |
+| FedHEP-Guard, gates 6 / 20 | 16 | 15 → 9 | 1.1 → 20.1% | 14.1 → 33.6% | 20.8 → 30.0% |
+
+- The 17 pairs are nine combinations of setting and seed, each with the plain and the stealth backdoor, one of them missing at the lab.
+- **How much of the old work is touched?** Of 11,203 lab benchmark runs, 968 are backdoor runs of a defence that compared whole uploads. Those numbers must not be quoted without this table. In the matched runs without a backdoor, mean accuracy changes little: without the private head FLTrust gains 1.5 to 3.0 points and FLAME 1.9 to 2.4, and every other model moves by at most 1.9.
+
+### 2. Is it only FedHEP? A pilot with FedPer and FedBN
+
+15 clients, alpha 0.5, 3 attackers, seed 1, CIFAR-100, ResNet-9, no defence applied, cloud CPU, 15 rounds. Multi-Krum, Bulyan and FLAME judge every round twice: on whole models, and on the shared layers only. FedPer keeps the classifier private, FedBN the batch-norm weights.
+
+- **The private layers did not give the attackers away here.** From round 5 on all three rules let in all three attackers, with and without the private layers. The effect of section 1 is therefore shown for FedHEP only.
+- **The rules remove honest clients here too:** 6 (Multi-Krum, Bulyan) and 7 (FLAME) of 12 in each of those rounds. From round 6 on each attacker had a lower (more normal) Krum score than every honest client, in both models and both views.
+- Backdoor success of the undefended models at round 15: FedBN 56.0%, FedPer 0.9%.
+- **Limits:** one seed, rules judged but not applied, one attack.
+
+### 3. The exact row sum has prior work, and holds outside FedHEP
+
+- **Correction.** The entry before this one and chapter 12 said that a first search found no work that tests uploads by the row sum. [OWC-FL](https://doi.org/10.54939/1859-1043.j.mst.csce10.2026.59-70) (Ha et al., published 25 December 2026; only abstract and reference list could be read) rejects updates whose output-layer columns do not add up to zero, for training without output-layer regularisation.
+- **Measured tonight,** plain FedAvg, one shared model, 15 clients, alpha 0.1, one seed; the step count comes from the client's number of images, so no batch-norm counter is needed:
+
+| Network | Honest clients, largest error | Sign flip × 1.5 | Boost × 5 | Shrunk × 0.5 | Inner-product attack | ALIE |
+|---|---|---|---|---|---|---|
+| CNN, no batch norm | 0.00028 | 1.3–1.8 | 1.0–1.8 | 0.39–0.44 | 1.3–1.8 | 831–2,182 |
+| Small vision transformer | 0.00028 | 1.4–1.8 | 1.1–1.8 | 0.39–0.45 | 1.3–1.8 | 801–1,964 |
+| ResNet-9 | 0.00029 | 1.4–1.9 | 1.1–1.9 | 0.40–0.45 | 1.3–1.8 | 773–1,878 |
+
+- The limit is 0.2. A client that trained on flipped labels passes (at most 0.0003), as it must.
+- Without weight decay a reversed or scaled upload would still add up to zero. Weight decay is what makes these edits visible.
