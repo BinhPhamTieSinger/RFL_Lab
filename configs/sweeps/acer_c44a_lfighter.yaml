@@ -1,0 +1,25 @@
+# Acer (XPU), 2027-01-02 (P298-P302). LFighter (Jebreel et al., 2024), the closest published relative of the
+# shared-target test, against h9 on the same seeds and machine. This file decides whether h9 is a method paper.
+# 7 x 2 x 5 = 70 runs of 30 rounds, about 24 hours; the 15 h9 runs of acer_c40b have the same names and are
+# skipped once one of the two files has made them. Resumable.
+# The first 30 runs (backdoor, label flip, no attack) already decide most of it.
+seeds: [4, 5, 6, 8, 9]
+common: {run.rounds: 30, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x40_n15a05__backdoor3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: backdoor, attack.count: 3}
+    x40_n15a05__label3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: label_flip, attack.count: 3}
+    x40_n15a05__clean: {data.num_clients: 15, data.alpha: 0.5}
+    x40_n15a05__sign3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: sign_flip, attack.count: 3}
+    x40_n15a05__minmax3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: min_max, attack.count: 3,
+               attack.knowledge: omniscient}
+    x40_n15a05__alie3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: alie, attack.count: 3,
+               attack.alie_z: 0.431}
+    x40_n15a05__noise3: {data.num_clients: 15, data.alpha: 0.5, attack.kind: random_noise, attack.count: 3}
+  - lfighter_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_lfighter,
+                  fedhep.private_head_sent: false}
+    h9_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+             plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3,
+             plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.tests_from: 3,
+             fedhep.private_head_sent: false}

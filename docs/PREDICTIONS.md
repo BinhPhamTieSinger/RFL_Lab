@@ -861,3 +861,17 @@ In 18 runs `h10_np` isolated 5 honest clients (P279). `h11_np` counts the direct
 | P297 | `c43`: no honest client is out in the last round of any of the 15 runs | 0.75 | one is |
 
 **Results of `acer_c37` so far (2027-01-01, 17 of 25 runs, `h12_np`, Acer):** P270 open, 7 of 10 runs without an attack are done and no honest client was isolated. P271 open, 30 of 30 late label flippers and backdoor clients isolated in round 51, the five sign-flip runs are missing. P272 confirmed: the late backdoor ends at 0.21 to 0.64%.
+
+## LFighter against `h9` (`acer_c44a`, `acer_c44b`, written 2027-01-02 at 01:00, before any of these runs)
+
+LFighter (Jebreel et al., 2024) is the closest published relative of the shared-target test. Read before: its choices on 156 recorded rounds and two short CPU runs (log of that day), and all earlier runs of `h9_np`. Seeds 4, 5, 6, 8 and 9 were not used in either.
+
+| # | Prediction | Probability | Refuted if |
+|---|---|---|---|
+| P298 | `c44a`, backdoor: LFighter holds all five seeds (success at most 5% at round 30), as `h9_np` does | 0.7 | one of the ten runs is above 5% |
+| P299 | `c44a`, no attack: LFighter throws out 10 to 40% of the honest uploads per round, `h9_np` at most 1% | 0.8 | either is outside |
+| P300 | `c44a`, label flip: LFighter lets in at least 25% of the attackers' uploads, `h9_np` at most 15% | 0.7 | either fails |
+| P301 | `c44a`, accuracy of `h9_np` minus LFighter, mean of five paired seeds: at least 1 point in at least three of the seven conditions | 0.35 | fewer than three |
+| P302 | `c44a`, backdoor and no attack: the two are within 1 point of each other | 0.7 | one is not |
+
+**What it decides.** If LFighter holds every backdoor run and is within 1 point of `h9_np` in all seven conditions, `h9` is not a method paper, and IJCNN is dropped. If `h9_np` is clearly better under label flips or without an attack, the paper claims exactly that difference and nothing more.

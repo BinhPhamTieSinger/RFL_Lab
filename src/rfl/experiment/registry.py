@@ -28,6 +28,7 @@ from rfl.server.defended_fedhep_server import DefendedFedHEPServer
 from rfl.server.fedavg_server import ConsensusServer
 from rfl.server.fedhep_plus_server import FedHEPPlusServer
 from rfl.server.fedhep_server import FedHEPServer
+from rfl.server.lfighter_server import LFighterServer
 from rfl.server.robust_fedhep_server import RobustFedHEPServer
 
 MODELS: dict[str, Callable[[int, int], torch.nn.Module]] = {
@@ -79,7 +80,7 @@ def _attack(cfg: ExperimentConfig, num_clients: int) -> tuple[Attack | None, fro
     a = cfg.attack
     if a.kind in ("alie", "min_max", "ipm", "min_sum", "fang_trim", "poisonedfl", "xfed",
                   "stealth_backdoor", "mixed") and cfg.method not in (
-            "fedhep", "fedhep_defended", "fedhep_plus", "fedhep_robust"):
+            "fedhep", "fedhep_defended", "fedhep_plus", "fedhep_robust", "fedhep_lfighter"):
         raise ValueError("Coordinated attacks currently require a FedHEP server")
     if a.kind is None:
         return None, frozenset()
@@ -224,6 +225,13 @@ def build_fedhep_robust(cfg: ExperimentConfig, model: torch.nn.Module, clients: 
                               momentum=r.momentum)
 
 
+def build_fedhep_lfighter(cfg: ExperimentConfig, model: torch.nn.Module, clients: Sequence[ClientData]
+                          ) -> FederatedServer:
+    attack, attackers = _attack(cfg, len(clients))
+    hep, trainer, grouping = _fedhep_parts(cfg, model, clients)
+    return LFighterServer(hep, clients, trainer, grouping, attack=attack, attackers=attackers)
+
+
 METHODS: dict[str, Callable[[ExperimentConfig, torch.nn.Module, Sequence[ClientData]], FederatedServer]] = {
     "fedavg": build_fedavg,
     "fedprox": build_fedprox,
@@ -235,4 +243,5 @@ METHODS: dict[str, Callable[[ExperimentConfig, torch.nn.Module, Sequence[ClientD
     "fedhep_defended": build_fedhep_defended,
     "fedhep_plus": build_fedhep_plus,
     "fedhep_robust": build_fedhep_robust,
+    "fedhep_lfighter": build_fedhep_lfighter,
 }

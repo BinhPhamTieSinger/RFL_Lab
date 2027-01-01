@@ -105,6 +105,7 @@ const titles: Record<string, string> = {
   fedhep_defended: "Defended FedHEP",
   fedhep_plus: "FedHEP+",
   fedhep_robust: "Robust FedHEP",
+  fedhep_lfighter: "LFighter",
 };
 function AutoFit({ focus, active }: { focus: string; active: boolean }) {
   const { fitView, getNodes } = useReactFlow();

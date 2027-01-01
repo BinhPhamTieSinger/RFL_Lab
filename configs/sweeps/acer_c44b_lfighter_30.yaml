@@ -1,0 +1,16 @@
+# Acer (XPU), 2027-01-02 (P298-P300). LFighter against h9 with 30 clients. 3 x 2 x 3 = 18 runs of 30 rounds;
+# resumable. Run acer_c44a first.
+seeds: [4, 5, 6]
+common: {run.rounds: 30, run.deterministic: true, fedhep.exit_guard: true, fedhep.head_agreement: true,
+         fedhep.private_view: [16, 24, 32]}
+axes:
+  - x44_n30a05__clean: {data.num_clients: 30, data.alpha: 0.5}
+    x44_n30a05__label6: {data.num_clients: 30, data.alpha: 0.5, attack.kind: label_flip, attack.count: 6}
+    x44_n30a05__backdoor6: {data.num_clients: 30, data.alpha: 0.5, attack.kind: backdoor, attack.count: 6}
+  - lfighter_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_lfighter,
+                  fedhep.private_head_sent: false}
+    h9_np: {config: configs/cifar100_fedhep_defended.yaml, method: fedhep_plus, plus.reference: median,
+             plus.signal: none, plus.global_rule: arc_nnm_tm, plus.global_f: 0, plus.class_energy: 4,
+             plus.zero_sum: 0.05, plus.undo_test: true, plus.undo_cut: 0.15, plus.peer_test: 0.3,
+             plus.own_test: true, plus.own_after: 20, plus.own_jump: 1.5, plus.tests_from: 3,
+             fedhep.private_head_sent: false}

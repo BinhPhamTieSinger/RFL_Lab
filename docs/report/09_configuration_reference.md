@@ -29,6 +29,7 @@ An unknown key is an error, so a typo cannot silently fall back to a default.
 | `fedhep_defended` | Defended FedHEP | + `fedhep` | 3 |
 | `fedhep_plus` | FedHEP+, drill-down, R2, R3, FedHEP-Guard (the `plus` keys choose which) | + `fedhep`, `plus` | 4, 5, 7.2 |
 | `fedhep_robust` | a classic rule, or L0, at FedHEP's Global step | + `fedhep`, `robust` | 5.2, 7.3 |
+| `fedhep_lfighter` | LFighter (Jebreel et al., 2024) at FedHEP's Global step; no keys of its own | + `fedhep` | log of 2027-01-02 |
 
 ## 9.3 `data`
 

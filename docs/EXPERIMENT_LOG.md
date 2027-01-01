@@ -3695,3 +3695,47 @@ The five sign-flip runs and three runs with 30 clients are missing; `acer_c38` a
 
 - The limit is 0.2. A client that trained on flipped labels passes (at most 0.0003), as it must.
 - Without weight decay a reversed or scaled upload would still add up to zero. Weight decay is what makes these edits visible.
+
+## 2027-01-02 (night) · LFighter, the closest published relative of the shared-target test: code, first look, sweeps queued
+
+**Question.** In the matched table the shared-target test alone already stopped every plain and stealth backdoor. [LFighter](https://doi.org/10.1016/j.neunet.2023.11.019) (Jebreel et al., 2024) also looks for attackers that share a source and a target class in the output layer. Does it do as well as `h9`? If yes, `h9` is not a method paper.
+
+**Code.** `method: fedhep_lfighter` (`src/rfl/defense/lfighter.py`, `src/rfl/server/lfighter_server.py`), ported from the authors' public code, not from the paper's text, which could not be opened. It reads the change of the root head, the only output layer that every client shares and sends. Each round, with $\Delta W_{i,c}$ the change of class $c$'s row by client $i$:
+
+$$m_c = \sum_i \left( \lVert \Delta W_{i,c} \rVert + |\Delta b_{i,c}| \right), \qquad d_i = (\Delta W_{i,c_1}, \Delta W_{i,c_2}) \ \text{for the two classes with the largest } m_c$$
+
+k-means cuts the $d_i$ into two clusters. With $s_{ij}$ the cosine of two clients, each cluster $K$ gets
+
+$$D_K = \frac{|K|}{n} \left( 1 - \frac{1}{|K|} \sum_{i \in K} \min\left(0, \min_{j \in K} s_{ij}\right) \right)$$
+
+and the cluster with the smaller $D_K$ is thrown out. The others are averaged. It always throws somebody out and remembers nothing. On 200 random inputs and 189 recorded rounds our code kept exactly the same clients as the authors' class. One choice: k-means starts 10 times, scikit-learn's default when the code was published.
+
+**First look 1: the same recorded rounds, judged by both.** Cloud CPU; the rounds were recorded under other models, and some of them were used to set the limits of the shared-target test, so this table favours that test.
+
+| Recorded rounds | Rounds | LFighter: attackers let in | LFighter: honest thrown out | Shared target: attackers let in | Shared target: honest flagged |
+|---|---|---|---|---|---|
+| Stealth backdoor, 15 clients | 11 | 5 of 33 | 1 of 132 | 0 of 33 | 0 of 132 |
+| Backdoor, 15 clients, α 0.5 | 11 | 4 of 33 | 0 of 132 | 0 of 33 | 0 of 132 |
+| Backdoor, 15 clients, α 0.05 | 7 | 0 of 21 | 3 of 84 | 0 of 21 | 0 of 84 |
+| Backdoor, 20 clients, α 0.2 | 3 | 0 of 12 | 0 of 48 | 0 of 12 | 0 of 48 |
+| Backdoor, 30 clients, α 0.1 | 3 | 0 of 18 | 0 of 72 | 0 of 18 | 0 of 72 |
+| Backdoor, 50 clients, α 0.1 | 10 | 1 of 100 | 35 of 400 | 1 of 100 | 7 of 400 |
+| Backdoor from round 10, 15 clients | 21 | 0 of 63 | 0 of 252 | 0 of 63 | 1 of 252 |
+| Weak backdoor (10 and 20% relabelled) | 6 | 1 of 18 | 0 of 72 | 15 of 18 | 0 of 72 |
+| No attack, 15 clients | 60 | none there | 143 of 900 | none there | 0 of 900 |
+| Label flip, 15 clients | 24 | 39 of 72 | 14 of 288 | 72 of 72 | 0 of 288 |
+
+- **On ordinary backdoors the two are practically equal.** On weak backdoors LFighter is clearly better: the shared-target test misses most of those attackers, a known weakness of `h9`.
+- **The differences are elsewhere.** LFighter throws out honest clients when nobody attacks, and it lets in more than half of the label flippers, whose flips go to many classes. In `h9` the peer test catches those.
+
+**First look 2: LFighter live** (15 clients, alpha 0.5, seed 1, cloud CPU with a faster number format for the trunk, 10 rounds):
+
+| Run | Attackers' uploads let in | Honest uploads thrown out | Backdoor success, round 10 | Accuracy, round 10 | `h9_np`, same seed, rented card, round 10 |
+|---|---|---|---|---|---|
+| Backdoor, 3 attackers | 0 of 30 | 0 of 120 | 0.5% | 34.9% | 34.1%, backdoor 0.4% |
+| No attack | none there | 51 of 150 | – | 34.6% | 34.7% |
+
+- **On this seed LFighter does as well as `h9` in both runs.** It throws out a third of the honest uploads when nobody attacks, but after 10 rounds that has not cost any accuracy. The machines differ, so differences below a point mean nothing here.
+- **What this means for the paper:** on ordinary backdoors `h9` has no advantage over a method from 2024. What may be left is label flips, attacks that edit uploads, and honest clients that are never thrown out. Only the paired runs on the Acer can show whether any of it is worth a paper.
+
+**Next.** `acer_c44a_lfighter` and `acer_c44b_lfighter_30`, predictions P298 to P302, before the `c40` queue.

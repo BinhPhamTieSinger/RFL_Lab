@@ -382,6 +382,11 @@ run acer_c33_two_checks_seeds                               # about 9 hours, 25 
 ```bash
 run acer_c34_long_training                                  # about 10 hours, 12 runs of 100 rounds (P233-P237)
 ```
+**First in line from 2027-01-02.** LFighter, the closest published relative, against `h9` on the same seeds. It decides whether `h9` is a method paper, so it runs before the `c40` queue. After `git push` on the Mac and `bash scripts/runner_sync.sh acer --update` on the Acer:
+```bash
+run acer_c44a_lfighter && run acer_c44b_lfighter_30   # about 24 hours (70 runs; the first 30, about 10 hours, decide most of it), then 18 runs with 30 clients
+```
+
 **Next (from 2027-01-01).** `acer_c39` is dropped (the exact row sum replaces the zero-sum test it was about), and `acer_c38` and the rest of `acer_c37` wait. After `git push` on the Mac and `bash scripts/runner_sync.sh acer --update` on the Acer:
 ```bash
 run acer_c40a_h13_general && run acer_c41a_clean_head && run acer_c42_owned_class && run acer_c40b_h9_pairs && run acer_c41b_edited_uploads && run acer_c43_h13_long   # about 12 + 3 + 4 + 5 + 5 + 17 hours; every file is resumable, so stopping between them loses nothing
